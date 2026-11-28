@@ -38,6 +38,18 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+
+## [4.15.0] — 2026-11-29
+
+> **Prepared 2026-11-29** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.14.4. Card Mobile (`/cdms`) gets a profile page, a role-based home (phase 1, PR #373,
+> FR-196) and a management view of fleet, projects and monthly cards (phase 2, PR #377, FR-197). Six new GET
+> methods and one new POST method (`set_language`, own account only). No schema change, no role or DocPerm change; Card
+> posts no accounting entry. **No money is shown on mobile to any role** (DEC-20261128-004), and the profile shows no
+> currency (Owner 2026-11-29, DEC-20261129-001). A reviewer sees every machine (DEC-20261128-002). A Card Supervisor
+> reads monthly cards on mobile without amounts (DEC-20261128-003). Card Mobile is rebuilt in this release (the first
+> rebuild since v4.2.x); it also ships the FR-150 daily-log screens that were already in `main`. Run `bench build --app card`.
+
 ### Added
 - **Card Mobile profile page and role-based home** (issue #357, FR-196). The profile (`/cdms/profile`) shows the
   signed-in user's live data: name, employee ID, designation, company, branch, email, phone, the CARD roles the
@@ -65,6 +77,12 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   through a fixed allowlist of non-money fields in `card/mobile_scope.py` (Owner decision 2026-11-28, DEC-20261128-003);
   no DocPerm was added, so Desk and REST still refuse him. No role, DocPerm or schema change; no GL entry. Rollback: revert the pull request. Not
   yet built: equipment detail tabs and per-equipment production. CARD Mobile shows no money to any role (DEC-20261128-004).
+
+### Changed
+- **The `modified` timestamp of the Page `card-monthly-posting` is raised** (`card/card/page/card_monthly_posting/card_monthly_posting.json`,
+  2026-11-10 to 2026-11-29). The title in the file is already `Card Monthly Posting` (v4.14.4, application name `Card`,
+  DEC-20261128-001), but the old timestamp meant that `bench migrate` did not import it again. With the new timestamp,
+  migrate reloads the Page and the stored title reads `Card Monthly Posting`. No other field changes.
 
 ## [4.14.4] — 2026-11-28
 
