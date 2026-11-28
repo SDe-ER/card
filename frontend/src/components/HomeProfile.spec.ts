@@ -85,7 +85,6 @@ const profile: Profile = {
 describe('ProfileDetails', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-
   it('shows live employee data and only the roles held', async () => {
     const html = await render(ProfileDetails, { profile, online: true })
     for (const text of [
@@ -111,7 +110,10 @@ describe('ProfileDetails', () => {
   })
 
   it('keeps the role name as it is when a role has no label', async () => {
-    const html = await render(ProfileDetails, { profile: { ...profile, roles: ['Other Role'] }, online: true })
+    const html = await render(ProfileDetails, {
+      profile: { ...profile, roles: ['Other Role'] },
+      online: true,
+    })
     expect(html).toContain('>Other Role<')
   })
 
