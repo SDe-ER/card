@@ -7,7 +7,7 @@ import ProfileDetails from './ProfileDetails.vue'
 import homeSource from '../pages/Home.vue?raw'
 import profileSource from '../pages/Profile.vue?raw'
 import { __ } from '../i18n'
-import { formatMoney, type HomeContext, type Profile } from '../data/home'
+import type { HomeContext, Profile } from '../data/home'
 
 // Issue #357: the role-based home and the profile, rendered server-side with no browser. The
 // server decides what a role receives; these tests pin that the screen draws only what it got.
@@ -30,7 +30,7 @@ const kpis = {
 }
 
 function home(overrides: Partial<HomeContext> = {}): HomeContext {
-  return { reviewer: true, manager: false, kpis, financial: null, ...overrides }
+  return { reviewer: true, manager: false, kpis, ...overrides }
 }
 
 describe('HomeKpis: role-based content', () => {
@@ -39,7 +39,14 @@ describe('HomeKpis: role-based content', () => {
       home: home({ reviewer: false, kpis: null }),
     })
     expect(html).not.toContain('data-testid')
-    expect(html).not.toMatch(/Revenue|Cost|This month/)
+    expect(html).not.toMatch(/Revenue|Cost|This month|SAR/)
+  })
+
+  it('a manager sees the same operational KPIs and no money (DEC-20261128-004)', async () => {
+    const html = await render(HomeKpis, { home: home({ manager: true }) })
+    expect(html).toContain('data-testid="fleet"')
+    expect(html).not.toContain('data-testid="financial"')
+    expect(html).not.toMatch(/Revenue|Cost|This month|SAR/)
   })
 
   it('a supervisor sees operational KPIs and no money', async () => {
@@ -57,35 +64,6 @@ describe('HomeKpis: role-based content', () => {
       home: home({ kpis: { ...kpis, alerts: { documents_expiring: 0 } } }),
     })
     expect(html).not.toContain('data-testid="alerts"')
-  })
-
-  it('a manager sees full-precision financial figures from the server', async () => {
-    const html = await render(HomeKpis, {
-      home: home({
-        manager: true,
-        financial: {
-          month: 11,
-          year: 2026,
-          by_company: [{ company: 'Example Co', currency: 'SAR', revenue: 128450, cost: 90210.5 }],
-        },
-      }),
-    })
-    expect(html).toContain('128,450.00 SAR')
-    expect(html).toContain('90,210.50 SAR')
-  })
-
-  it('says so when a manager has no submitted cards this month', async () => {
-    const html = await render(HomeKpis, {
-      home: home({ manager: true, financial: { month: 11, year: 2026, by_company: [] } }),
-    })
-    expect(html).toContain('No submitted cards this month.')
-  })
-})
-
-describe('formatMoney', () => {
-  it('never abbreviates', () => {
-    expect(formatMoney(1234567.5, 'SAR')).toBe('1,234,567.50 SAR')
-    expect(formatMoney(5, null)).toBe('5.00')
   })
 })
 

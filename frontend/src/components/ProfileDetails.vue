@@ -10,7 +10,7 @@ const props = defineProps<{ profile: Profile; online: boolean }>()
 const summaries: Record<string, string> = {
   'Card Operator': __('Enter daily logs and request needs for your machines', [], 'Card Mobile'),
   'Card Supervisor': __('Review daily logs and equipment requests', [], 'Card Mobile'),
-  'Card Manager': __('Approve, and see financial figures', [], 'Card Mobile'),
+  'Card Manager': __('Approve requests and logs', [], 'Card Mobile'),
   'System Manager': __('Full access', [], 'Card Mobile'),
   'Card User': __('View the equipment catalog', [], 'Card Mobile'),
   'Card Reviewer': __('Review records', [], 'Card Mobile'),

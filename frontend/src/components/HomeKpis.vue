@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { formatMoney, type HomeContext } from '../data/home'
+import type { HomeContext } from '../data/home'
 
 // Role-based KPI block of the home (issue #357). It draws only what the server sent: an operator
-// gets no `kpis`, and `financial` arrives for a Card Manager or System Manager only.
+// gets no `kpis`, and no role receives money (DEC-20261128-004).
 defineProps<{ home: HomeContext }>()
 </script>
 
@@ -66,37 +66,6 @@ defineProps<{ home: HomeContext }>()
           <span class="font-medium tabular-nums">{{ row.count }}</span>
         </li>
       </ul>
-    </section>
-
-    <section v-if="home.financial" class="space-y-2" data-testid="financial">
-      <h2 class="text-sm font-medium text-ink-gray-5">
-        {{ __('This month', [], 'Card Mobile') }}
-      </h2>
-      <p
-        v-if="!home.financial.by_company.length"
-        class="rounded-xl bg-surface-gray-1 p-3 text-ink-gray-6"
-      >
-        {{ __('No submitted cards this month.', [], 'Card Mobile') }}
-      </p>
-      <div
-        v-for="row in home.financial.by_company"
-        :key="row.company"
-        class="divide-y divide-outline-gray-1 rounded-xl border border-outline-gray-1"
-      >
-        <p class="truncate p-3 text-sm text-ink-gray-5">{{ row.company }}</p>
-        <div class="flex min-h-11 items-center justify-between gap-3 p-3">
-          <span>{{ __('Revenue', [], 'Card Mobile') }}</span>
-          <span class="font-medium tabular-nums" data-testid="revenue" dir="ltr">{{
-            formatMoney(row.revenue, row.currency)
-          }}</span>
-        </div>
-        <div class="flex min-h-11 items-center justify-between gap-3 p-3">
-          <span>{{ __('Cost', [], 'Card Mobile') }}</span>
-          <span class="font-medium tabular-nums" data-testid="cost" dir="ltr">{{
-            formatMoney(row.cost, row.currency)
-          }}</span>
-        </div>
-      </div>
     </section>
   </div>
 </template>

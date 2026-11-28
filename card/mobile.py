@@ -11,7 +11,7 @@ from collections import Counter
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, flt, getdate, nowdate
+from frappe.utils import add_days, getdate, nowdate
 
 import card
 from card.materials import APPROVER_ROLES, ENDED_STATUS, PORTAL_ROLES, REVIEW_ROLES, has_any_role
@@ -216,50 +216,16 @@ def operational_kpis():
 	}
 
 
-def financial_kpis():
-	"""Current-month revenue and supplier cost of submitted monthly cards, per company. Managers
-	only (Owner 2026-11-28): the caller checks the role, and the money permlevel must also read."""
-	today = getdate(nowdate())
-	cards = scoped_rows(
-		"Card Monthly Card",
-		["company", "customer_net_amount", "net_amount"],
-		{"docstatus": 1, "year": today.year, "month": f"{today.month:02d}"},
-		project_field="project",
-	)
-	totals = {}
-	for row in cards:
-		total = totals.setdefault(row.company, {"revenue": 0.0, "cost": 0.0})
-		total["revenue"] += flt(row.customer_net_amount)
-		total["cost"] += flt(row.net_amount)
-	return {
-		"month": today.month,
-		"year": today.year,
-		"by_company": [
-			{
-				"company": company,
-				"currency": frappe.get_cached_value("Company", company, "default_currency"),
-				"revenue": flt(total["revenue"]),
-				"cost": flt(total["cost"]),
-			}
-			for company, total in sorted(totals.items())
-		],
-	}
-
-
 @frappe.whitelist(methods=["GET"])
 def get_home_context():
 	"""What the home screen shows, by role. Operators get no KPI values at all; review roles get
-	operational counts; only Card Manager and System Manager also get financial figures, and the
-	server leaves them out for everyone else (the client is never the authority). Reads only."""
+	operational counts. No role gets money (DEC-20261128-004): nothing here computes revenue or
+	cost, so there is nothing to leave out. The client is never the authority. Reads only."""
 	_require_app_access()
-	from card.field_privacy import can_view_money
-
 	user = frappe.session.user
 	reviewer = has_any_role(REVIEW_ROLES, user)
 	manager = has_any_role(APPROVER_ROLES, user)
-	home = {"reviewer": reviewer, "manager": manager, "kpis": None, "financial": None}
+	home = {"reviewer": reviewer, "manager": manager, "kpis": None}
 	if reviewer:
 		home["kpis"] = operational_kpis()
-	if manager and can_view_money(user=user):
-		home["financial"] = financial_kpis()
 	return home
