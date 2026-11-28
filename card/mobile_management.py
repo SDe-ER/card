@@ -3,18 +3,18 @@
 """CARD Mobile management view (issue #358): all equipment, projects and monthly cards for a review role.
 
 Card Supervisor, Card Manager and System Manager see every machine, project and card of their permitted
-companies and projects, whoever operates it. A Card Operator or Card User never passes the role check. Money
-(revenue, cost, result) is returned to Card Manager and System Manager only, and only when they can read the
-money permlevel (Owner decision 2026-11-28); everyone else receives operational figures. A Card Supervisor reads
-monthly cards on mobile only, without any amount, through the fixed allowlist of ``card.mobile_scope`` (Owner decision
-2026-11-28 19:10 item 4, DEC-20261128-003). Reads only."""
+companies and projects, whoever operates it. A Card Operator or Card User never passes the role check. No role
+receives any money here, Card Manager and System Manager included: nothing in this module reads or computes an
+amount, revenue, cost or result (DEC-20261128-004). A Card Supervisor reads monthly cards on mobile only,
+through the fixed allowlist of ``card.mobile_scope`` (Owner decision 2026-11-28 19:10 item 4, DEC-20261128-003).
+Reads only."""
 
 import frappe
 from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
 from card.field_privacy import can_view_money
-from card.materials import APPROVER_ROLES, ENDED_STATUS, REVIEW_ROLES, has_any_role
+from card.materials import ENDED_STATUS, REVIEW_ROLES, has_any_role
 from card.mobile_scope import can_read, scoped_rows
 
 # a fleet or a month of cards is hundreds of rows; the cap only protects the phone from a runaway list
@@ -32,11 +32,6 @@ def _require_reviewer():
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
-def sees_money():
-	"""Card Manager or System Manager with read on the money permlevel."""
-	return has_any_role(APPROVER_ROLES) and can_view_money()
-
-
 def sees_terms():
 	"""Read on permlevel 1 of Card Equipment: the level of the ownership field, which a Card Supervisor does not read."""
 	return can_view_money("Card Equipment", level=1)
@@ -48,13 +43,12 @@ def _select_options(doctype, fieldname):
 
 @frappe.whitelist(methods=["GET"])
 def get_management_context():
-	"""The ownership and status choices of the fleet filters, and whether money figures are shown. The ownership
+	"""The ownership and status choices of the fleet filters. The ownership
 	choices are empty for a user who does not read the permlevel 1 ownership field."""
 	_require_reviewer()
 	return {
 		"ownership": _select_options("Card Equipment", "ownership") if sees_terms() else [],
 		"status": _select_options("Card Equipment", "status"),
-		"money": sees_money(),
 		# False only for a role that has neither a DocPerm nor the mobile-only grant: the cards screen says so
 		"cards": can_read("Card Monthly Card"),
 	}
@@ -104,7 +98,7 @@ def _period(year, month):
 
 
 def _card_fields():
-	fields = [
+	return [
 		"name",
 		"equipment",
 		"equipment_name",
@@ -112,14 +106,14 @@ def _card_fields():
 		"docstatus",
 		"working_days",
 		"total_working_hours",
+		"company",
 	]
-	return [*fields, "company", "net_amount", "customer_net_amount"] if sees_money() else [*fields, "company"]
 
 
 @frappe.whitelist(methods=["GET"])
 def list_monthly_cards(year: int | None = None, month: int | None = None):
-	"""Monthly cards of a period (default: the current month), draft and submitted. Amounts only for
-	Card Manager and System Manager; a Card Supervisor gets the allowlisted non-money fields (DEC-20261128-003)."""
+	"""Monthly cards of a period (default: the current month), draft and submitted. No amount for any role
+	(DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003)."""
 	_require_reviewer()
 	year, month = _period(year, month)
 	return scoped_rows(
@@ -135,11 +129,9 @@ def list_monthly_cards(year: int | None = None, month: int | None = None):
 @frappe.whitelist(methods=["GET"])
 def list_projects(year: int | None = None, month: int | None = None):
 	"""One row per project of the permitted scope: machines now on it and the period's working hours
-	and cards. Revenue, cost and result (revenue minus supplier cost of the submitted cards) only for
-	Card Manager and System Manager."""
+	and cards. No revenue, cost or result for any role (DEC-20261128-004)."""
 	_require_reviewer()
 	year, month = _period(year, month)
-	money = sees_money()
 	fleet = scoped_rows(
 		"Card Equipment",
 		["name"],
@@ -148,31 +140,19 @@ def list_projects(year: int | None = None, month: int | None = None):
 	)
 	projects = {}
 	for row in fleet:
-		entry = projects.setdefault(row.current_project or "", _empty_project(money))
+		entry = projects.setdefault(row.current_project or "", _empty_project())
 		entry["equipment"] += 1
-	fields = ["project", "docstatus", "total_working_hours"] + (
-		["net_amount", "customer_net_amount"] if money else []
-	)
 	for card in scoped_rows(
 		"Card Monthly Card",
-		fields,
+		["project", "total_working_hours"],
 		{"docstatus": ["<", 2], "year": year, "month": month},
 		project_field="project",
 	):
-		entry = projects.setdefault(card.project or "", _empty_project(money))
+		entry = projects.setdefault(card.project or "", _empty_project())
 		entry["cards"] += 1
 		entry["hours"] += flt(card.total_working_hours)
-		if money and card.docstatus == 1:
-			entry["revenue"] += flt(card.customer_net_amount)
-			entry["cost"] += flt(card.net_amount)
-	out = []
-	for project, entry in sorted(projects.items()):
-		if money:
-			entry["result"] = entry["revenue"] - entry["cost"]
-		out.append({"project": project or None, **entry})
-	return out
+	return [{"project": project or None, **entry} for project, entry in sorted(projects.items())]
 
 
-def _empty_project(money):
-	base = {"equipment": 0, "cards": 0, "hours": 0.0}
-	return {**base, "revenue": 0.0, "cost": 0.0} if money else base
+def _empty_project():
+	return {"equipment": 0, "cards": 0, "hours": 0.0}

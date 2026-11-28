@@ -1,7 +1,7 @@
 import { get } from './api'
 
 // CARD Mobile management view (issue #358; card/mobile_management.py). The server refuses a
-// non-reviewer and leaves money out unless the user is a Card Manager or System Manager.
+// non-reviewer and returns no money to any role (DEC-20261128-004).
 export const REVIEW_ROLES = ['Card Supervisor', 'Card Manager', 'System Manager']
 
 export const isReviewer = (roles: string[] | undefined) =>
@@ -10,7 +10,6 @@ export const isReviewer = (roles: string[] | undefined) =>
 export interface ManagementContext {
   ownership: string[]
   status: string[]
-  money: boolean
   cards: boolean
 }
 
@@ -32,8 +31,6 @@ export interface CardRow {
   docstatus: number
   working_days: number
   total_working_hours: number
-  net_amount?: number
-  customer_net_amount?: number
 }
 
 export interface ProjectRow {
@@ -41,9 +38,6 @@ export interface ProjectRow {
   equipment: number
   cards: number
   hours: number
-  revenue?: number
-  cost?: number
-  result?: number
 }
 
 const query = (params: Record<string, string | number | undefined>) =>

@@ -4,6 +4,10 @@ import { renderToString } from 'vue/server-renderer'
 
 import ManagementLinks from './ManagementLinks.vue'
 import homeSource from '../pages/Home.vue?raw'
+import cardsSource from '../pages/ManagementCards.vue?raw'
+import projectsSource from '../pages/ManagementProjects.vue?raw'
+import fleetSource from '../pages/ManagementFleet.vue?raw'
+import managementDataSource from '../data/management.ts?raw'
 import routerSource from '../router.ts?raw'
 import { __ } from '../i18n'
 import { isReviewer, REVIEW_ROLES } from '../data/management'
@@ -37,6 +41,15 @@ describe('management view gating (issue #358)', () => {
 
   it('the home draws the entry points for reviewers only', () => {
     expect(homeSource).toMatch(/<ManagementLinks[^>]*v-if="home\?\.reviewer"/)
+  })
+
+  it('no management screen or type carries any money (DEC-20261128-004)', () => {
+    for (const source of [cardsSource, projectsSource, fleetSource, managementDataSource]) {
+      expect(source).not.toMatch(
+        /revenue|net_amount|customer_net_amount|formatMoney|data-testid="(money|amount)"/i,
+      )
+      expect(source).not.toMatch(/money\??:|result\??:|cost\??:/)
+    }
   })
 
   it('the entry points name fleet, projects and monthly cards', async () => {

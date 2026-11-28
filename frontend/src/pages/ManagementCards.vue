@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { ErrorMessage, LoadingIndicator } from 'frappe-ui'
 import TopBar from '../components/TopBar.vue'
-import { formatMoney } from '../data/home'
 import { getManagementContext, listMonthlyCards, type CardRow } from '../data/management'
 
 const rows = ref<CardRow[] | null>(null)
@@ -45,14 +44,6 @@ listMonthlyCards()
               .filter(Boolean)
               .join(' · ')
           }}
-        </p>
-        <p
-          v-if="row.net_amount !== undefined"
-          class="text-sm tabular-nums"
-          data-testid="amount"
-          dir="ltr"
-        >
-          {{ formatMoney(row.net_amount, null) }}
         </p>
       </li>
     </ul>

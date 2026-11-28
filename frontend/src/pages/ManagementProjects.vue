@@ -2,7 +2,6 @@
 import { ref } from 'vue'
 import { ErrorMessage, LoadingIndicator } from 'frappe-ui'
 import TopBar from '../components/TopBar.vue'
-import { formatMoney } from '../data/home'
 import { listProjects, type ProjectRow } from '../data/management'
 
 const rows = ref<ProjectRow[] | null>(null)
@@ -34,18 +33,6 @@ listProjects()
           {{ __('Cards', [], 'Card Mobile') }} {{ row.cards }} ·
           {{ __('Hours', [], 'Card Mobile') }} {{ row.hours }}
         </p>
-        <div
-          v-if="row.result !== undefined"
-          class="text-sm tabular-nums"
-          data-testid="money"
-          dir="ltr"
-        >
-          <p>{{ __('Revenue', [], 'Card Mobile') }} {{ formatMoney(row.revenue ?? 0, null) }}</p>
-          <p>{{ __('Cost', [], 'Card Mobile') }} {{ formatMoney(row.cost ?? 0, null) }}</p>
-          <p class="font-medium">
-            {{ __('Result', [], 'Card Mobile') }} {{ formatMoney(row.result, null) }}
-          </p>
-        </div>
       </div>
     </div>
   </div>

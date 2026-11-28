@@ -10727,10 +10727,6 @@ msgid "Hours"
 msgstr "الساعات"
 
 msgctxt "Card Mobile"
-msgid "Result"
-msgstr "النتيجة"
-
-msgctxt "Card Mobile"
 msgid "Monthly cards are not available for your role."
 msgstr "الكروت الشهرية غير متاحة لدورك."
 

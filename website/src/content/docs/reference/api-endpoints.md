@@ -384,10 +384,10 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile_management.list_monthly_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
 | `card.mobile_management.list_projects` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
 
-- `get_management_context` — The ownership and status choices of the fleet filters, and whether money figures are shown.
+- `get_management_context` — The ownership and status choices of the fleet filters. The ownership choices are empty for a user who does not read the permlevel 1 ownership field.
 - `list_all_equipment` — Every machine in the user's permitted companies and projects, with its filters. No money.
-- `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted. Amounts only for Card Manager and System Manager.
-- `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. Revenue, cost and result (revenue minus supplier cost of the submitted cards) only for Card Manager and System Manager.
+- `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted. No amount for any role (DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003).
+- `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. No revenue, cost or result for any role (DEC-20261128-004).
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

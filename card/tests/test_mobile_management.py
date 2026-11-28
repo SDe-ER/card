@@ -1,14 +1,15 @@
 # Copyright (c) 2026, SDCE and contributors
 # For license information, please see LICENSE
 """Issue #358: the CARD Mobile management view. Review roles see every machine, project and card of
-their permitted companies whoever operates it; operators, Card User and Guest are refused; money goes
-to Card Manager and System Manager only (Owner decision 2026-11-28). Counts are exact."""
+their permitted companies whoever operates it; operators, Card User and Guest are refused; no role
+receives any money, Card Manager and System Manager included (DEC-20261128-004). Counts are exact."""
 
 import frappe
 from frappe.tests import IntegrationTestCase
 
 from card import mobile_management as mm
 from card.tests.test_controllers import _days, _ensure_masters
+from card.tests.test_mobile_home import money_keys_in
 
 ENDED = "منتهية"
 
@@ -250,11 +251,11 @@ class TestMobileManagement(IntegrationTestCase):
 		for row in self._as(user, mm.list_projects, 2026, 9):
 			self.assertEqual((row["cards"], row["hours"]), (0, 0.0))
 
-	def test_a_supervisor_only_cannot_reach_the_home_money_totals(self):
+	def test_the_home_has_no_money_for_a_supervisor(self):
 		from card.mobile import get_home_context
 
 		user = self._user("homemoney", ["Card Supervisor"])
-		self.assertIsNone(self._as(user, get_home_context)["financial"])
+		self.assertEqual(money_keys_in(self._as(user, get_home_context)), [])
 
 	def test_supervisor_grant_refuses_any_field_outside_the_allowlist(self):
 		from card.mobile_scope import scoped_rows
@@ -354,27 +355,28 @@ class TestMobileManagement(IntegrationTestCase):
 		self.assertEqual(len(self._as(user, mm.list_all_equipment)), expected + 1)
 
 	# ---------- cards ----------
-	def test_supervisor_cards_have_no_money_and_manager_cards_have_it(self):
+	def test_cards_have_no_money_for_any_role(self):
 		card = self._card(self._equipment())
 		expected = frappe.db.count(
 			"Card Monthly Card", {"company": self.company, "docstatus": ["<", 2], "year": 2026, "month": "09"}
 		)
+		for prefix, role in (
+			("csup", "Card Supervisor"),
+			("cmgr", "Card Manager"),
+			("csys", "System Manager"),
+		):
+			user = self._user(prefix, [role])
+			rows = self._as(user, mm.list_monthly_cards, 2026, 9)
+			self.assertEqual(len(rows), expected, role)
+			self.assertIn(card.name, [r.name for r in rows], role)
+			self.assertEqual(money_keys_in(rows), [], role)
+		# DEC-20261128-003: the supervisor still reads only the allowlisted fields
 		from card.mobile_scope import MOBILE_ROLE_GRANTS
 
 		allowed = MOBILE_ROLE_GRANTS["Card Monthly Card"]["fields"]
-		sup = self._user("csup", ["Card Supervisor"])
-		# DEC-20261128-003: the supervisor reads the cards of his scope on mobile, with no amount key at all
-		rows = self._as(sup, mm.list_monthly_cards, 2026, 9)
-		self.assertEqual(len(rows), expected)
-		self.assertIn(card.name, [r.name for r in rows])
-		for r in rows:
+		sup = self._user("csup2", ["Card Supervisor"])
+		for r in self._as(sup, mm.list_monthly_cards, 2026, 9):
 			self.assertLessEqual(set(r), allowed)
-			self.assertFalse({"net_amount", "customer_net_amount", "rate", "amount"} & set(r))
-		manager = self._user("cmgr", ["Card Manager"])
-		rows = self._as(manager, mm.list_monthly_cards, 2026, 9)
-		self.assertEqual(len(rows), expected)
-		row = next(r for r in rows if r.name == card.name)
-		self.assertIn("net_amount", row)
 
 	def test_period_is_validated(self):
 		manager = self._user("period", ["Card Manager"])
@@ -383,22 +385,32 @@ class TestMobileManagement(IntegrationTestCase):
 				self._as(manager, mm.list_monthly_cards, year, month)
 
 	# ---------- projects ----------
-	def test_projects_money_only_for_a_manager(self):
+	def test_every_management_endpoint_returns_no_money_for_any_role(self):
 		card = self._card(self._equipment())
 		card.submit()
-		manager = self._user("pmgr", ["Card Manager"])
-		rows = self._as(manager, mm.list_projects, 2026, 9)
-		row = next(r for r in rows if r["project"] == self._m["project"])
-		self.assertIn("revenue", row)
-		self.assertEqual(row["result"], row["revenue"] - row["cost"])
-		self.assertEqual(row["cost"], frappe.db.get_value("Card Monthly Card", card.name, "net_amount"))
+		for prefix, role in (
+			("nmgr", "Card Manager"),
+			("nsys", "System Manager"),
+			("nsup", "Card Supervisor"),
+		):
+			user = self._user(prefix, [role])
+			payloads = {
+				"context": self._as(user, mm.get_management_context),
+				"fleet": self._as(user, mm.list_all_equipment),
+				"cards": self._as(user, mm.list_monthly_cards, 2026, 9),
+				"projects": self._as(user, mm.list_projects, 2026, 9),
+			}
+			for name, payload in payloads.items():
+				self.assertEqual(money_keys_in(payload), [], f"{role} {name}")
+			self.assertNotIn("money", payloads["context"], role)
+			self.assertTrue(payloads["context"]["cards"], role)
+			for row in payloads["projects"]:
+				self.assertEqual(set(row), {"project", "equipment", "cards", "hours"}, role)
+		self.assertFalse(hasattr(mm, "sees_money"))
+
+	def test_project_counts_follow_the_scope(self):
 		sup = self._user("psup", ["Card Supervisor"])
-		for r in self._as(sup, mm.list_projects, 2026, 9):
-			self.assertFalse({"revenue", "cost", "result"} & set(r))
-		self.assertTrue(self._as(manager, mm.get_management_context)["money"])
-		self.assertFalse(self._as(sup, mm.get_management_context)["money"])
-		self.assertTrue(self._as(manager, mm.get_management_context)["cards"])
-		self.assertTrue(self._as(sup, mm.get_management_context)["cards"])
+		self._card(self._equipment())
 		supervisor_rows = {r["project"]: r for r in self._as(sup, mm.list_projects, 2026, 9)}
 		self.assertEqual(
 			supervisor_rows[self._m["project"]]["cards"],
