@@ -14,8 +14,15 @@ from frappe import _
 from frappe.utils import add_days, getdate, nowdate
 
 import card
-from card.materials import APPROVER_ROLES, ENDED_STATUS, PORTAL_ROLES, REVIEW_ROLES, has_any_role
-from card.mobile_scope import scoped_rows
+from card.materials import (
+	APPROVER_ROLES,
+	ENDED_STATUS,
+	PORTAL_ROLES,
+	REVIEW_ROLES,
+	SUPERVISOR_ROLE,
+	has_any_role,
+)
+from card.mobile_scope import scoped_count, scoped_rows
 
 
 def active_employee(user=None):
@@ -170,6 +177,44 @@ def set_language(language: str):
 	return language
 
 
+def verifying_companies():
+	"""Companies whose Card Daily Log Settings ask a supervisor to verify a log before a manager approves it."""
+	return frappe.get_all(
+		"Card Daily Log Settings", filters={"require_supervisor_verification": 1}, pluck="company"
+	)
+
+
+def daily_logs_to_act_on():
+	"""Submitted daily logs waiting for the signed-in reviewer's own action (card.daily_log approval flow).
+	A Card Supervisor verifies a Pending log, only in a company that asks for supervisor verification. A Card
+	Manager or System Manager approves: a Verified log in such a company, a Pending log in any other (the
+	two-step flow). The two sets never overlap, so a user with both roles gets their sum."""
+	verifying = verifying_companies()
+	base = {"docstatus": 1}
+	total = 0
+	if has_any_role((SUPERVISOR_ROLE,)):
+		total += scoped_count(
+			"Card Daily Log",
+			{**base, "approval_status": "Pending"},
+			project_field="project",
+			only_companies=verifying,
+		)
+	if has_any_role(APPROVER_ROLES):
+		total += scoped_count(
+			"Card Daily Log",
+			{**base, "approval_status": "Verified by supervisor"},
+			project_field="project",
+			only_companies=verifying,
+		)
+		total += scoped_count(
+			"Card Daily Log",
+			{**base, "approval_status": "Pending"},
+			project_field="project",
+			except_companies=verifying,
+		)
+	return total
+
+
 def operational_kpis():
 	"""Fleet, review queue and alert counts for a review role, in the user's permitted companies and
 	projects (card.mobile_scope): the same scope for every reviewer, whatever other User Permissions
@@ -191,18 +236,12 @@ def operational_kpis():
 	expiring = sum(
 		1 for row in fleet if any(row.get(f) and getdate(row.get(f)) <= soon for f in EXPIRY_FIELDS)
 	)
-	requests = scoped_rows(
+	requests = scoped_count(
 		"Equipment Needs Request",
-		["name"],
-		{"review_status": ["in", ["Pending", "In review"]]},
+		{"docstatus": 1, "review_status": ["in", ["Pending", "In review"]]},
 		project_field="project",
 	)
-	logs = scoped_rows(
-		"Card Daily Log",
-		["name"],
-		{"docstatus": 1, "approval_status": ["in", ["Pending", "Verified by supervisor"]]},
-		project_field="project",
-	)
+	logs = daily_logs_to_act_on()
 	return {
 		"equipment": {
 			"active": by_status.get(ACTIVE_STATUS, 0),
@@ -210,8 +249,8 @@ def operational_kpis():
 			"maintenance": by_status.get(MAINTENANCE_STATUS, 0),
 		},
 		"fleet_by_project": fleet_by_project,
-		"requests_to_review": len(requests),
-		"logs_to_review": len(logs),
+		"requests_to_review": requests,
+		"logs_to_review": logs,
 		"alerts": {"documents_expiring": expiring},
 	}
 
