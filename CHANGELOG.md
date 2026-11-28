@@ -64,7 +64,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   A Card Supervisor reads monthly cards and the card counts and hours on mobile only, read-only and without any amount (as every other role),
   through a fixed allowlist of non-money fields in `card/mobile_scope.py` (Owner decision 2026-11-28, DEC-20261128-003);
   no DocPerm was added, so Desk and REST still refuse him. No role, DocPerm or schema change; no GL entry. Rollback: revert the pull request. Not
-  yet built: equipment detail tabs, per-equipment production and the project financial detail.
+  yet built: equipment detail tabs and per-equipment production. CARD Mobile shows no money to any role (DEC-20261128-004).
 
 ## [4.14.4] — 2026-11-28
 
