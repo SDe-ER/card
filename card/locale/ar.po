@@ -10624,6 +10624,30 @@ msgid "Full access"
 msgstr "صلاحية كاملة"
 
 msgctxt "Card Mobile"
+msgid "Card Operator"
+msgstr "مشغّل Card"
+
+msgctxt "Card Mobile"
+msgid "Card Supervisor"
+msgstr "مشرف Card"
+
+msgctxt "Card Mobile"
+msgid "Card Manager"
+msgstr "مدير Card"
+
+msgctxt "Card Mobile"
+msgid "System Manager"
+msgstr "مدير النظام"
+
+msgctxt "Card Mobile"
+msgid "Card User"
+msgstr "مستخدم Card"
+
+msgctxt "Card Mobile"
+msgid "Card Reviewer"
+msgstr "مراجع Card"
+
+msgctxt "Card Mobile"
 msgid "View the equipment catalog"
 msgstr "عرض كتالوج المعدات"
 
