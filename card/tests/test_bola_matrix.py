@@ -988,7 +988,7 @@ CASES = {
 	"card.mobile.get_home_context": Case(
 		method=GET,
 		roles=("Card Supervisor",),
-		gate="has_app_permission; operational KPIs for Card Supervisor, Card Manager or System Manager; no money for any role (DEC-20261128-004)",
+		gate="has_app_permission; operational KPIs for Card Supervisor, Card Manager or System Manager; no money for any role, Card Manager and System Manager included (DEC-20261128-004)",
 		isolation="card.mobile_scope.scoped_rows: read right, permitted companies and Project User Permissions; the Employee User Permission is bypassed on purpose (a reviewer sees every machine, whoever operates it; DEC-20261128-002); empty when another User Permission applies",
 		cross=lambda c: {},
 		expect="no_leak",
