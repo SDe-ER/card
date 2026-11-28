@@ -39,8 +39,10 @@ HANDLED_PERMISSIONS = {"Company", "Project", "Employee"}
 
 # DocType -> role that may read it on mobile only, and the only fields (and filter keys) it may touch. Every field is
 # permlevel 0 and carries no amount: no net_amount, customer_net_amount, rate or total.
+STANDARD_FIELDS = frozenset({"name", "docstatus"})
 MOBILE_ROLE_GRANTS = {
 	"Card Monthly Card": {
+		"doctype": "Card Monthly Card",
 		"role": "Card Supervisor",
 		"fields": frozenset(
 			{
@@ -109,6 +111,23 @@ def _check_allowlist(grant, fields, filters, project_field, order_by):
 	used = {*fields, *(filters or {}), *sort, *([project_field] if project_field else [])}
 	if any(not isinstance(name, str) for name in used) or used - grant["fields"]:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	_check_live_meta(grant)
+
+
+def _check_live_meta(grant):
+	"""Run-time check of the allowlist against the live meta (a site Property Setter or Custom Field may differ from the
+	app JSON): every field must exist, sit at permlevel 0 and not be money-like (Currency, or a Float tied to a
+	currency through its options). Anything else fails closed."""
+	meta = frappe.get_meta(grant["doctype"])
+	for name in grant["fields"] - STANDARD_FIELDS:
+		df = meta.get_field(name)
+		if (
+			not df
+			or (df.permlevel or 0) != 0
+			or df.fieldtype == "Currency"
+			or (df.fieldtype == "Float" and df.options)
+		):
+			frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
 def scoped_rows(doctype, fields, filters=None, *, project_field, order_by=None, limit=0):

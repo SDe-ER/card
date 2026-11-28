@@ -195,6 +195,61 @@ class TestMobileManagement(IntegrationTestCase):
 		for name in allowed - {"name", "docstatus"}:
 			self.assertEqual(meta.get_field(name).permlevel or 0, 0, name)
 
+	def test_a_site_property_setter_raising_a_permlevel_makes_the_grant_fail_closed(self):
+		# A1: the allowlist is checked against the live meta on every call
+		from card.mobile_scope import scoped_rows
+
+		self._card(self._equipment())
+		user = self._user("meta", ["Card Supervisor"])
+		self.assertTrue(self._as(user, mm.list_monthly_cards, 2026, 9))
+		self.addCleanup(frappe.clear_cache, doctype="Card Monthly Card")  # runs after the tearDown rollback
+		frappe.make_property_setter(
+			{
+				"doctype": "Card Monthly Card",
+				"fieldname": "total_working_hours",
+				"property": "permlevel",
+				"value": "1",
+				"property_type": "Int",
+			}
+		)
+		frappe.clear_cache(doctype="Card Monthly Card")
+		frappe.set_user(user)
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				scoped_rows("Card Monthly Card", ["name"], project_field="project")
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_supervisor_has_no_desk_read_and_no_list(self):
+		# A2: no DocPerm was added; the document-less check and the standard list refuse him
+		self._card(self._equipment())
+		user = self._user("nolist", ["Card Supervisor"])
+		frappe.set_user(user)
+		try:
+			self.assertFalse(frappe.has_permission("Card Monthly Card", "read"))
+			with self.assertRaises(frappe.PermissionError):
+				frappe.get_list("Card Monthly Card", fields=["name"])
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_supervisor_grant_fails_closed_on_another_user_permission(self):
+		# A3: a Supplier User Permission is not applied by card.mobile_scope, so the grant returns nothing
+		self._card(self._equipment())
+		user = self._user("grantup", ["Card Supervisor"])
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Supplier",
+				"for_value": self._supplier(),
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+		self.assertEqual(self._as(user, mm.list_monthly_cards, 2026, 9), [])
+		for row in self._as(user, mm.list_projects, 2026, 9):
+			self.assertEqual((row["cards"], row["hours"]), (0, 0.0))
+
 	def test_a_supervisor_only_cannot_reach_the_home_money_totals(self):
 		from card.mobile import get_home_context
 
