@@ -1,6 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getSessionContext, sessionUser } from './data/session'
-import { isReviewer } from './data/management'
+import { canEnter, isReviewer } from './data/management'
 
 export const router = createRouter({
   // the same path as `frontendRoute` in vite.config.ts
@@ -75,7 +75,7 @@ router.beforeEach(async (to) => {
   // an expired session: Frappe answers as Guest and resets the user_id cookie
   if (!ctx && !sessionUser()) return { name: 'Login' }
   if (ctx?.catalog_only) return CATALOG_ONLY_PAGES.includes(String(to.name)) || { name: 'Catalog' }
-  if (!ctx || !ctx.employee) return { name: 'NoAccess' }
+  if (!ctx || !canEnter(ctx, !!to.meta.reviewer)) return { name: 'NoAccess' }
   if (to.name === 'Login') return { name: 'Home' }
   // the management view is for reviewers only; the server refuses everyone else as well
   if (to.meta.reviewer && !isReviewer(ctx.roles)) return { name: 'Home' }

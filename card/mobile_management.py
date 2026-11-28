@@ -38,7 +38,13 @@ def sees_terms():
 
 
 def _select_options(doctype, fieldname):
-	return [o for o in (frappe.get_meta(doctype).get_field(fieldname).options or "").split("\n") if o]
+	field = frappe.get_meta(doctype).get_field(fieldname)
+	return [o for o in (field.options or "").split("\n") if o] if field else []
+
+
+def _capped(rows):
+	"""The rows cut at MAX_ROWS, and whether any were left out (the query asked for one row more)."""
+	return {"rows": rows[:MAX_ROWS], "truncated": len(rows) > MAX_ROWS}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -57,7 +63,8 @@ def get_management_context():
 @frappe.whitelist(methods=["GET"])
 def list_all_equipment(ownership: str | None = None, project: str | None = None, status: str | None = None):
 	"""Every machine that is not ended (stopped and in-maintenance machines stay in the fleet) in the user's permitted
-	companies and projects, whoever operates it, with optional filters. No money. ``ownership`` (permlevel 1) is
+	companies and projects, whoever operates it, with optional filters, as ``{"rows", "truncated"}``
+	(``truncated`` is true when more than MAX_ROWS machines matched). No money. ``ownership`` (permlevel 1) is
 	returned, offered and accepted only for a user who reads that level."""
 	_require_reviewer()
 	terms = sees_terms()
@@ -75,13 +82,15 @@ def list_all_equipment(ownership: str | None = None, project: str | None = None,
 	if project:
 		filters["current_project"] = project
 	fields = ["name", "equipment_name", "status", "operator_name", "plate_no"]
-	return scoped_rows(
-		"Card Equipment",
-		[*fields, *(["ownership"] if terms else [])],
-		filters,
-		project_field="current_project",
-		order_by="current_project asc, equipment_name asc, name asc",
-		limit=MAX_ROWS,
+	return _capped(
+		scoped_rows(
+			"Card Equipment",
+			[*fields, *(["ownership"] if terms else [])],
+			filters,
+			project_field="current_project",
+			order_by="current_project asc, equipment_name asc, name asc",
+			limit=MAX_ROWS + 1,
+		)
 	)
 
 
@@ -112,17 +121,20 @@ def _card_fields():
 
 @frappe.whitelist(methods=["GET"])
 def list_monthly_cards(year: int | None = None, month: int | None = None):
-	"""Monthly cards of a period (default: the current month), draft and submitted. No amount for any role
-	(DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003)."""
+	"""Monthly cards of a period (default: the current month), draft and submitted, as ``{"rows", "truncated"}``
+	(``truncated`` is true when more than MAX_ROWS cards matched). No amount for any role (DEC-20261128-004);
+	a Card Supervisor gets only the allowlisted fields (DEC-20261128-003)."""
 	_require_reviewer()
 	year, month = _period(year, month)
-	return scoped_rows(
-		"Card Monthly Card",
-		_card_fields(),
-		{"docstatus": ["<", 2], "year": year, "month": month},
-		project_field="project",
-		order_by="project asc, equipment_name asc, name asc",
-		limit=MAX_ROWS,
+	return _capped(
+		scoped_rows(
+			"Card Monthly Card",
+			_card_fields(),
+			{"docstatus": ["<", 2], "year": year, "month": month},
+			project_field="project",
+			order_by="project asc, equipment_name asc, name asc",
+			limit=MAX_ROWS + 1,
+		)
 	)
 
 

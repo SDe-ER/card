@@ -10,7 +10,7 @@ import fleetSource from '../pages/ManagementFleet.vue?raw'
 import managementDataSource from '../data/management.ts?raw'
 import routerSource from '../router.ts?raw'
 import { __ } from '../i18n'
-import { isReviewer, REVIEW_ROLES } from '../data/management'
+import { canEnter, formatHours, isReviewer, REVIEW_ROLES } from '../data/management'
 
 const RouterLink = defineComponent({
   props: ['to'],
@@ -29,6 +29,37 @@ describe('management view gating (issue #358)', () => {
     expect(isReviewer(undefined)).toBe(false)
     expect(isReviewer(['Card Operator', 'Card Supervisor'])).toBe(true)
     expect(isReviewer(['System Manager'])).toBe(true)
+  })
+
+  it('a reviewer route admits a reviewer without an Employee record, as the server does', () => {
+    const employee = { name: 'E', employee_name: 'E', company: 'C' }
+    const supervisor = { roles: ['Card Supervisor'], employee: null }
+    expect(canEnter(supervisor, true)).toBe(true)
+    // every other route, and every other role, still needs the Employee
+    expect(canEnter(supervisor, false)).toBe(false)
+    expect(canEnter({ roles: ['Card Operator'], employee: null }, true)).toBe(false)
+    expect(canEnter({ roles: ['Card Operator'], employee }, true)).toBe(true)
+    expect(canEnter({ roles: ['Card Operator'], employee }, false)).toBe(true)
+    expect(canEnter(null, true)).toBe(false)
+    expect(routerSource).toContain('canEnter(ctx, !!to.meta.reviewer)')
+  })
+
+  it('working hours show at most two decimals', () => {
+    expect(formatHours(7.333333)).toBe('7.33')
+    expect(formatHours(10)).toBe('10')
+    expect(formatHours(2.5)).toBe('2.5')
+    expect(formatHours(0)).toBe('0')
+    expect(formatHours(null)).toBe('0')
+  })
+
+  it('the cards screen shows draft or submitted per row; both lists say when they were cut', () => {
+    expect(cardsSource).toContain("row.docstatus === 1 ? 'Submitted' : 'Draft'")
+    expect(cardsSource).toContain('StatusBadge')
+    expect(cardsSource).toContain('formatHours')
+    for (const source of [cardsSource, fleetSource]) {
+      expect(source).toContain('data-testid="truncated"')
+      expect(source).toContain('r.truncated')
+    }
   })
 
   it('every management route is marked reviewer-only and the guard checks it', () => {

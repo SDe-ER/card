@@ -7,6 +7,23 @@ export const REVIEW_ROLES = ['Card Supervisor', 'Card Manager', 'System Manager'
 export const isReviewer = (roles: string[] | undefined) =>
   !!roles?.some((role) => REVIEW_ROLES.includes(role))
 
+// The route guard: a reviewer route admits a reviewer without an Employee record (the server's
+// `_require_reviewer` does not need one); every other route needs the linked Employee.
+export const canEnter = (
+  ctx: { roles?: string[]; employee: unknown } | null,
+  reviewerRoute: boolean,
+) => !!ctx && (!!ctx.employee || (reviewerRoute && isReviewer(ctx.roles)))
+
+// working hours with at most two decimals and no trailing zeros
+export const formatHours = (hours: number | null | undefined) =>
+  String(Math.round((hours || 0) * 100) / 100)
+
+// A list the server cut at its row cap says so (`truncated`).
+export interface Capped<T> {
+  rows: T[]
+  truncated: boolean
+}
+
 export interface ManagementContext {
   ownership: string[]
   status: string[]
@@ -53,9 +70,9 @@ export const listAllEquipment = (filters: {
   ownership?: string
   project?: string
   status?: string
-}) => get<FleetRow[]>('card.mobile_management.list_all_equipment', query(filters))
+}) => get<Capped<FleetRow>>('card.mobile_management.list_all_equipment', query(filters))
 export const listMonthlyCards = (year?: number, month?: number) =>
-  get<CardRow[]>('card.mobile_management.list_monthly_cards', query({ year, month }))
+  get<Capped<CardRow>>('card.mobile_management.list_monthly_cards', query({ year, month }))
 export const listProjects = (year?: number, month?: number) =>
   get<ProjectRow[]>('card.mobile_management.list_projects', query({ year, month }))
 

@@ -12,6 +12,7 @@ import {
 
 const ctx = ref<ManagementContext | null>(null)
 const rows = ref<FleetRow[] | null>(null)
+const truncated = ref(false)
 const ownership = ref('')
 const error = ref('')
 
@@ -25,7 +26,10 @@ const load = latestOnly(listAllEquipment, {
     rows.value = null
     error.value = ''
   },
-  ok: (r) => (rows.value = r),
+  ok: (r) => {
+    rows.value = r.rows
+    truncated.value = r.truncated
+  },
   fail: (message) => (error.value = message),
 })
 
@@ -64,5 +68,8 @@ watch(ownership, (value) => load({ ownership: value }), { immediate: true })
         </p>
       </li>
     </ul>
+    <p v-if="truncated" class="text-sm text-ink-gray-5" data-testid="truncated">
+      {{ __('Only the first rows are shown.', [], 'Card Mobile') }}
+    </p>
   </div>
 </template>

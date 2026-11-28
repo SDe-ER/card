@@ -75,6 +75,9 @@ class TestMobileManagement(IntegrationTestCase):
 		finally:
 			frappe.set_user("Administrator")
 
+	def _rows(self, user, fn, *args, **kwargs):
+		return self._as(user, fn, *args, **kwargs)["rows"]
+
 	def _supplier(self):
 		sup = frappe.new_doc("Supplier")
 		sup.supplier_name = f"MGMT-SUP-{self.token}-{frappe.generate_hash(length=4)}"
@@ -133,7 +136,7 @@ class TestMobileManagement(IntegrationTestCase):
 		self._equipment()
 		self._equipment(status=ENDED)  # ended machines are never listed
 		user = self._user("sup", ["Card Supervisor"])
-		rows = self._as(user, mm.list_all_equipment)
+		rows = self._rows(user, mm.list_all_equipment)
 		self.assertEqual(len(rows), before + 1)
 		self.assertTrue(all(set(r) >= {"name", "equipment_name", "status"} for r in rows))
 		# ownership is permlevel 1, which a Card Supervisor does not read
@@ -145,16 +148,16 @@ class TestMobileManagement(IntegrationTestCase):
 		user = self._user("filter", ["Card Manager"])
 		options = self._as(user, mm.get_management_context)["ownership"]
 		self.assertIn(rented.ownership, options)
-		rows = self._as(user, mm.list_all_equipment, ownership=rented.ownership)
+		rows = self._rows(user, mm.list_all_equipment, ownership=rented.ownership)
 		self.assertIn(rented.name, [r.name for r in rows])
 		self.assertTrue(all("ownership" in r for r in rows))
 		for other in (o for o in options if o != rented.ownership):
-			rows = self._as(user, mm.list_all_equipment, ownership=other)
+			rows = self._rows(user, mm.list_all_equipment, ownership=other)
 			self.assertNotIn(rented.name, [r.name for r in rows])
 		with self.assertRaises(frappe.ValidationError):
-			self._as(user, mm.list_all_equipment, ownership="x' or '1'='1")
+			self._rows(user, mm.list_all_equipment, ownership="x' or '1'='1")
 		with self.assertRaises(frappe.ValidationError):
-			self._as(user, mm.list_all_equipment, status=ENDED)
+			self._rows(user, mm.list_all_equipment, status=ENDED)
 
 	def test_supervisor_cannot_filter_by_or_be_offered_ownership(self):
 		# F1: ownership is permlevel 1; Card Supervisor reads level 0 only
@@ -162,7 +165,7 @@ class TestMobileManagement(IntegrationTestCase):
 		user = self._user("noterms", ["Card Supervisor"])
 		self.assertEqual(self._as(user, mm.get_management_context)["ownership"], [])
 		with self.assertRaises(frappe.PermissionError):
-			self._as(user, mm.list_all_equipment, ownership=rented.ownership)
+			self._rows(user, mm.list_all_equipment, ownership=rented.ownership)
 
 	def test_a_shared_card_outside_the_project_scope_is_not_counted_for_a_supervisor(self):
 		# DEC-20261128-003: the supervisor reads cards through the mobile grant, never through a share
@@ -182,7 +185,7 @@ class TestMobileManagement(IntegrationTestCase):
 		).insert(ignore_permissions=True)
 		frappe.share.add("Card Monthly Card", card.name, user, read=1)
 		frappe.clear_cache(user=user)
-		self.assertNotIn(card.name, [r.name for r in self._as(user, mm.list_monthly_cards, 2026, 9)])
+		self.assertNotIn(card.name, [r.name for r in self._rows(user, mm.list_monthly_cards, 2026, 9)])
 		for row in self._as(user, mm.list_projects, 2026, 9):
 			if row["project"] == self._m["project"]:
 				self.assertEqual((row["cards"], row["hours"]), (0, 0.0))
@@ -217,7 +220,7 @@ class TestMobileManagement(IntegrationTestCase):
 
 		self._card(self._equipment())
 		user = self._user("meta", ["Card Supervisor"])
-		self.assertTrue(self._as(user, mm.list_monthly_cards, 2026, 9))
+		self.assertTrue(self._rows(user, mm.list_monthly_cards, 2026, 9))
 		self.addCleanup(frappe.clear_cache, doctype="Card Monthly Card")  # runs after the tearDown rollback
 		frappe.make_property_setter(
 			{
@@ -262,7 +265,7 @@ class TestMobileManagement(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		frappe.clear_cache(user=user)
-		self.assertEqual(self._as(user, mm.list_monthly_cards, 2026, 9), [])
+		self.assertEqual(self._rows(user, mm.list_monthly_cards, 2026, 9), [])
 		for row in self._as(user, mm.list_projects, 2026, 9):
 			self.assertEqual((row["cards"], row["hours"]), (0, 0.0))
 
@@ -315,8 +318,8 @@ class TestMobileManagement(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		frappe.clear_cache(user=user)
-		self.assertEqual(self._as(user, mm.list_all_equipment), [])
-		self.assertEqual(self._as(user, mm.list_monthly_cards, 2026, 9), [])
+		self.assertEqual(self._rows(user, mm.list_all_equipment), [])
+		self.assertEqual(self._rows(user, mm.list_monthly_cards, 2026, 9), [])
 		self.assertEqual(self._as(user, mm.list_projects, 2026, 9), [])
 
 	def test_company_restricted_reviewer_sees_no_other_company(self):
@@ -341,8 +344,8 @@ class TestMobileManagement(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		frappe.clear_cache(user=user)
-		self.assertEqual(self._as(user, mm.list_all_equipment), [])
-		self.assertEqual(self._as(user, mm.list_monthly_cards, 2026, 9), [])
+		self.assertEqual(self._rows(user, mm.list_all_equipment), [])
+		self.assertEqual(self._rows(user, mm.list_monthly_cards, 2026, 9), [])
 
 	def test_fleet_follows_the_project_user_permission(self):
 		project = self._m["project"]
@@ -367,7 +370,7 @@ class TestMobileManagement(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		frappe.clear_cache(user=user)
-		self.assertEqual(len(self._as(user, mm.list_all_equipment)), expected + 1)
+		self.assertEqual(len(self._rows(user, mm.list_all_equipment)), expected + 1)
 
 	# ---------- cards ----------
 	def test_cards_have_no_money_for_any_role(self):
@@ -381,7 +384,7 @@ class TestMobileManagement(IntegrationTestCase):
 			("csys", "System Manager"),
 		):
 			user = self._user(prefix, [role])
-			rows = self._as(user, mm.list_monthly_cards, 2026, 9)
+			rows = self._rows(user, mm.list_monthly_cards, 2026, 9)
 			self.assertEqual(len(rows), expected, role)
 			self.assertIn(card.name, [r.name for r in rows], role)
 			self.assertEqual(money_keys_in(rows), [], role)
@@ -393,14 +396,43 @@ class TestMobileManagement(IntegrationTestCase):
 
 		allowed = MOBILE_ROLE_GRANTS["Card Monthly Card"]["fields"]
 		sup = self._user("csup2", ["Card Supervisor"])
-		for r in self._as(sup, mm.list_monthly_cards, 2026, 9):
+		for r in self._rows(sup, mm.list_monthly_cards, 2026, 9):
 			self.assertLessEqual(set(r), allowed)
+
+	def test_a_missing_select_field_gives_no_options(self):
+		self.assertEqual(mm._select_options("Card Equipment", "no_such_field_" + self.token), [])
+		self.assertTrue(mm._select_options("Card Equipment", "status"))
+
+	def test_lists_say_when_the_row_cap_cut_them(self):
+		from unittest.mock import patch
+
+		card = self._card(self._equipment())
+		self._equipment()
+		user = self._user("cap", ["Card Manager"])
+		fleet = self._as(user, mm.list_all_equipment)
+		cards = self._as(user, mm.list_monthly_cards, 2026, 9)
+		for answer in (fleet, cards):
+			self.assertEqual(set(answer), {"rows", "truncated"})
+			self.assertIs(answer["truncated"], False)
+		self.assertIn(card.name, [r.name for r in cards["rows"]])
+		with patch.object(mm, "MAX_ROWS", 1):
+			fleet = self._as(user, mm.list_all_equipment)
+			self.assertEqual(len(fleet["rows"]), 1)
+			self.assertIs(fleet["truncated"], True)
+		with patch.object(mm, "MAX_ROWS", len(cards["rows"])):
+			again = self._as(user, mm.list_monthly_cards, 2026, 9)
+			self.assertEqual(len(again["rows"]), len(cards["rows"]))
+			self.assertIs(again["truncated"], False)
+		with patch.object(mm, "MAX_ROWS", len(cards["rows"]) - 1):
+			again = self._as(user, mm.list_monthly_cards, 2026, 9)
+			self.assertEqual(len(again["rows"]), len(cards["rows"]) - 1)
+			self.assertIs(again["truncated"], True)
 
 	def test_period_is_validated(self):
 		manager = self._user("period", ["Card Manager"])
 		for year, month in ((2026, 13), (2026, -1), (1999, 5), (2026, 0)):
 			with self.subTest(year=year, month=month), self.assertRaises(frappe.ValidationError):
-				self._as(manager, mm.list_monthly_cards, year, month)
+				self._rows(manager, mm.list_monthly_cards, year, month)
 
 	# ---------- projects ----------
 	def test_every_management_endpoint_returns_no_money_for_any_role(self):
@@ -415,8 +447,8 @@ class TestMobileManagement(IntegrationTestCase):
 			self._equipment()
 			payloads = {
 				"context": self._as(user, mm.get_management_context),
-				"fleet": self._as(user, mm.list_all_equipment),
-				"cards": self._as(user, mm.list_monthly_cards, 2026, 9),
+				"fleet": self._rows(user, mm.list_all_equipment),
+				"cards": self._rows(user, mm.list_monthly_cards, 2026, 9),
 				"projects": self._as(user, mm.list_projects, 2026, 9),
 			}
 			for name, payload in payloads.items():

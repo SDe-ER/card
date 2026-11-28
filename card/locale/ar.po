@@ -3706,7 +3706,7 @@ msgstr "المالك"
 
 msgctxt "Card Monthly Card"
 msgid "Posted"
-msgstr "مُرحَّل"
+msgstr "مُقدَّم"
 
 msgctxt "Equipment Transport"
 msgid "Posted"
@@ -10741,6 +10741,14 @@ msgstr "لا توجد مشاريع."
 msgctxt "Card Mobile"
 msgid "No monthly cards this month."
 msgstr "لا توجد كروت شهرية هذا الشهر."
+
+msgctxt "Card Mobile"
+msgid "Submitted"
+msgstr "مُرحَّل"
+
+msgctxt "Card Mobile"
+msgid "Only the first rows are shown."
+msgstr "تظهر الصفوف الأولى فقط."
 
 msgctxt "Card Mobile"
 msgid "Cards"
