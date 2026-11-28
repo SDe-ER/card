@@ -27,6 +27,8 @@ per site.
   whoever operates it (owner decision DEC-20261128-002); any other User Permission he holds makes these counts
   empty instead of wider. No role or permission changes.
 
+- **2026-11-28 — Card Mobile management view (fleet, projects, monthly cards).** Supervisors and managers can open the whole fleet with an ownership filter, the projects with their machines, cards and hours, and the monthly cards from the Home screen. No role sees any money here, Card Manager and System Manager included (owner decision DEC-20261128-004). Supervisors read the monthly cards on the phone only; Desk is unchanged for them. No role or permission changes.
+
 ## v4.14.4 — 2026-11-28
 
 Patch release on top of v4.14.3. It adds Desk buttons to link a Sales Invoice to its monthly cards and to remove the link, and it writes the application name as Card in every language. It changes no role or permission, and Card posts no accounting entry.

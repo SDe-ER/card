@@ -53,6 +53,19 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Accounting, data and schema: unchanged; no GL entry. Rollback: revert the pull request (code only; a changed user
   language stays as the user set it). Profit, dues and every other amount are not shown on CARD Mobile (DEC-20261128-004).
 
+- **Card Mobile management view** (issue #358, FR-197; stacked on #357). Card Supervisor, Card Manager and System
+  Manager open Fleet (every active machine), Projects (machines, cards and hours of the month) and Monthly cards from the
+  Home screen; the routes are reviewer-only and the server refuses everyone else. New GET methods in
+  `card/mobile_management.py`: `get_management_context`, `list_all_equipment`, `list_monthly_cards`, `list_projects`.
+  Reads use `card/mobile_scope.py`: read right (a document share does not count), permitted companies and Project User
+  Permissions; a reviewer sees every machine whoever operates it (the Employee User Permission is bypassed on purpose,
+  DEC-20261128-002, issue #358); any other User Permission that applies empties the result. No role receives any amount, revenue, cost or result (owner decision DEC-20261128-004: the endpoints do not
+  compute or return money; the `money` flag of the filter options is removed), and the ownership field (permlevel 1) only to users who read that level.
+  A Card Supervisor reads monthly cards and the card counts and hours on mobile only, read-only and without any amount (as every other role),
+  through a fixed allowlist of non-money fields in `card/mobile_scope.py` (Owner decision 2026-11-28, DEC-20261128-003);
+  no DocPerm was added, so Desk and REST still refuse him. No role, DocPerm or schema change; no GL entry. Rollback: revert the pull request. Not
+  yet built: equipment detail tabs and per-equipment production. CARD Mobile shows no money to any role (DEC-20261128-004).
+
 ## [4.14.4] — 2026-11-28
 
 > **Prepared 2026-11-28** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
