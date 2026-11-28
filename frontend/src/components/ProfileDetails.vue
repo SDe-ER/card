@@ -16,6 +16,15 @@ const summaries: Record<string, string> = {
   'Card Reviewer': __('Review records', [], 'Card Mobile'),
 }
 
+const roleLabels: Record<string, string> = {
+  'Card Operator': __('Card Operator', [], 'Card Mobile'),
+  'Card Supervisor': __('Card Supervisor', [], 'Card Mobile'),
+  'Card Manager': __('Card Manager', [], 'Card Mobile'),
+  'System Manager': __('System Manager', [], 'Card Mobile'),
+  'Card User': __('Card User', [], 'Card Mobile'),
+  'Card Reviewer': __('Card Reviewer', [], 'Card Mobile'),
+}
+
 // codes and numbers keep their left-to-right order inside a right-to-left page
 const ltrKeys = ['employee-id', 'email', 'phone', 'currency', 'number-format']
 
@@ -78,7 +87,7 @@ const rows = computed(
       <h2 class="text-sm font-medium text-ink-gray-5">{{ __('Roles', [], 'Card Mobile') }}</h2>
       <ul class="divide-y divide-outline-gray-1 rounded-xl border border-outline-gray-1">
         <li v-for="role in profile.roles" :key="role" class="p-3" :data-role="role">
-          <p class="font-medium">{{ role }}</p>
+          <p class="font-medium">{{ roleLabels[role] || role }}</p>
           <p v-if="summaries[role]" class="text-sm text-ink-gray-5">{{ summaries[role] }}</p>
         </li>
       </ul>

@@ -23,7 +23,9 @@ per site.
   between Arabic and English. Supervisors and managers also see how many machines are working, stopped or in
   maintenance, what waits for review, and a warning for equipment documents that expire soon. CARD Mobile shows no
   money to any role, including Card Manager and System Manager: the home does not receive revenue or cost at all
-  (owner decision DEC-20261128-004). No role or permission changes.
+  (owner decision DEC-20261128-004). A reviewer sees every machine of the companies and projects he is allowed,
+  whoever operates it (owner decision DEC-20261128-002); any other User Permission he holds makes these counts
+  empty instead of wider. No role or permission changes.
 
 - **2026-11-28 — Card Mobile management view (fleet, projects, monthly cards).** Supervisors and managers can open the whole fleet with an ownership filter, the projects with their machines, cards and hours, and the monthly cards from the Home screen. No role sees any money here, Card Manager and System Manager included (owner decision DEC-20261128-004). Supervisors read the monthly cards on the phone only; Desk is unchanged for them. No role or permission changes.
 

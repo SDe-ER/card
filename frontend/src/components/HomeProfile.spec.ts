@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createSSRApp, h, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 
@@ -83,6 +83,9 @@ const profile: Profile = {
 }
 
 describe('ProfileDetails', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+
   it('shows live employee data and only the roles held', async () => {
     const html = await render(ProfileDetails, { profile, online: true })
     for (const text of [
@@ -98,6 +101,18 @@ describe('ProfileDetails', () => {
     expect(html).toContain('data-role="Card Operator"')
     expect(html).not.toContain('data-role="Card Manager"')
     expect(html).toContain('Enter daily logs and request needs for your machines')
+  })
+
+  it('shows the role as a translated label under the Card Mobile context', async () => {
+    vi.stubGlobal('window', { __messages: { 'Card Operator:Card Mobile': 'مشغّل' } })
+    const html = await render(ProfileDetails, { profile, online: true })
+    expect(html).toContain('>مشغّل<')
+    expect(html).toContain('data-role="Card Operator"')
+  })
+
+  it('keeps the role name as it is when a role has no label', async () => {
+    const html = await render(ProfileDetails, { profile: { ...profile, roles: ['Other Role'] }, online: true })
+    expect(html).toContain('>Other Role<')
   })
 
   it('leaves out a field the user has no value for', async () => {

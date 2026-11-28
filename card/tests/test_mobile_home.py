@@ -301,6 +301,77 @@ class TestMobileHome(IntegrationTestCase):
 		with patch("card.mobile.nowdate", return_value="2026-09-15"):
 			return self._home(user)
 
+	def test_user_permission_applicable_for_the_doctype_empties_the_read(self):
+		home = self._manager_with("af-eq", "Supplier", self._supplier(), "Card Equipment")
+		self.assertEqual(home["kpis"]["equipment"], {"active": 0, "stopped": 0, "maintenance": 0})
+
+	def test_user_permission_applicable_for_another_doctype_does_not_empty_the_read(self):
+		home = self._manager_with("af-other", "Supplier", self._supplier(), "Sales Invoice")
+		self.assertGreaterEqual(home["kpis"]["equipment"]["active"], 1)
+
+	# ---------- review queue counts (code-review fixes on #373) ----------
+	def test_requests_to_review_counts_submitted_requests_only(self):
+		with patch("card.mobile.scoped_count", return_value=0) as count:
+			mobile.operational_kpis()
+		calls = [c for c in count.call_args_list if c.args[0] == "Equipment Needs Request"]
+		self.assertEqual(len(calls), 1)
+		self.assertEqual(calls[0].args[1]["docstatus"], 1)
+		self.assertEqual(calls[0].args[1]["review_status"], ["in", ["Pending", "In review"]])
+
+	def _log_counts(self, roles, verifying):
+		user = self._user("logq-" + "-".join(r[5:8] for r in roles), roles)
+		seen = []
+
+		def fake_count(doctype, filters=None, **kw):
+			if doctype == "Card Daily Log":
+				seen.append(
+					(filters["approval_status"], kw.get("only_companies"), kw.get("except_companies"))
+				)
+			return 1
+
+		with (
+			patch("card.mobile.scoped_count", side_effect=fake_count),
+			patch("card.mobile.verifying_companies", return_value=verifying),
+		):
+			total = self._as(user, mobile.daily_logs_to_act_on)
+		return total, seen
+
+	def test_supervisor_counts_pending_logs_of_verifying_companies_only(self):
+		total, seen = self._log_counts(["Card Supervisor"], ["C1"])
+		self.assertEqual(seen, [("Pending", ["C1"], None)])
+		self.assertEqual(total, 1)
+
+	def test_manager_counts_verified_in_verifying_and_pending_elsewhere(self):
+		for role in ("Card Manager", "System Manager"):
+			total, seen = self._log_counts([role], ["C1"])
+			self.assertEqual(
+				seen, [("Verified by supervisor", ["C1"], None), ("Pending", None, ["C1"])], role
+			)
+			self.assertEqual(total, 2, role)
+
+	def test_user_with_both_roles_gets_the_union(self):
+		total, seen = self._log_counts(["Card Supervisor", "Card Manager"], ["C1"])
+		self.assertEqual(len(seen), 3)
+		self.assertEqual(total, 3)
+
+	def test_scoped_count_equals_scoped_rows(self):
+		from card.mobile_scope import scoped_count, scoped_rows
+
+		self._equipment()
+		user = self._user("cnt", ["Card Supervisor"])
+		self._permission(user, "Company", self.company)
+		filters = {"status": ["!=", ENDED]}
+
+		def both():
+			return (
+				len(scoped_rows("Card Equipment", ["name"], filters, project_field="current_project")),
+				scoped_count("Card Equipment", filters, project_field="current_project"),
+			)
+
+		rows, counted = self._as(user, both)
+		self.assertGreaterEqual(counted, 1)
+		self.assertEqual(rows, counted)
+
 	def test_user_permission_on_the_doctype_itself_empties_the_read(self):
 		equipment = self._equipment()
 		home = self._manager_with("af-self", "Card Equipment", equipment.name)
