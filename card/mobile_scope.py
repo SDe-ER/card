@@ -14,7 +14,8 @@ also applies the Employee User Permission that ERPNext creates for a user's own 
 - fail closed: when the user holds a User Permission that applies to the DocType or to one of its Link fields and is
   not one of Company, Project or Employee, the result is empty, because those rules are not applied here;
 - the permitted companies (``card.report_access.permitted_companies``, as the CARD reports do);
-- the Project User Permissions, with an empty project allowed as in Frappe's own list filter.
+- the Project User Permissions, with an empty project allowed only while System Settings "Apply Strict User
+  Permissions" is off, as in Frappe's own list filter.
 
 Mobile-only grant (Owner decision 2026-11-28 19:10 item 4, DEC-20261128-003): a Card Supervisor has no DocPerm on
 Card Monthly Card, and none is added (it would open Desk and the amounts too). ``MOBILE_ROLE_GRANTS`` lets the role
