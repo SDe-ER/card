@@ -308,7 +308,7 @@ class TestMobileHome(IntegrationTestCase):
 		self.assertEqual(calls[0].args[1]["review_status"], ["in", ["Pending", "In review"]])
 
 	def _log_counts(self, roles, verifying):
-		user = self._user("logq-" + "-".join(r[5:8] for r in roles), roles)
+		user = self._user("logq-" + "-".join(r.lower().replace(" ", "-") for r in roles), roles)
 		seen = []
 
 		def fake_count(doctype, filters=None, **kw):
