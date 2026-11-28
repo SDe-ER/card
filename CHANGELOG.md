@@ -41,7 +41,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ### Added
 - **Card Mobile profile page and role-based home** (issue #357, FR-196). The profile (`/cdms/profile`) shows the
   signed-in user's live data: name, employee ID, designation, company, branch, email, phone, the CARD roles the
-  user actually holds with a one-line summary each, currency, number format, connection state, app version, a
+  user actually holds with a one-line summary each, number format (no currency, Owner 2026-11-29), connection state, app version, a
   language switch (Arabic or English) and sign-out. The home adds, for review roles, fleet counts, items waiting for
   review and an expiring-documents alert; no money is shown to any role, Card Manager and System
   Manager included (owner decision DEC-20261128-004: the home does not compute or return revenue or cost). New methods in `card/mobile.py`: `get_profile` (GET), `get_home_context` (GET) and

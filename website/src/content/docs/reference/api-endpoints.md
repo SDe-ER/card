@@ -370,7 +370,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile.get_home_context` | GET | none |
 
 - `get_session_context` — The signed-in user's Card Mobile context. Reads only.
-- `get_profile` — The signed-in user's own profile: the Employee linked to the account, the CARD roles actually held, language, currency and number format. Reads only, and only the caller's own records: nothing here takes a name from the client. Personal data stops at what the profile shows.
+- `get_profile` — The signed-in user's own profile: the Employee linked to the account, the CARD roles actually held, language and number format (no currency: Owner 2026-11-29, DEC-20261128-004). Reads only, and only the caller's own records: nothing here takes a name from the client. Personal data stops at what the profile shows.
 - `set_language` — Switch the signed-in user's own interface language between Arabic and English. Self only; the Administrator account's language is never changed.
 - `get_home_context` — What the home screen shows, by role. Operators get no KPI values at all; review roles get operational counts. No role gets money (DEC-20261128-004): nothing here computes revenue or cost, so there is nothing to leave out. The client is never the authority. Reads only.
 

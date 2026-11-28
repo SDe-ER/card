@@ -19,7 +19,7 @@ per site.
 ## Next release (merged, not yet released)
 
 - **2026-11-28 — Card Mobile has a profile page and a home that fits your role.** The profile shows your name,
-  employee number, company, roles (with what each allows), language, currency and app version, and lets you switch
+  employee number, company, roles (with what each allows), language and app version, and lets you switch
   between Arabic and English. Supervisors and managers also see how many machines are working, stopped or in
   maintenance, what waits for review, and a warning for equipment documents that expire soon. CARD Mobile shows no
   money to any role, including Card Manager and System Manager: the home does not receive revenue or cost at all
