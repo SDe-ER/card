@@ -75,7 +75,6 @@ const profile: Profile = {
   image: null,
   employee: { name: 'HR-EMP-00001', designation: 'Operator', branch: null },
   company: 'Example Co',
-  currency: 'SAR',
   number_format: '#,###.##',
   language: 'en',
   roles: ['Card Operator'],
@@ -87,16 +86,10 @@ describe('ProfileDetails', () => {
 
   it('shows live employee data and only the roles held', async () => {
     const html = await render(ProfileDetails, { profile, online: true })
-    for (const text of [
-      'Ali Example',
-      'HR-EMP-00001',
-      'Operator',
-      'Example Co',
-      '0500000000',
-      'SAR',
-    ]) {
+    for (const text of ['Ali Example', 'HR-EMP-00001', 'Operator', 'Example Co', '0500000000']) {
       expect(html).toContain(text)
     }
+    expect(html).not.toContain('Currency')
     expect(html).toContain('data-role="Card Operator"')
     expect(html).not.toContain('data-role="Card Manager"')
     expect(html).toContain('Enter daily logs and request needs for your machines')

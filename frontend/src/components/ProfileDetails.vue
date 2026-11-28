@@ -26,7 +26,7 @@ const roleLabels: Record<string, string> = {
 }
 
 // codes and numbers keep their left-to-right order inside a right-to-left page
-const ltrKeys = ['employee-id', 'email', 'phone', 'currency', 'number-format']
+const ltrKeys = ['employee-id', 'email', 'phone', 'number-format']
 
 const initial = computed(() => (props.profile.full_name || props.profile.user).charAt(0))
 
@@ -39,7 +39,6 @@ const rows = computed(
       [__('Branch', [], 'Card Mobile'), props.profile.employee?.branch, 'branch'],
       [__('Email', [], 'Card Mobile'), props.profile.email, 'email'],
       [__('Phone', [], 'Card Mobile'), props.profile.phone, 'phone'],
-      [__('Currency', [], 'Card Mobile'), props.profile.currency, 'currency'],
       [__('Number format', [], 'Card Mobile'), props.profile.number_format, 'number-format'],
     ] as [string, string | null | undefined, string][],
 )

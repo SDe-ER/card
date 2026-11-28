@@ -10572,10 +10572,6 @@ msgid "Phone"
 msgstr "الهاتف"
 
 msgctxt "Card Mobile"
-msgid "Currency"
-msgstr "العملة"
-
-msgctxt "Card Mobile"
 msgid "Number format"
 msgstr "تنسيق الأرقام"
 

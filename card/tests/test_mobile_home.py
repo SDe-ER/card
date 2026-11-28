@@ -411,7 +411,7 @@ class TestMobileHome(IntegrationTestCase):
 		self.assertEqual(profile["phone"], "0500000000")
 		self.assertEqual(profile["roles"], ["Card Operator", "Card Supervisor"])
 		self.assertEqual(profile["card_version"], card.__version__)
-		self.assertTrue(profile["currency"])
+		self.assertNotIn("currency", profile)  # Owner 2026-11-29: no currency on the mobile profile
 
 	def test_profile_belongs_to_the_caller_only(self):
 		a = self._user("pa", ["Card Operator"])

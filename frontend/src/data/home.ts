@@ -26,7 +26,6 @@ export interface Profile {
   image: string | null
   employee: { name: string; designation: string | null; branch: string | null } | null
   company: string | null
-  currency: string | null
   number_format: string | null
   language: string
   roles: string[]

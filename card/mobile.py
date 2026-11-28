@@ -121,7 +121,7 @@ def _require_app_access():
 @frappe.whitelist(methods=["GET"])
 def get_profile():
 	"""The signed-in user's own profile: the Employee linked to the account, the CARD roles actually
-	held, language, currency and number format. Reads only, and only the caller's own records:
+	held, language and number format (no currency: Owner 2026-11-29, DEC-20261128-004). Reads only, and only the caller's own records:
 	nothing here takes a name from the client. Personal data stops at what the profile shows."""
 	_require_app_access()
 	user = frappe.session.user
@@ -154,7 +154,6 @@ def get_profile():
 		"employee": employee
 		and {"name": employee.name, "designation": employee.designation, "branch": employee.branch},
 		"company": company,
-		"currency": frappe.get_cached_value("Company", company, "default_currency") if company else None,
 		"number_format": frappe.get_system_settings("number_format"),
 		"language": account.language or frappe.local.lang or "en",
 		"roles": user_roles(user),
