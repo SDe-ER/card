@@ -60,8 +60,9 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Permissions; a reviewer sees every machine whoever operates it (the Employee User Permission is bypassed on purpose,
   Owner approval of issue #358); any other User Permission that applies empties the result. Revenue, cost and result go
   to Card Manager and System Manager only, and the ownership field (permlevel 1) only to users who read that level.
-  A Card Supervisor has no read right on Card Monthly Card, so the supervisor sees no cards and no card counts (no right
-  was widened; owner question). No role, DocPerm or schema change; no GL entry. Rollback: revert the pull request. Not
+  A Card Supervisor reads monthly cards and the card counts and hours on mobile only, read-only and without any amount,
+  through a fixed allowlist of non-money fields in `card/mobile_scope.py` (Owner decision 2026-11-28, DEC-20261128-003);
+  no DocPerm was added, so Desk and REST still refuse him. No role, DocPerm or schema change; no GL entry. Rollback: revert the pull request. Not
   yet built: equipment detail tabs, per-equipment production and the project financial detail.
 
 ## [4.14.4] — 2026-11-28

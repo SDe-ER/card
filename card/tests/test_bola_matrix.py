@@ -1033,7 +1033,7 @@ CASES = {
 	"card.mobile_management.list_monthly_cards": Case(
 		method=GET,
 		roles=("Card Supervisor",),
-		gate="Card Supervisor, Card Manager or System Manager; read on Card Monthly Card; amounts only for Card Manager or System Manager with read on the money permlevel",
+		gate="Card Supervisor, Card Manager or System Manager; read on Card Monthly Card (Card Supervisor: the mobile-only read grant of DEC-20261128-003, no DocPerm, a fixed list of non-money fields, no amount); amounts only for Card Manager or System Manager with read on the money permlevel",
 		isolation="card.mobile_scope.scoped_rows: read right (shares ignored), permitted companies and Project User Permissions; the Employee User Permission is bypassed on purpose (every machine, whoever operates it; DEC-20261128-002); empty when another User Permission applies",
 		cross=lambda c: {},
 		expect="no_leak",

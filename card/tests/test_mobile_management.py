@@ -148,15 +148,86 @@ class TestMobileManagement(IntegrationTestCase):
 		with self.assertRaises(frappe.PermissionError):
 			self._as(user, mm.list_all_equipment, ownership=rented.ownership)
 
-	def test_a_shared_card_does_not_open_every_card_to_a_supervisor(self):
-		# F2: has_permission without a document is True when one document is shared with the user
+	def test_a_shared_card_outside_the_project_scope_is_not_counted_for_a_supervisor(self):
+		# DEC-20261128-003: the supervisor reads cards through the mobile grant, never through a share
 		card = self._card(self._equipment())
 		user = self._user("shared", ["Card Supervisor"])
+		other = frappe.get_doc(
+			{"doctype": "Project", "project_name": f"MGMT-PRJ-{self.token}", "company": self.company}
+		).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Project",
+				"for_value": other.name,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
 		frappe.share.add("Card Monthly Card", card.name, user, read=1)
-		self.assertEqual(self._as(user, mm.list_monthly_cards, 2026, 9), [])
-		self.assertFalse(self._as(user, mm.get_management_context)["cards"])
+		frappe.clear_cache(user=user)
+		self.assertNotIn(card.name, [r.name for r in self._as(user, mm.list_monthly_cards, 2026, 9)])
 		for row in self._as(user, mm.list_projects, 2026, 9):
-			self.assertEqual((row["cards"], row["hours"]), (0, 0.0))
+			if row["project"] == self._m["project"]:
+				self.assertEqual((row["cards"], row["hours"]), (0, 0.0))
+
+	def test_supervisor_grant_is_read_only_and_mobile_only(self):
+		# no DocPerm was added: Desk and the REST resource still refuse the supervisor
+		card = self._card(self._equipment())
+		user = self._user("nodesk", ["Card Supervisor"])
+		frappe.set_user(user)
+		try:
+			self.assertFalse(frappe.has_permission("Card Monthly Card", "read", doc=card.name))
+			self.assertFalse(frappe.has_permission("Card Monthly Card", "write", doc=card.name))
+			self.assertFalse(frappe.has_permission("Card Monthly Card", "create"))
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(mm.list_monthly_cards.__name__, "list_monthly_cards")
+		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[mm.list_monthly_cards], ["GET"])
+
+	def test_the_grant_allowlist_has_no_money_and_only_permlevel_0_fields(self):
+		from card.field_privacy import CARD_MONEY_FIELDS
+		from card.mobile_scope import MOBILE_ROLE_GRANTS
+
+		allowed = MOBILE_ROLE_GRANTS["Card Monthly Card"]["fields"]
+		self.assertFalse(allowed & set(CARD_MONEY_FIELDS))
+		meta = frappe.get_meta("Card Monthly Card")
+		for name in allowed - {"name", "docstatus"}:
+			self.assertEqual(meta.get_field(name).permlevel or 0, 0, name)
+
+	def test_a_supervisor_only_cannot_reach_the_home_money_totals(self):
+		from card.mobile import get_home_context
+
+		user = self._user("homemoney", ["Card Supervisor"])
+		self.assertIsNone(self._as(user, get_home_context)["financial"])
+
+	def test_supervisor_grant_refuses_any_field_outside_the_allowlist(self):
+		from card.mobile_scope import scoped_rows
+
+		self._card(self._equipment())
+		user = self._user("fields", ["Card Supervisor"])
+		for fields, filters, *order in (
+			(["name", "net_amount"], None),
+			(["name", "customer_net_amount"], None),
+			(["name", "rate"], None),
+			(["name"], {"net_amount": [">", 0]}),
+			(["name"], [["net_amount", ">", 0]]),
+			(["name"], None, "net_amount desc"),
+			(["name"], None, "`customer_net_amount` asc, name"),
+		):
+			with self.subTest(fields=fields, filters=filters):
+				frappe.set_user(user)
+				try:
+					with self.assertRaises(frappe.PermissionError):
+						scoped_rows(
+							"Card Monthly Card",
+							fields,
+							filters,
+							project_field="project",
+							order_by=order[0] if order else None,
+						)
+				finally:
+					frappe.set_user("Administrator")
 
 	def test_another_user_permission_fails_closed(self):
 		# F3: a Supplier User Permission is not applied by card.mobile_scope, so nothing is returned
@@ -178,7 +249,7 @@ class TestMobileManagement(IntegrationTestCase):
 		self.assertEqual(self._as(user, mm.list_projects, 2026, 9), [])
 
 	def test_company_restricted_reviewer_sees_no_other_company(self):
-		self._equipment()
+		self._card(self._equipment())
 		other = frappe.get_doc(
 			{
 				"doctype": "Company",
@@ -233,9 +304,17 @@ class TestMobileManagement(IntegrationTestCase):
 		expected = frappe.db.count(
 			"Card Monthly Card", {"company": self.company, "docstatus": ["<", 2], "year": 2026, "month": "09"}
 		)
+		from card.mobile_scope import MOBILE_ROLE_GRANTS
+
+		allowed = MOBILE_ROLE_GRANTS["Card Monthly Card"]["fields"]
 		sup = self._user("csup", ["Card Supervisor"])
-		# a Card Supervisor cannot read Card Monthly Card at all: an empty list, never an error
-		self.assertEqual(self._as(sup, mm.list_monthly_cards, 2026, 9), [])
+		# DEC-20261128-003: the supervisor reads the cards of his scope on mobile, with no amount key at all
+		rows = self._as(sup, mm.list_monthly_cards, 2026, 9)
+		self.assertEqual(len(rows), expected)
+		self.assertIn(card.name, [r.name for r in rows])
+		for r in rows:
+			self.assertLessEqual(set(r), allowed)
+			self.assertFalse({"net_amount", "customer_net_amount", "rate", "amount"} & set(r))
 		manager = self._user("cmgr", ["Card Manager"])
 		rows = self._as(manager, mm.list_monthly_cards, 2026, 9)
 		self.assertEqual(len(rows), expected)
@@ -264,4 +343,18 @@ class TestMobileManagement(IntegrationTestCase):
 		self.assertTrue(self._as(manager, mm.get_management_context)["money"])
 		self.assertFalse(self._as(sup, mm.get_management_context)["money"])
 		self.assertTrue(self._as(manager, mm.get_management_context)["cards"])
-		self.assertFalse(self._as(sup, mm.get_management_context)["cards"])
+		self.assertTrue(self._as(sup, mm.get_management_context)["cards"])
+		supervisor_rows = {r["project"]: r for r in self._as(sup, mm.list_projects, 2026, 9)}
+		self.assertEqual(
+			supervisor_rows[self._m["project"]]["cards"],
+			frappe.db.count(
+				"Card Monthly Card",
+				{
+					"company": self.company,
+					"project": self._m["project"],
+					"docstatus": ["<", 2],
+					"year": 2026,
+					"month": "09",
+				},
+			),
+		)

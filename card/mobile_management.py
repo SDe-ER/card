@@ -5,7 +5,9 @@
 Card Supervisor, Card Manager and System Manager see every machine, project and card of their permitted
 companies and projects, whoever operates it. A Card Operator or Card User never passes the role check. Money
 (revenue, cost, result) is returned to Card Manager and System Manager only, and only when they can read the
-money permlevel (Owner decision 2026-11-28); everyone else receives operational figures. Reads only."""
+money permlevel (Owner decision 2026-11-28); everyone else receives operational figures. A Card Supervisor reads
+monthly cards on mobile only, without any amount, through the fixed allowlist of ``card.mobile_scope`` (Owner decision
+2026-11-28 19:10 item 4, DEC-20261128-003). Reads only."""
 
 import frappe
 from frappe import _
@@ -53,7 +55,7 @@ def get_management_context():
 		"ownership": _select_options("Card Equipment", "ownership") if sees_terms() else [],
 		"status": _select_options("Card Equipment", "status"),
 		"money": sees_money(),
-		# a Card Supervisor has no read right on Card Monthly Card: the cards screen says so
+		# False only for a role that has neither a DocPerm nor the mobile-only grant: the cards screen says so
 		"cards": can_read("Card Monthly Card"),
 	}
 
@@ -117,7 +119,7 @@ def _card_fields():
 @frappe.whitelist(methods=["GET"])
 def list_monthly_cards(year: int | None = None, month: int | None = None):
 	"""Monthly cards of a period (default: the current month), draft and submitted. Amounts only for
-	Card Manager and System Manager."""
+	Card Manager and System Manager; a Card Supervisor gets the allowlisted non-money fields (DEC-20261128-003)."""
 	_require_reviewer()
 	year, month = _period(year, month)
 	return scoped_rows(

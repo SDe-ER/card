@@ -25,7 +25,7 @@ per site.
   System Manager sees the month's revenue and cost; operators never receive these numbers. No role or permission
   changes.
 
-- **2026-11-28 — Card Mobile management view (fleet, projects, monthly cards).** Supervisors and managers can open the whole fleet with an ownership filter, the projects with their machines, cards and hours, and the monthly cards from the Home screen. Only a Card Manager or System Manager sees revenue, cost and result. Supervisors do not see cards yet, because that right does not exist today. No role or permission changes.
+- **2026-11-28 — Card Mobile management view (fleet, projects, monthly cards).** Supervisors and managers can open the whole fleet with an ownership filter, the projects with their machines, cards and hours, and the monthly cards from the Home screen. Only a Card Manager or System Manager sees revenue, cost and result. Supervisors read the monthly cards on the phone only, without any amount; Desk is unchanged for them. No role or permission changes.
 
 ## v4.14.4 — 2026-11-28
 

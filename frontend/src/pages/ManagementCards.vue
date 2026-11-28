@@ -7,7 +7,7 @@ import { getManagementContext, listMonthlyCards, type CardRow } from '../data/ma
 
 const rows = ref<CardRow[] | null>(null)
 const error = ref('')
-// a Card Supervisor has no read right on monthly cards: say so instead of an empty month
+// a role with no cards right (neither DocPerm nor the supervisor mobile grant): say so instead of an empty month
 const available = ref(true)
 getManagementContext()
   .then((c) => (available.value = c.cards))
