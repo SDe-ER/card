@@ -38,6 +38,21 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+### Added
+- **Card Mobile profile page and role-based home** (issue #357, FR-196). The profile (`/cdms/profile`) shows the
+  signed-in user's live data: name, employee ID, designation, company, branch, email, phone, the CARD roles the
+  user actually holds with a one-line summary each, number format (no currency, Owner 2026-11-29), connection state, app version, a
+  language switch (Arabic or English) and sign-out. The home adds, for review roles, fleet counts, items waiting for
+  review and an expiring-documents alert; no money is shown to any role, Card Manager and System
+  Manager included (owner decision DEC-20261128-004: the home does not compute or return revenue or cost). New methods in `card/mobile.py`: `get_profile` (GET), `get_home_context` (GET) and
+  `set_language` (POST, own account only, Arabic or English, never the Administrator account). Review roles read
+  through `card/mobile_scope.py`, deliberately not through the caller's own list permissions: the role read right, the
+  permitted Company and Project User Permissions are applied; the Employee User Permission is not (a reviewer sees every
+  machine, whoever operates it, DEC-20261128-002); any other User Permission that applies makes the read fail closed. Operators and Card User receive no KPI values. Pull request #373. Permissions: none
+  changed, no role created ("Card Project Manager" of the mockups maps to Card Manager, owner decision 2026-11-28).
+  Accounting, data and schema: unchanged; no GL entry. Rollback: revert the pull request (code only; a changed user
+  language stays as the user set it). Profit, dues and every other amount are not shown on CARD Mobile (DEC-20261128-004).
+
 ## [4.14.4] — 2026-11-28
 
 > **Prepared 2026-11-28** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
