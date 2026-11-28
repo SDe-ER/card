@@ -38,6 +38,60 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+
+## [4.15.0] — 2026-11-29
+
+> **Prepared 2026-11-29** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.14.4. Card Mobile (`/cdms`) gets a profile page, a role-based home (phase 1, PR #373,
+> FR-196) and a management view of fleet, projects and monthly cards (phase 2, PR #377, FR-197). Six new GET
+> methods and one new POST method (`set_language`, own account only). No schema change, no role or DocPerm change; Card
+> posts no accounting entry. **No money is shown on mobile to any role** (DEC-20261128-004), and the profile shows no
+> currency (Owner 2026-11-29, DEC-20261129-001). A reviewer sees every machine (DEC-20261128-002). A Card Supervisor
+> reads monthly cards on mobile without amounts (DEC-20261128-003). Card Mobile is rebuilt in this release (the first
+> rebuild since v4.2.x); it also ships the FR-150 daily-log screens that were already in `main`. Run `bench build --app card`.
+
+### Fixed (code review of the release pull request)
+- `card/mobile_scope.py`: with System Settings "Apply Strict User Permissions" on, a Project User Permission no longer
+  lets rows with an empty project through (same rule as `frappe.get_list`); new `strict_user_permissions()`.
+- `card/locale/ar.po`: the Desk status "Posted" of Card Monthly Card is «مُرحَّل» again; the mobile badge "Submitted"
+  is «مُقدَّم» (the two translations had been swapped).
+- `set_language` refuses a language whose Language record is missing or disabled; the profile hides the language
+  switch for Administrator (whose language is never changed).
+
+### Added
+- **Card Mobile profile page and role-based home** (issue #357, FR-196). The profile (`/cdms/profile`) shows the
+  signed-in user's live data: name, employee ID, designation, company, branch, email, phone, the CARD roles the
+  user actually holds with a one-line summary each, number format (no currency, Owner 2026-11-29), connection state, app version, a
+  language switch (Arabic or English) and sign-out. The home adds, for review roles, fleet counts, items waiting for
+  review and an expiring-documents alert; no money is shown to any role, Card Manager and System
+  Manager included (owner decision DEC-20261128-004: the home does not compute or return revenue or cost). New methods in `card/mobile.py`: `get_profile` (GET), `get_home_context` (GET) and
+  `set_language` (POST, own account only, Arabic or English, never the Administrator account). Review roles read
+  through `card/mobile_scope.py`, deliberately not through the caller's own list permissions: the role read right, the
+  permitted Company and Project User Permissions are applied; the Employee User Permission is not (a reviewer sees every
+  machine, whoever operates it, DEC-20261128-002); any other User Permission that applies makes the read fail closed. Operators and Card User receive no KPI values. Pull request #373. Permissions: none
+  changed, no role created ("Card Project Manager" of the mockups maps to Card Manager, owner decision 2026-11-28).
+  Accounting, data and schema: unchanged; no GL entry. Rollback: revert the pull request (code only; a changed user
+  language stays as the user set it). Profit, dues and every other amount are not shown on CARD Mobile (DEC-20261128-004).
+
+- **Card Mobile management view** (issue #358, FR-197; stacked on #357). Card Supervisor, Card Manager and System
+  Manager open Fleet (every active machine), Projects (machines, cards and hours of the month) and Monthly cards from the
+  Home screen; the routes are reviewer-only and the server refuses everyone else. New GET methods in
+  `card/mobile_management.py`: `get_management_context`, `list_all_equipment`, `list_monthly_cards`, `list_projects`.
+  Reads use `card/mobile_scope.py`: read right (a document share does not count), permitted companies and Project User
+  Permissions; a reviewer sees every machine whoever operates it (the Employee User Permission is bypassed on purpose,
+  DEC-20261128-002, issue #358); any other User Permission that applies empties the result. No role receives any amount, revenue, cost or result (owner decision DEC-20261128-004: the endpoints do not
+  compute or return money; the `money` flag of the filter options is removed), and the ownership field (permlevel 1) only to users who read that level.
+  A Card Supervisor reads monthly cards and the card counts and hours on mobile only, read-only and without any amount (as every other role),
+  through a fixed allowlist of non-money fields in `card/mobile_scope.py` (Owner decision 2026-11-28, DEC-20261128-003);
+  no DocPerm was added, so Desk and REST still refuse him. No role, DocPerm or schema change; no GL entry. Rollback: revert the pull request. Not
+  yet built: equipment detail tabs and per-equipment production. CARD Mobile shows no money to any role (DEC-20261128-004).
+
+### Changed
+- **The `modified` timestamp of the Page `card-monthly-posting` is raised** (`card/card/page/card_monthly_posting/card_monthly_posting.json`,
+  2026-11-10 to 2026-11-29). The title in the file is already `Card Monthly Posting` (v4.14.4, application name `Card`,
+  DEC-20261128-001), but the old timestamp meant that `bench migrate` did not import it again. With the new timestamp,
+  migrate reloads the Page and the stored title reads `Card Monthly Posting`. No other field changes.
+
 ## [4.14.4] — 2026-11-28
 
 > **Prepared 2026-11-28** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).

@@ -7,11 +7,22 @@ hrms.hr.utils.check_app_permission): Frappe login, session and CSRF; an Active E
 user; every CARD endpoint keeps its own permission checks.
 """
 
+from collections import Counter
+
 import frappe
 from frappe import _
+from frappe.utils import add_days, getdate, nowdate
 
 import card
-from card.materials import PORTAL_ROLES, has_any_role
+from card.materials import (
+	APPROVER_ROLES,
+	ENDED_STATUS,
+	PORTAL_ROLES,
+	REVIEW_ROLES,
+	SUPERVISOR_ROLE,
+	has_any_role,
+)
+from card.mobile_scope import scoped_count, scoped_rows
 
 
 def active_employee(user=None):
@@ -82,3 +93,183 @@ def get_session_context():
 		"catalog_only": catalog_only(user),
 		"card_version": card.__version__,
 	}
+
+
+# ---------- profile and role-based home (FR-196, issue #357) ----------
+
+# Every CARD role a profile may name. Only roles the user really holds are returned (never a picker).
+PROFILE_ROLES = (*PORTAL_ROLES, "Card User", "Card Reviewer")
+LANGUAGES = ("ar", "en")
+EXPIRY_FIELDS = ("registration_expiry", "inspection_expiry", "insurance_expiry", "tuv_expiry")
+EXPIRY_WARNING_DAYS = 30
+ACTIVE_STATUS = "نشطة"
+STOPPED_STATUS = "متوقفة"
+MAINTENANCE_STATUS = "في الصيانة"
+
+
+def user_roles(user=None):
+	"""The CARD roles the user holds, in a fixed order."""
+	held = set(frappe.get_roles(user or frappe.session.user))
+	return [role for role in PROFILE_ROLES if role in held]
+
+
+def _require_app_access():
+	if not has_app_permission(require_employee=False):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+
+
+@frappe.whitelist(methods=["GET"])
+def get_profile():
+	"""The signed-in user's own profile: the Employee linked to the account, the CARD roles actually
+	held, language and number format (no currency: Owner 2026-11-29, DEC-20261128-004). Reads only, and only the caller's own records:
+	nothing here takes a name from the client. Personal data stops at what the profile shows."""
+	_require_app_access()
+	user = frappe.session.user
+	employee = frappe.db.get_value(
+		"Employee",
+		{"user_id": user, "status": "Active"},
+		[
+			"name",
+			"employee_name",
+			"designation",
+			"company",
+			"branch",
+			"cell_number",
+			"company_email",
+			"personal_email",
+			"image",
+		],
+		as_dict=True,
+	)
+	account = frappe.db.get_value(
+		"User", user, ["email", "user_image", "language", "mobile_no"], as_dict=True
+	)
+	company = employee.company if employee else None
+	return {
+		"user": user,
+		"full_name": frappe.utils.get_fullname(user),
+		"email": (employee and (employee.company_email or employee.personal_email)) or account.email,
+		"phone": (employee and employee.cell_number) or account.mobile_no,
+		"image": (employee and employee.image) or account.user_image,
+		"employee": employee
+		and {"name": employee.name, "designation": employee.designation, "branch": employee.branch},
+		"company": company,
+		"number_format": frappe.get_system_settings("number_format"),
+		"language": account.language or frappe.local.lang or "en",
+		"roles": user_roles(user),
+		"card_version": card.__version__,
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+def set_language(language: str):
+	"""Switch the signed-in user's own interface language between Arabic and English. Self only; the
+	Administrator account's language is never changed."""
+	_require_app_access()
+	user = frappe.session.user
+	if user == "Administrator":
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	if language not in LANGUAGES or not language_enabled(language):
+		frappe.throw(_("Unsupported language"), frappe.ValidationError)
+	frappe.db.set_value("User", user, "language", language)
+	frappe.clear_cache(user=user)
+	return language
+
+
+def language_enabled(language):
+	"""The Language record exists and is enabled on this site (the User form's own Link check is skipped by
+	the db.set_value of set_language)."""
+	return bool(frappe.db.get_value("Language", language, "enabled"))
+
+
+def verifying_companies():
+	"""Companies whose Card Daily Log Settings ask a supervisor to verify a log before a manager approves it."""
+	return frappe.get_all(
+		"Card Daily Log Settings", filters={"require_supervisor_verification": 1}, pluck="company"
+	)
+
+
+def daily_logs_to_act_on():
+	"""Submitted daily logs waiting for the signed-in reviewer's own action (card.daily_log approval flow).
+	A Card Supervisor verifies a Pending log, only in a company that asks for supervisor verification. A Card
+	Manager or System Manager approves: a Verified log in such a company, a Pending log in any other (the
+	two-step flow). The two sets never overlap, so a user with both roles gets their sum."""
+	verifying = verifying_companies()
+	base = {"docstatus": 1}
+	total = 0
+	if has_any_role((SUPERVISOR_ROLE,)):
+		total += scoped_count(
+			"Card Daily Log",
+			{**base, "approval_status": "Pending"},
+			project_field="project",
+			only_companies=verifying,
+		)
+	if has_any_role(APPROVER_ROLES):
+		total += scoped_count(
+			"Card Daily Log",
+			{**base, "approval_status": "Verified by supervisor"},
+			project_field="project",
+			only_companies=verifying,
+		)
+		total += scoped_count(
+			"Card Daily Log",
+			{**base, "approval_status": "Pending"},
+			project_field="project",
+			except_companies=verifying,
+		)
+	return total
+
+
+def operational_kpis():
+	"""Fleet, review queue and alert counts for a review role, in the user's permitted companies and
+	projects (card.mobile_scope): the same scope for every reviewer, whatever other User Permissions
+	he holds, and never wider than his role's read right."""
+	today = getdate(nowdate())
+	fleet = scoped_rows(
+		"Card Equipment",
+		["status", *EXPIRY_FIELDS],
+		{"status": ["!=", ENDED_STATUS]},
+		project_field="current_project",
+	)
+	by_status = Counter(row.status for row in fleet)
+	by_project = Counter(row.current_project for row in fleet)
+	fleet_by_project = sorted(
+		({"project": project, "count": count} for project, count in by_project.items()),
+		key=lambda row: (-row["count"], row["project"] or ""),
+	)[:6]
+	soon = add_days(today, EXPIRY_WARNING_DAYS)
+	expiring = sum(
+		1 for row in fleet if any(row.get(f) and getdate(row.get(f)) <= soon for f in EXPIRY_FIELDS)
+	)
+	requests = scoped_count(
+		"Equipment Needs Request",
+		{"docstatus": 1, "review_status": ["in", ["Pending", "In review"]]},
+		project_field="project",
+	)
+	logs = daily_logs_to_act_on()
+	return {
+		"equipment": {
+			"active": by_status.get(ACTIVE_STATUS, 0),
+			"stopped": by_status.get(STOPPED_STATUS, 0),
+			"maintenance": by_status.get(MAINTENANCE_STATUS, 0),
+		},
+		"fleet_by_project": fleet_by_project,
+		"requests_to_review": requests,
+		"logs_to_review": logs,
+		"alerts": {"documents_expiring": expiring},
+	}
+
+
+@frappe.whitelist(methods=["GET"])
+def get_home_context():
+	"""What the home screen shows, by role. Operators get no KPI values at all; review roles get
+	operational counts. No role gets money (DEC-20261128-004): nothing here computes revenue or
+	cost, so there is nothing to leave out. The client is never the authority. Reads only."""
+	_require_app_access()
+	user = frappe.session.user
+	reviewer = has_any_role(REVIEW_ROLES, user)
+	manager = has_any_role(APPROVER_ROLES, user)
+	home = {"reviewer": reviewer, "manager": manager, "kpis": None}
+	if reviewer:
+		home["kpis"] = operational_kpis()
+	return home

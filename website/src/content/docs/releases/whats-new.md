@@ -20,6 +20,23 @@ per site.
 
 _Nothing yet._
 
+## v4.15.0 — 2026-11-29
+
+Minor release on top of v4.14.4. Card Mobile is rebuilt: it has a profile page, a home that fits your role, and a management view. Card Mobile shows no money to any role. It changes no role or permission, and Card posts no accounting entry. After the update, an administrator must run the usual build and migrate steps.
+
+- **2026-11-28 — Card Mobile has a profile page and a home that fits your role.** The profile shows your name,
+  employee number, company, roles (with what each allows), language and app version, and lets you switch
+  between Arabic and English. Supervisors and managers also see how many machines are working, stopped or in
+  maintenance, what waits for review, and a warning for equipment documents that expire soon. CARD Mobile shows no
+  money to any role, including Card Manager and System Manager: the home does not receive revenue or cost at all
+  (owner decision DEC-20261128-004). A reviewer sees every machine of the companies and projects he is allowed,
+  whoever operates it (owner decision DEC-20261128-002); any other User Permission he holds makes these counts
+  empty instead of wider. No role or permission changes.
+
+- **2026-11-28 — Card Mobile management view (fleet, projects, monthly cards).** Supervisors and managers can open the whole fleet with an ownership filter, the projects with their machines, cards and hours, and the monthly cards from the Home screen. No role sees any money here, Card Manager and System Manager included (owner decision DEC-20261128-004). Supervisors read the monthly cards on the phone only; Desk is unchanged for them. No role or permission changes.
+
+- **2026-11-29 — Card Mobile is rebuilt.** This is the first rebuild since v4.2.x. It also brings the daily-log screens that were already in the main branch. The profile shows no currency.
+
 ## v4.14.4 — 2026-11-28
 
 Patch release on top of v4.14.3. It adds Desk buttons to link a Sales Invoice to its monthly cards and to remove the link, and it writes the application name as Card in every language. It changes no role or permission, and Card posts no accounting entry.

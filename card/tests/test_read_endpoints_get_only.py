@@ -17,6 +17,12 @@ READ_ONLY = (
 	"card.card.doctype.card_equipment.card_equipment.get_shift_heatmap",
 	"card.gl.posting.preview_month",
 	"card.gl.posting.posting_month_parties",
+	"card.mobile.get_profile",
+	"card.mobile.get_home_context",
+	"card.mobile_management.get_management_context",
+	"card.mobile_management.list_all_equipment",
+	"card.mobile_management.list_monthly_cards",
+	"card.mobile_management.list_projects",
 )
 
 

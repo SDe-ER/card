@@ -36,7 +36,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.gl.posting`](#card-gl-posting) | 5 |
 | [`card.governance_workflows`](#card-governance-workflows) | 1 |
 | [`card.materials`](#card-materials) | 8 |
-| [`card.mobile`](#card-mobile) | 1 |
+| [`card.mobile`](#card-mobile) | 4 |
+| [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -364,8 +365,29 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
 | `card.mobile.get_session_context` | GET | none |
+| `card.mobile.get_profile` | GET | none |
+| `card.mobile.set_language` | POST | `language: str` |
+| `card.mobile.get_home_context` | GET | none |
 
 - `get_session_context` — The signed-in user's Card Mobile context. Reads only.
+- `get_profile` — The signed-in user's own profile: the Employee linked to the account, the CARD roles actually held, language and number format (no currency: Owner 2026-11-29, DEC-20261128-004). Reads only, and only the caller's own records: nothing here takes a name from the client. Personal data stops at what the profile shows.
+- `set_language` — Switch the signed-in user's own interface language between Arabic and English. Self only; the Administrator account's language is never changed.
+- `get_home_context` — What the home screen shows, by role. Operators get no KPI values at all; review roles get operational counts. No role gets money (DEC-20261128-004): nothing here computes revenue or cost, so there is nothing to leave out. The client is never the authority. Reads only.
+
+
+<h2 id="card-mobile-management"><code>card.mobile_management</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_management.get_management_context` | GET | none |
+| `card.mobile_management.list_all_equipment` | GET | `ownership: str \| None = None`<br/>`project: str \| None = None`<br/>`status: str \| None = None` |
+| `card.mobile_management.list_monthly_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
+| `card.mobile_management.list_projects` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
+
+- `get_management_context` — The ownership and status choices of the fleet filters. The ownership choices are empty for a user who does not read the permlevel 1 ownership field.
+- `list_all_equipment` — Every machine in the user's permitted companies and projects, with its filters. No money. Returns `rows` and `truncated` (true when the list stops at the row limit).
+- `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted. No amount for any role (DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003). Returns `rows` and `truncated` (true when the list stops at the row limit).
+- `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. No revenue, cost or result for any role (DEC-20261128-004).
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>
