@@ -52,6 +52,7 @@ async function switchLanguage() {
     <ErrorMessage :message="error" />
 
     <Button
+      v-if="profile?.user !== 'Administrator'"
       class="h-12 w-full"
       size="lg"
       icon-left="lucide-languages"

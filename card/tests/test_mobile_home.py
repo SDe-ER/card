@@ -282,6 +282,27 @@ class TestMobileHome(IntegrationTestCase):
 		kpis = self._home(user)["kpis"]
 		self.assertEqual(kpis["equipment"]["active"], in_scope + 1)
 
+	def test_strict_user_permissions_hide_rows_without_a_project(self):
+		# code review of #378: an empty project passes only when strict user permissions are off (as get_list)
+		project = self._m["project"]
+		doc = self._equipment()
+		doc.current_project = project
+		doc.save(ignore_permissions=True)
+		self._equipment()  # no current_project
+		user = self._user("proj-strict", ["Card Supervisor"])
+		self._permission(user, "Company", self.company)
+		self._permission(user, "Project", project)
+		with patch("card.mobile_scope.strict_user_permissions", return_value=1):
+			strict = self._home(user)["kpis"]["equipment"]["active"]
+		with patch("card.mobile_scope.strict_user_permissions", return_value=0):
+			lenient = self._home(user)["kpis"]["equipment"]["active"]
+		in_project = frappe.db.count(
+			"Card Equipment",
+			{"company": self.company, "status": ["!=", ENDED], "current_project": project},
+		)
+		self.assertEqual(strict, in_project)
+		self.assertGreater(lenient, strict)
+
 	def test_a_user_permission_this_scope_does_not_apply_empties_the_kpis(self):
 		# F3: a Supplier User Permission is not applied by card.mobile_scope, so the reads fail closed
 		self._submitted_card(self._equipment())
@@ -445,6 +466,9 @@ class TestMobileHome(IntegrationTestCase):
 		self._employee(user)
 		with self.assertRaises(frappe.ValidationError):
 			self._as(user, mobile.set_language, "fr")
+		with patch("card.mobile.language_enabled", return_value=False):
+			with self.assertRaises(frappe.ValidationError):
+				self._as(user, mobile.set_language, "ar")
 		self.assertEqual(frappe.db.get_value("User", user, "language"), "en")
 		before = frappe.db.get_value("User", "Administrator", "language")
 		with self.assertRaises(frappe.PermissionError):

@@ -50,6 +50,14 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 > reads monthly cards on mobile without amounts (DEC-20261128-003). Card Mobile is rebuilt in this release (the first
 > rebuild since v4.2.x); it also ships the FR-150 daily-log screens that were already in `main`. Run `bench build --app card`.
 
+### Fixed (code review of the release pull request)
+- `card/mobile_scope.py`: with System Settings "Apply Strict User Permissions" on, a Project User Permission no longer
+  lets rows with an empty project through (same rule as `frappe.get_list`); new `strict_user_permissions()`.
+- `card/locale/ar.po`: the Desk status "Posted" of Card Monthly Card is «مُرحَّل» again; the mobile badge "Submitted"
+  is «مُقدَّم» (the two translations had been swapped).
+- `set_language` refuses a language whose Language record is missing or disabled; the profile hides the language
+  switch for Administrator (whose language is never changed).
+
 ### Added
 - **Card Mobile profile page and role-based home** (issue #357, FR-196). The profile (`/cdms/profile`) shows the
   signed-in user's live data: name, employee ID, designation, company, branch, email, phone, the CARD roles the

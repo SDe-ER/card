@@ -33,6 +33,13 @@ from frappe import _
 
 from card.report_access import permitted_companies, role_reads
 
+
+def strict_user_permissions():
+	"""System Settings "Apply Strict User Permissions": when on, an empty Project link does not pass a Project
+	User Permission (the same rule frappe.get_list applies; card/catalog.py reads it the same way)."""
+	return frappe.utils.cint(frappe.get_system_settings("apply_strict_user_permissions"))
+
+
 # User Permissions this module applies itself (Company, Project) or bypasses on purpose (Employee)
 HANDLED_PERMISSIONS = {"Company", "Project", "Employee"}
 
@@ -154,7 +161,9 @@ def _scope(
 	or_filters = None
 	projects = permitted_projects(doctype) if project_field else None
 	if projects is not None:
-		or_filters = [[project_field, "in", sorted(projects)], [project_field, "is", "not set"]]
+		or_filters = [[project_field, "in", sorted(projects)]]
+		if not strict_user_permissions():
+			or_filters.append([project_field, "is", "not set"])
 	return where, or_filters
 
 

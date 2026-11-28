@@ -169,11 +169,17 @@ def set_language(language: str):
 	user = frappe.session.user
 	if user == "Administrator":
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	if language not in LANGUAGES:
+	if language not in LANGUAGES or not language_enabled(language):
 		frappe.throw(_("Unsupported language"), frappe.ValidationError)
 	frappe.db.set_value("User", user, "language", language)
 	frappe.clear_cache(user=user)
 	return language
+
+
+def language_enabled(language):
+	"""The Language record exists and is enabled on this site (the User form's own Link check is skipped by
+	the db.set_value of set_language)."""
+	return bool(frappe.db.get_value("Language", language, "enabled"))
 
 
 def verifying_companies():
