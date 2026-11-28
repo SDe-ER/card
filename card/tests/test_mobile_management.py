@@ -6,12 +6,27 @@ receives any money, Card Manager and System Manager included (DEC-20261128-004).
 
 import frappe
 from frappe.tests import IntegrationTestCase
+from frappe.utils import flt
 
 from card import mobile_management as mm
 from card.tests.test_controllers import _days, _ensure_masters
 from card.tests.test_mobile_home import money_keys_in
 
 ENDED = "منتهية"
+
+# exact key sets (the first net of the money tests; the money-key helper is the second)
+CARD_KEYS = {
+	"name",
+	"equipment",
+	"equipment_name",
+	"project",
+	"docstatus",
+	"working_days",
+	"total_working_hours",
+	"company",
+}
+FLEET_KEYS = {"name", "equipment_name", "status", "operator_name", "plate_no", "current_project"}
+PROJECT_KEYS = {"project", "equipment", "cards", "hours"}
 
 
 class TestMobileManagement(IntegrationTestCase):
@@ -370,6 +385,9 @@ class TestMobileManagement(IntegrationTestCase):
 			self.assertEqual(len(rows), expected, role)
 			self.assertIn(card.name, [r.name for r in rows], role)
 			self.assertEqual(money_keys_in(rows), [], role)
+			self.assertTrue(rows, role)
+			for r in rows:
+				self.assertEqual(set(r), CARD_KEYS, role)
 		# DEC-20261128-003: the supervisor still reads only the allowlisted fields
 		from card.mobile_scope import MOBILE_ROLE_GRANTS
 
@@ -394,6 +412,7 @@ class TestMobileManagement(IntegrationTestCase):
 			("nsup", "Card Supervisor"),
 		):
 			user = self._user(prefix, [role])
+			self._equipment()
 			payloads = {
 				"context": self._as(user, mm.get_management_context),
 				"fleet": self._as(user, mm.list_all_equipment),
@@ -401,11 +420,18 @@ class TestMobileManagement(IntegrationTestCase):
 				"projects": self._as(user, mm.list_projects, 2026, 9),
 			}
 			for name, payload in payloads.items():
+				self.assertTrue(payload, f"{role} {name} is empty: the check would prove nothing")
 				self.assertEqual(money_keys_in(payload), [], f"{role} {name}")
+			terms = {"ownership"} if role != "Card Supervisor" else set()
+			for row in payloads["fleet"]:
+				self.assertEqual(set(row), FLEET_KEYS | terms, role)
+			for row in payloads["cards"]:
+				self.assertEqual(set(row), CARD_KEYS, role)
 			self.assertNotIn("money", payloads["context"], role)
 			self.assertTrue(payloads["context"]["cards"], role)
 			for row in payloads["projects"]:
-				self.assertEqual(set(row), {"project", "equipment", "cards", "hours"}, role)
+				self.assertEqual(set(row), PROJECT_KEYS, role)
+				self.assertEqual(row["hours"], flt(row["hours"], 2), role)
 		self.assertFalse(hasattr(mm, "sees_money"))
 
 	def test_project_counts_follow_the_scope(self):

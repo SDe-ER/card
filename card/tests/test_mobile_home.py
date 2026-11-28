@@ -23,7 +23,15 @@ MONEY_KEYS = (
 	"customer_net_amount",
 	"result",
 	"profit",
+	"rate",
+	"total",
+	"price",
+	"outstanding",
+	"grand",
+	"paid",
 )
+# the second net of the money tests (the first is an exact key allowlist per payload): hours are not money
+EXEMPT_KEYS = ("total_working_hours",)
 
 
 def money_keys_in(value, path=""):
@@ -32,7 +40,7 @@ def money_keys_in(value, path=""):
 	if isinstance(value, dict):
 		for key, item in value.items():
 			here = f"{path}.{key}" if path else str(key)
-			if any(word in str(key).lower() for word in MONEY_KEYS):
+			if str(key) not in EXEMPT_KEYS and any(word in str(key).lower() for word in MONEY_KEYS):
 				found.append(here)
 			found += money_keys_in(item, here)
 	elif isinstance(value, list | tuple):
@@ -181,6 +189,9 @@ class TestMobileHome(IntegrationTestCase):
 
 	def test_money_key_helper_finds_nested_money(self):
 		self.assertEqual(money_keys_in({"a": [{"b": {"net_amount": 1}}]}), ["a[0].b.net_amount"])
+		for key in ("rate", "grand_total", "price_list_rate", "outstanding", "paid_amount"):
+			self.assertEqual(money_keys_in({key: 1}), [key])
+		self.assertEqual(money_keys_in({"total_working_hours": 5, "working_days": 3}), [])
 
 	def test_kpis_follow_the_company_scope_of_the_user(self):
 		self._submitted_card(self._equipment())

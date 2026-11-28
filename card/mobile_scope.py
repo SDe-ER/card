@@ -4,7 +4,7 @@
 
 A reviewer (Card Supervisor, Card Manager, System Manager) sees the machines, requests and cards of his
 permitted companies, narrowed by his Project User Permissions, whoever operates them. This is the stated goal of
-the management view (Owner approval, issue #358) and it is a deliberate difference from Desk: ``frappe.get_list``
+the management view (DEC-20261128-002, issue #358) and it is a deliberate difference from Desk: ``frappe.get_list``
 also applies the Employee User Permission that ERPNext creates for a user's own Employee, and through the
 ``operator`` link it would hide every machine operated by someone else. The helpers below therefore read with
 ``frappe.get_all`` after these checks, in this order:

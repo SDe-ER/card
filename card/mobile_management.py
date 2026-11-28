@@ -151,7 +151,10 @@ def list_projects(year: int | None = None, month: int | None = None):
 		entry = projects.setdefault(card.project or "", _empty_project())
 		entry["cards"] += 1
 		entry["hours"] += flt(card.total_working_hours)
-	return [{"project": project or None, **entry} for project, entry in sorted(projects.items())]
+	return [
+		{"project": project or None, **entry, "hours": flt(entry["hours"], 2)}
+		for project, entry in sorted(projects.items())
+	]
 
 
 def _empty_project():

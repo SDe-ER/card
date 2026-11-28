@@ -58,3 +58,24 @@ export const listMonthlyCards = (year?: number, month?: number) =>
   get<CardRow[]>('card.mobile_management.list_monthly_cards', query({ year, month }))
 export const listProjects = (year?: number, month?: number) =>
   get<ProjectRow[]>('card.mobile_management.list_projects', query({ year, month }))
+
+// Runs `load` for the newest request only: an older answer that arrives later is dropped, and a new
+// request clears the previous error (a failed load followed by a good one shows no error).
+export function latestOnly<A, R>(
+  load: (arg: A) => Promise<R>,
+  handlers: { start: () => void; ok: (rows: R) => void; fail: (message: string) => void },
+) {
+  let latest = 0
+  return (arg: A) => {
+    const id = ++latest
+    handlers.start()
+    return load(arg).then(
+      (rows) => {
+        if (id === latest) handlers.ok(rows)
+      },
+      (e: Error) => {
+        if (id === latest) handlers.fail(e.message)
+      },
+    )
+  }
+}

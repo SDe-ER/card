@@ -57,7 +57,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   `card/mobile_management.py`: `get_management_context`, `list_all_equipment`, `list_monthly_cards`, `list_projects`.
   Reads use `card/mobile_scope.py`: read right (a document share does not count), permitted companies and Project User
   Permissions; a reviewer sees every machine whoever operates it (the Employee User Permission is bypassed on purpose,
-  Owner approval of issue #358); any other User Permission that applies empties the result. No role receives any amount, revenue, cost or result (owner decision DEC-20261128-004: the endpoints do not
+  DEC-20261128-002, issue #358); any other User Permission that applies empties the result. No role receives any amount, revenue, cost or result (owner decision DEC-20261128-004: the endpoints do not
   compute or return money; the `money` flag of the filter options is removed), and the ownership field (permlevel 1) only to users who read that level.
   A Card Supervisor reads monthly cards and the card counts and hours on mobile only, read-only and without any amount (as every other role),
   through a fixed allowlist of non-money fields in `card/mobile_scope.py` (Owner decision 2026-11-28, DEC-20261128-003);

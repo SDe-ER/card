@@ -4,6 +4,7 @@ import { ErrorMessage, LoadingIndicator } from 'frappe-ui'
 import TopBar from '../components/TopBar.vue'
 import {
   getManagementContext,
+  latestOnly,
   listAllEquipment,
   type FleetRow,
   type ManagementContext,
@@ -18,16 +19,17 @@ getManagementContext()
   .then((c) => (ctx.value = c))
   .catch((e: Error) => (error.value = e.message))
 
-watch(
-  ownership,
-  (value) => {
+// only the newest filter answer is drawn, and a new load clears the previous error
+const load = latestOnly(listAllEquipment, {
+  start: () => {
     rows.value = null
-    listAllEquipment({ ownership: value })
-      .then((r) => (rows.value = r))
-      .catch((e: Error) => (error.value = e.message))
+    error.value = ''
   },
-  { immediate: true },
-)
+  ok: (r) => (rows.value = r),
+  fail: (message) => (error.value = message),
+})
+
+watch(ownership, (value) => load({ ownership: value }), { immediate: true })
 </script>
 
 <template>
