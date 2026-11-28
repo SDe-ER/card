@@ -1,8 +1,8 @@
 # Copyright (c) 2026, SDCE and contributors
 # For license information, please see LICENSE
 """Issue #357: the CARD Mobile profile and the role-based home. Operators get no KPI values,
-review roles get operational counts, and only Card Manager / System Manager get financial figures
-(Owner decision 2026-11-28). The server decides, never the client."""
+review roles get operational counts, and nobody gets money: no revenue, cost or amount reaches the
+mobile home for any role (Owner decision DEC-20261128-004). The server decides, never the client."""
 
 from unittest.mock import patch
 
@@ -14,7 +14,31 @@ from card import mobile
 from card.tests.test_controllers import _days, _ensure_masters
 
 ENDED = "منتهية"
-FINANCIAL_KEYS = ("revenue", "cost", "financial")
+MONEY_KEYS = (
+	"financial",
+	"revenue",
+	"cost",
+	"amount",
+	"net_amount",
+	"customer_net_amount",
+	"result",
+	"profit",
+)
+
+
+def money_keys_in(value, path=""):
+	"""Every key anywhere in a nested payload that names money (substring match, case-insensitive)."""
+	found = []
+	if isinstance(value, dict):
+		for key, item in value.items():
+			here = f"{path}.{key}" if path else str(key)
+			if any(word in str(key).lower() for word in MONEY_KEYS):
+				found.append(here)
+			found += money_keys_in(item, here)
+	elif isinstance(value, list | tuple):
+		for index, item in enumerate(value):
+			found += money_keys_in(item, f"{path}[{index}]")
+	return found
 
 
 class TestMobileHome(IntegrationTestCase):
@@ -114,14 +138,14 @@ class TestMobileHome(IntegrationTestCase):
 		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[mobile.set_language], ["POST"])
 
 	# ---------- operator ----------
-	def test_operator_gets_no_kpis_and_no_financial_values(self):
+	def test_operator_gets_no_kpis_and_no_money(self):
 		user = self._user("op", ["Card Operator"])
 		self._employee(user)
 		home = self._home(user)
 		self.assertFalse(home["reviewer"])
 		self.assertFalse(home["manager"])
 		self.assertIsNone(home["kpis"])
-		self.assertIsNone(home["financial"])
+		self.assertEqual(money_keys_in(home), [])
 
 	# ---------- supervisor ----------
 	def test_supervisor_gets_operational_kpis_only(self):
@@ -131,31 +155,34 @@ class TestMobileHome(IntegrationTestCase):
 		home = self._home(user)
 		self.assertTrue(home["reviewer"])
 		self.assertFalse(home["manager"])
-		self.assertIsNone(home["financial"])
+		self.assertEqual(money_keys_in(home), [])
 		kpis = home["kpis"]
 		self.assertEqual(set(kpis["equipment"]), {"active", "stopped", "maintenance"})
 		self.assertGreaterEqual(kpis["equipment"]["active"], 1)
 		self.assertIn("documents_expiring", kpis["alerts"])
-		for key in FINANCIAL_KEYS:
-			self.assertNotIn(key, str(kpis))
 
 	# ---------- manager ----------
-	def test_manager_gets_financial_figures_for_the_current_month(self):
-		doc = self._submitted_card(self._equipment())
-		user = self._user("mgr", ["Card Manager"])
-		self._employee(user)
-		with patch("card.mobile.nowdate", return_value="2026-09-15"):
-			home = self._home(user)
-		self.assertTrue(home["manager"])
-		self.assertIsNotNone(home["kpis"])
-		financial = home["financial"]
-		self.assertEqual((financial["year"], financial["month"]), (2026, 9))
-		row = next(r for r in financial["by_company"] if r["company"] == self.company)
-		self.assertGreaterEqual(
-			row["cost"], frappe.db.get_value("Card Monthly Card", doc.name, "net_amount") or 0
-		)
+	def test_manager_and_system_manager_get_no_money_anywhere_in_the_home(self):
+		# DEC-20261128-004: the money is not computed, so not even a Card Manager or System Manager
+		# receives it, and a submitted card with amounts changes nothing in the payload.
+		self._submitted_card(self._equipment())
+		for prefix, role in (("mgr", "Card Manager"), ("sys", "System Manager")):
+			user = self._user(prefix, [role])
+			self._employee(user)
+			with patch("card.mobile.nowdate", return_value="2026-09-15"):
+				home = self._home(user)
+			self.assertTrue(home["manager"], role)
+			self.assertIsNotNone(home["kpis"], role)
+			self.assertEqual(set(home), {"reviewer", "manager", "kpis"}, role)
+			self.assertEqual(money_keys_in(home), [], role)
 
-	def test_financial_figures_follow_the_company_scope_of_the_user(self):
+	def test_the_money_helper_is_gone(self):
+		self.assertFalse(hasattr(mobile, "financial_kpis"))
+
+	def test_money_key_helper_finds_nested_money(self):
+		self.assertEqual(money_keys_in({"a": [{"b": {"net_amount": 1}}]}), ["a[0].b.net_amount"])
+
+	def test_kpis_follow_the_company_scope_of_the_user(self):
 		self._submitted_card(self._equipment())
 		user = self._user("scoped", ["Card Manager"])
 		other = frappe.get_doc(
@@ -179,14 +206,6 @@ class TestMobileHome(IntegrationTestCase):
 		frappe.clear_cache(user=user)
 		with patch("card.mobile.nowdate", return_value="2026-09-15"):
 			home = self._home(user)
-		permissions = frappe.get_all(
-			"User Permission", filters={"user": user}, fields=["allow", "for_value", "applicable_for"]
-		)
-		self.assertEqual(
-			[r for r in home["financial"]["by_company"] if r["company"] == self.company],
-			[],
-			f"user permissions: {permissions}",
-		)
 		self.assertEqual(home["kpis"]["equipment"]["active"], 0)
 		self.assertEqual(home["kpis"]["fleet_by_project"], [])
 
@@ -260,7 +279,6 @@ class TestMobileHome(IntegrationTestCase):
 		self._permission(user, "Supplier", self._supplier())
 		with patch("card.mobile.nowdate", return_value="2026-09-15"):
 			home = self._home(user)
-		self.assertEqual(home["financial"]["by_company"], [])
 		self.assertEqual(home["kpis"]["equipment"], {"active": 0, "stopped": 0, "maintenance": 0})
 		self.assertEqual(home["kpis"]["fleet_by_project"], [])
 
@@ -271,14 +289,6 @@ class TestMobileHome(IntegrationTestCase):
 		self._permission(user, allow, value, applicable_for)
 		with patch("card.mobile.nowdate", return_value="2026-09-15"):
 			return self._home(user)
-
-	def test_user_permission_applicable_for_the_doctype_empties_the_read(self):
-		home = self._manager_with("af-card", "Supplier", self._supplier(), "Card Monthly Card")
-		self.assertEqual(home["financial"]["by_company"], [])
-
-	def test_user_permission_applicable_for_another_doctype_does_not_empty_the_read(self):
-		home = self._manager_with("af-other", "Supplier", self._supplier(), "Sales Invoice")
-		self.assertTrue([r for r in home["financial"]["by_company"] if r["company"] == self.company])
 
 	def test_user_permission_on_the_doctype_itself_empties_the_read(self):
 		equipment = self._equipment()
@@ -305,29 +315,6 @@ class TestMobileHome(IntegrationTestCase):
 			)
 		reads.assert_called_with("Card Equipment")
 
-	def test_financial_figures_use_the_current_month_only(self):
-		doc = self._submitted_card(self._equipment())  # a September card
-		user = self._user("mgr2", ["Card Manager"])
-		self._employee(user)
-		with patch("card.mobile.nowdate", return_value="2026-10-15"):
-			financial = self._home(user)["financial"]
-		expected = sum(
-			row.net_amount or 0
-			for row in frappe.get_all(
-				"Card Monthly Card",
-				filters={"docstatus": 1, "year": 2026, "month": "10", "company": self.company},
-				fields=["net_amount"],
-			)
-		)
-		got = [r["cost"] for r in financial["by_company"] if r["company"] == self.company]
-		self.assertEqual(sum(got), expected)
-		self.assertNotEqual(doc.month, "10")
-
-	def test_system_manager_gets_financial_figures(self):
-		user = self._user("sys", ["System Manager"])
-		self._employee(user)
-		self.assertIsNotNone(self._home(user)["financial"])
-
 	# ---------- access ----------
 	def test_users_without_a_card_role_are_refused(self):
 		outsider = self._user("out", [])
@@ -341,7 +328,7 @@ class TestMobileHome(IntegrationTestCase):
 		home = self._home(user)
 		self.assertFalse(home["reviewer"])
 		self.assertIsNone(home["kpis"])
-		self.assertIsNone(home["financial"])
+		self.assertEqual(money_keys_in(home), [])
 
 	# ---------- profile ----------
 	def test_profile_shows_live_data_and_only_held_roles(self):

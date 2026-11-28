@@ -10556,22 +10556,6 @@ msgid "No project"
 msgstr "بدون مشروع"
 
 msgctxt "Card Mobile"
-msgid "This month"
-msgstr "هذا الشهر"
-
-msgctxt "Card Mobile"
-msgid "No submitted cards this month."
-msgstr "لا توجد كروت معتمدة هذا الشهر."
-
-msgctxt "Card Mobile"
-msgid "Revenue"
-msgstr "الإيراد"
-
-msgctxt "Card Mobile"
-msgid "Cost"
-msgstr "التكلفة"
-
-msgctxt "Card Mobile"
 msgid "Employee ID"
 msgstr "الرقم الوظيفي"
 
@@ -10632,8 +10616,8 @@ msgid "Review daily logs and equipment requests"
 msgstr "راجع اليوميات وطلبات المعدات"
 
 msgctxt "Card Mobile"
-msgid "Approve, and see financial figures"
-msgstr "اعتماد، وعرض الأرقام المالية"
+msgid "Approve requests and logs"
+msgstr "اعتماد الطلبات والسجلات"
 
 msgctxt "Card Mobile"
 msgid "Full access"
