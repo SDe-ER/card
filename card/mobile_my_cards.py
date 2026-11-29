@@ -51,6 +51,8 @@ CARD_FIELDS = (
 )
 DAY_FIELDS = ("operation_date", "day_status", "working_hours", "stopped_hours")
 
+# standard fields every DocType has; they are not in the meta field list
+STANDARD_FIELDS = frozenset({"name", "docstatus"})
 DEFAULT_PAGE = 20
 MAX_PAGE = 50
 ORDER = "month desc, equipment_name asc, name asc"
@@ -71,7 +73,7 @@ def _check_live_meta():
 	for doctype, fields in ((DOCTYPE, CARD_FIELDS), (DAY_DOCTYPE, DAY_FIELDS)):
 		meta = frappe.get_meta(doctype)
 		for name in fields:
-			if name == "name":
+			if name in STANDARD_FIELDS:
 				continue
 			df = meta.get_field(name)
 			if (

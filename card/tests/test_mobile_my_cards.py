@@ -237,7 +237,7 @@ class TestMobileMyCards(IntegrationTestCase):
 		):
 			meta = frappe.get_meta(doctype)
 			for name in fields:
-				if name == "name":
+				if name in mc.STANDARD_FIELDS:
 					continue
 				df = meta.get_field(name)
 				self.assertIsNotNone(df, name)
