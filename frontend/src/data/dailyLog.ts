@@ -138,9 +138,9 @@ export function stateTheme(state: LogState): 'gray' | 'blue' | 'green' | 'amber'
   )
 }
 
-// The actions Card Mobile offers. Approving, verifying and returning are not among them for any role:
-// supervisors and managers do that in CARD Desk, where the server checks the separation of duties.
-// The server still checks every action offered here.
+// The actions the operator side of Card Mobile offers. Approving, verifying and returning are not among
+// them: a reviewer gets those from the server's own answer (DailyLogReview, issue #359), and the Desk
+// link stays. The server still checks every action offered here.
 export type LogAction = 'edit' | 'submit' | 'correct' | 'recreate' | 'desk'
 
 export const REVIEW_ROLES = ['Card Supervisor', 'Card Manager', 'System Manager']

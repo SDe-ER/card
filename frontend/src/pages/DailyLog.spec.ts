@@ -47,7 +47,14 @@ vi.mock('frappe-ui', () => {
             : h('input', { value: props.modelValue ?? '' }),
         ]),
   })
-  return { Badge, Button, ErrorMessage, FormControl }
+  const BottomSheet = defineComponent({
+    props: ['open', 'title'],
+    setup:
+      (props, { slots }) =>
+      () =>
+        props.open ? h('div', slots.default?.()) : null,
+  })
+  return { BottomSheet, Badge, Button, ErrorMessage, FormControl }
 })
 
 import DailyLogBadge from '../components/DailyLogBadge.vue'
@@ -56,6 +63,7 @@ import DailyLogRowFields from '../components/DailyLogRowFields.vue'
 import detailSource from '../components/DailyLogDetail.vue?raw'
 import rowSource from '../components/DailyLogRowFields.vue?raw'
 import badgeSource from '../components/DailyLogBadge.vue?raw'
+import reviewSource from '../components/DailyLogReview.vue?raw'
 import listSource from './DailyLogList.vue?raw'
 import formSource from './DailyLogForm.vue?raw'
 import viewSource from './DailyLogView.vue?raw'
@@ -135,7 +143,8 @@ describe('DailyLogDetail: actions per state and role', () => {
     it(`${title}: ${expected.join(', ') || 'no action'}`, async () => {
       const html = await render(DailyLogDetail, { log: log(overrides), roles })
       expect(actionsIn(html)).toEqual(expected)
-      // no approve, verify or return button for anyone; the Desk link is a plain link
+      // the review buttons come from the server after the page loads (DailyLogReview.spec.ts); none
+      // exists in the first render for anyone, and the Desk link is a plain link
       const buttons = [...html.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1])
       expect(buttons.filter((b) => APPROVAL_LABEL.test(b))).toEqual([])
     })
@@ -195,6 +204,7 @@ describe('right-to-left (Arabic)', () => {
     DailyLogDetail: detailSource,
     DailyLogRowFields: rowSource,
     DailyLogBadge: badgeSource,
+    DailyLogReview: reviewSource,
     DailyLogList: listSource,
     DailyLogForm: formSource,
     DailyLogView: viewSource,
@@ -248,7 +258,14 @@ describe('right-to-left (Arabic)', () => {
 
 describe('translatable strings', () => {
   it('passes every visible string of the daily log screens through __()', () => {
-    for (const source of [detailSource, rowSource, listSource, formSource, viewSource]) {
+    for (const source of [
+      detailSource,
+      rowSource,
+      listSource,
+      formSource,
+      viewSource,
+      reviewSource,
+    ]) {
       const template = source.slice(source.indexOf('<template>'))
       // text between tags that is not an interpolation or whitespace
       const bare = [...template.matchAll(/>\s*([^<>{}\s][^<>{}]*?)\s*</g)]

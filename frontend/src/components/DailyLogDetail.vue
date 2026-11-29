@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Button, ErrorMessage } from 'frappe-ui'
 import DailyLogBadge from './DailyLogBadge.vue'
+import DailyLogReview from './DailyLogReview.vue'
 import {
   actionsFor,
   logState,
@@ -9,11 +10,12 @@ import {
   stopReasonLabel,
   type DailyLog,
 } from '../data/dailyLog'
+import { isReviewer } from '../data/dailyLogReview'
 
 // FR-150: what Card Mobile shows of one daily log: its state as the server stored it, its rows
 // (hours only: a daily log has no money field, O-20) and the actions offered for it (actionsFor).
-// Approving, verifying and returning are never offered here, for any role; reviewers get a link
-// to the log in CARD Desk, where the server checks the separation of duties.
+// A reviewer also gets approve, verify and return (DailyLogReview, issue #359): the server says which
+// apply and checks the separation of duties again on save. The Desk link stays for everything else.
 const props = defineProps<{
   log: DailyLog
   roles: string[]
@@ -164,6 +166,7 @@ function hours(value: number | null | undefined) {
     <ErrorMessage v-else :message="error" data-testid="error" />
 
     <div class="space-y-3" data-testid="actions">
+      <DailyLogReview v-if="isReviewer(roles)" :log="log" :roles="roles" @reload="$emit('reload')" />
       <Button
         v-if="actions.includes('submit')"
         class="h-12 w-full"

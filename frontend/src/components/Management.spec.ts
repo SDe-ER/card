@@ -41,7 +41,7 @@ describe('management view gating (issue #358)', () => {
     expect(canEnter({ roles: ['Card Operator'], employee }, true)).toBe(true)
     expect(canEnter({ roles: ['Card Operator'], employee }, false)).toBe(true)
     expect(canEnter(null, true)).toBe(false)
-    expect(routerSource).toContain('canEnter(ctx, !!to.meta.reviewer)')
+    expect(routerSource).toContain('canEnter(ctx, !!to.meta.reviewer || !!to.meta.reviewerOk)')
   })
 
   it('working hours show at most two decimals', () => {

@@ -5,19 +5,32 @@ import { Button, ErrorMessage, LoadingIndicator } from 'frappe-ui'
 import TopBar from '../components/TopBar.vue'
 import DailyLogBadge from '../components/DailyLogBadge.vue'
 import { errorText, listMyLogs, type DailyLogSummary } from '../data/dailyLog'
+import { isReviewer, logsToReview } from '../data/dailyLogReview'
 import { getSessionContext } from '../data/session'
 
 // FR-150: the daily logs the signed-in user created (drafts and submitted; cancelled ones are
 // replaced by their amendment). The server lists only what the user may read.
+// Issue #359: a reviewer also sees the logs waiting for his own action, whoever entered them (the
+// same set as the home count), under a second tab of this list.
 const route = useRoute()
 const logs = ref<DailyLogSummary[] | null>(null)
 const error = ref('')
+const reviewer = ref(false)
+const tab = ref<'mine' | 'review'>('mine')
+
+function pick(next: 'mine' | 'review') {
+  tab.value = next
+  load()
+}
 
 async function load() {
   error.value = ''
+  logs.value = null
   try {
     const ctx = await getSessionContext()
-    logs.value = ctx ? await listMyLogs(ctx.user) : []
+    reviewer.value = isReviewer(ctx?.roles)
+    if (tab.value === 'review') logs.value = (await logsToReview()).rows
+    else logs.value = ctx ? await listMyLogs(ctx.user) : []
   } catch (e) {
     error.value = errorText(e)
   }
@@ -43,6 +56,20 @@ load()
       :label="__('New daily log')"
       :route="{ name: 'DailyLogNew' }"
     />
+    <div v-if="reviewer" class="grid grid-cols-2 gap-2" role="tablist" data-testid="tabs">
+      <Button
+        :variant="tab === 'mine' ? 'solid' : 'subtle'"
+        :label="__('My daily logs')"
+        data-tab="mine"
+        @click="pick('mine')"
+      />
+      <Button
+        :variant="tab === 'review' ? 'solid' : 'subtle'"
+        :label="__('To review', [], 'Card Mobile')"
+        data-tab="review"
+        @click="pick('review')"
+      />
+    </div>
     <LoadingIndicator v-if="!logs && !error" class="mx-auto size-6" />
     <ErrorMessage :message="error" data-testid="error" />
     <Button
@@ -52,7 +79,7 @@ load()
       @click="load"
     />
     <p v-if="logs && !logs.length" class="rounded-lg bg-surface-gray-1 p-4 text-ink-gray-6">
-      {{ __('No daily logs yet.') }}
+      {{ tab === 'review' ? __('No daily logs to review.') : __('No daily logs yet.') }}
     </p>
     <RouterLink
       v-for="log in logs ?? []"
