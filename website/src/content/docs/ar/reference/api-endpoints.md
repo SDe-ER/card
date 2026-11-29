@@ -39,6 +39,7 @@ sidebar:
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
+| [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -294,6 +295,14 @@ sidebar:
 | `card.mobile_management.list_all_equipment` | GET | `ownership: str \| None = None`<br/>`project: str \| None = None`<br/>`status: str \| None = None` |
 | `card.mobile_management.list_monthly_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
 | `card.mobile_management.list_projects` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
+
+
+<h2 id="card-mobile-my-cards"><code>card.mobile_my_cards</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_my_cards.list_my_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_my_cards.get_my_card` | GET | `name: str` |
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

@@ -18,6 +18,11 @@ per site.
 
 ## Next release (merged, not yet released)
 
+- **2026-11-29 — Operators can read their own monthly cards on the phone.** In Card Mobile an operator opens
+  **My monthly cards** from the home screen. The list shows his cards of the year (a month filter narrows it), and a
+  card shows its period, machine, project, working days, total hours and the hours of each day. It is read only and
+  shows hours only: no rate, no amount and no invoice. An operator sees only the cards that name him, and no
+  permission was added on the monthly card itself. See [Card Mobile](/card/features/card-mobile/#my-monthly-cards).
 - **2026-11-29 — Supervisors and managers can register and approve daily logs for any machine on the phone.** In
   Card Mobile a Card Supervisor, Card Manager or System Manager picks any project and any machine they may see,
   saves and sends a daily log, and approves, verifies or returns the daily logs of every operator. A return needs a

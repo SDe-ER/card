@@ -178,6 +178,23 @@ A return needs a reason. The operator sees the log as **Returned for correction*
 as described above. The server checks every action again when it is saved, including the company's rule for a user
 who prepared the log and approves it too (see [Daily logs](/card/features/daily-logs/)). Card Mobile shows no amount.
 
+### My monthly cards
+
+Added after release v4.16.0. An operator opens **My monthly cards** from the home screen (`/cdms/my-cards`):
+
+| Screen | What it does |
+|---|---|
+| My monthly cards | The operator's own cards of a year (the current year by default), newest month first; a year and a month filter; **Show more** loads the next page |
+| Monthly card | The period, machine, project, shift, working days, total hours and the hours of each day |
+
+- Read only and hours only. The screens show no rate, amount, invoice, customer or supplier.
+- The operator sees only the cards that name him as the operator, in his own company and projects. Another
+  operator's card is refused by the server.
+- No permission was added on the Card Monthly Card itself: a Card Operator still cannot open it in Desk, in reports or
+  through the REST API.
+- A card holds one shift and one total of working hours. The split into day and night hours exists only on the
+  [daily log](/card/features/daily-logs/).
+
 ### Planned screens
 
 Planned, not implemented:
@@ -188,7 +205,7 @@ Planned, not implemented:
 | Manager approvals | Managers |
 | My tools in custody | Operators |
 | Equipment, projects, assignment and transport views | By role |
-| Monthly cards and diesel | By role |
+| Monthly cards for reviewers, and diesel | By role |
 | Suppliers, costs, reports and notifications | By role |
 
 :::note[Operator web page]

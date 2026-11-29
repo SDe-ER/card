@@ -39,6 +39,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
+| [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -385,8 +386,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile_daily_log.list_logs_to_review` | GET | none |
 | `card.mobile_daily_log.get_review_actions` | GET | `name: str` |
 
-- `list_entry_projects` — The projects a reviewer can register a daily log for: those with equipment on them, in his permitted companies and projects, each with its company (a log takes the project's company).
-- `list_entry_equipment` — Machines a reviewer may put on a daily log: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it; ``txt`` searches name and code (at most SEARCH_LIMIT rows).
+- `list_entry_projects` — The projects a reviewer can register a daily log for, as ``{"rows", "truncated"}``: those with equipment on them, in his permitted companies and projects, each with the company of the Project (a log takes the project's company). ``truncated`` is true when the read of the equipment was cut at MAX_ROWS.
+- `list_entry_equipment` — Machines a reviewer may put on a daily log, as ``{"rows", "truncated"}``: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it (at most MAX_ROWS); ``txt`` searches name and code; without a project at most SEARCH_LIMIT rows come back.
 - `list_logs_to_review` — The submitted daily logs waiting for the signed-in reviewer's own action, newest first: the same sets as the home count (``card.mobile.daily_log_review_scopes``). The hours are not listed; the log opens on its own.
 - `get_review_actions` — What the signed-in user may offer on one daily log: a subset of ``verify``, ``approve``, ``return``. A hint for the buttons only: the same rules run again when the approval is saved (``card.daily_log.check_transition``).
 
@@ -404,6 +405,17 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `list_all_equipment` — Every machine that is not ended (stopped and in-maintenance machines stay in the fleet) in the user's permitted companies and projects, whoever operates it, with optional filters, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS machines matched). No money. ``ownership`` (permlevel 1) is returned, offered and accepted only for a user who reads that level.
 - `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS cards matched). No amount for any role (DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003).
 - `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. No revenue, cost or result for any role (DEC-20261128-004).
+
+
+<h2 id="card-mobile-my-cards"><code>card.mobile_my_cards</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_my_cards.list_my_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_my_cards.get_my_card` | GET | `name: str` |
+
+- `list_my_cards` — The signed-in operator's own monthly cards (draft and submitted, never cancelled) of one year (default: the current year), optionally of one month, newest month first, as ``{"rows", "start", "page_length", "has_more"}``. Hours only; the exact keys are ``CARD_FIELDS``. Reads only.
+- `get_my_card` — One of the signed-in operator's own monthly cards with its day rows, as ``{"card", "days"}``: hours only, keys ``CARD_FIELDS`` and ``DAY_FIELDS``. A card that does not exist, that names another operator or that lies outside the user's companies or projects is refused with the same PermissionError. Reads only.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>
