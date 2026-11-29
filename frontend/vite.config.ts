@@ -56,6 +56,8 @@ export default defineConfig({
           environment: 'node',
           include: ['src/**/*.spec.ts'],
           exclude: ['src/test/**'],
+          // tokens.spec.ts reads tokens.css as text; vitest empties CSS files unless they are listed
+          css: { include: [/tokens\.css/] },
         },
       },
       {

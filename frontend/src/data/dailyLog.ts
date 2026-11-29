@@ -124,20 +124,6 @@ export function stateLabel(state: LogState): string {
   return __('Cancelled', [], 'Card Mobile')
 }
 
-export function stateTheme(state: LogState): 'gray' | 'blue' | 'green' | 'amber' | 'red' {
-  return (
-    (
-      {
-        Draft: 'gray',
-        Pending: 'amber',
-        Verified: 'blue',
-        Approved: 'green',
-        Returned: 'red',
-      } as const
-    )[state as 'Draft'] ?? 'gray'
-  )
-}
-
 // The actions Card Mobile offers. Approving, verifying and returning are not among them for any role:
 // supervisors and managers do that in CARD Desk, where the server checks the separation of duties.
 // The server still checks every action offered here.

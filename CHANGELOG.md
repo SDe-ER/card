@@ -15,6 +15,22 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Changed
+- **Card Mobile visual polish: design tokens and motion** (PR #379, FR-198; Owner decision DEC-20261129-001 item 4).
+  Reason: one consistent look and feel on the phone. Colour, type scale, spacing, radius and motion are defined once
+  in `frontend/src/tokens.css` and the Tailwind theme (`frontend/tailwind.config.js`); the frappe-ui semantic
+  variables follow them, so every component does. Every badge takes its colour from one mapping
+  (`frontend/src/data/statusTone.ts`). Text colours pass WCAG AA (checked by `frontend/src/tokens.spec.ts`); the
+  secondary text and status text colours are darker than the design draft where the draft failed AA. Motion uses CSS
+  and Vue `Transition` only (transform and opacity, 150-300 ms): page transitions, staggered cards, press feedback,
+  count-up numbers (`frontend/src/composables/useCountUp.ts`), skeleton loaders and a fade on filter change; all of it
+  is off with `prefers-reduced-motion`. Logical properties keep Arabic and English correct. A draft daily log now
+  shows the pending colour (amber) like every other draft. Files: `frontend/src/` (App, TopBar, BottomNav, pages,
+  components, `tokens.css`, `motion.css`, `style.css`), `frontend/tailwind.config.js`; the docs screenshot set
+  (`website/scripts/screenshots/`, `docs-screenshots.yml`) gets seven more mobile shots and a manual motion recorder.
+  Impact: user interface only; no server code, API, permission, accounting or dependency change; no money is shown.
+  Rollback: revert the commit.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

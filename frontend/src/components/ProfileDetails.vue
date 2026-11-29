@@ -67,7 +67,7 @@ const rows = computed(
       </div>
     </div>
 
-    <dl class="divide-y divide-outline-gray-1 rounded-xl border border-outline-gray-1">
+    <dl class="divide-y divide-card-line card-surface">
       <template v-for="[label, value, key] in rows" :key="key">
         <div v-if="value" class="flex min-h-11 items-center justify-between gap-4 p-3">
           <dt class="shrink-0 text-sm text-ink-gray-5">{{ label }}</dt>
@@ -84,7 +84,7 @@ const rows = computed(
 
     <section class="space-y-2" data-testid="roles">
       <h2 class="text-sm font-medium text-ink-gray-5">{{ __('Roles', [], 'Card Mobile') }}</h2>
-      <ul class="divide-y divide-outline-gray-1 rounded-xl border border-outline-gray-1">
+      <ul class="divide-y divide-card-line card-surface">
         <li v-for="role in profile.roles" :key="role" class="p-3" :data-role="role">
           <p class="font-medium">{{ roleLabels[role] || role }}</p>
           <p v-if="summaries[role]" class="text-sm text-ink-gray-5">{{ summaries[role] }}</p>
@@ -93,7 +93,7 @@ const rows = computed(
     </section>
 
     <div
-      class="flex min-h-11 items-center justify-between rounded-xl border border-outline-gray-1 p-3"
+      class="flex min-h-11 items-center justify-between card-surface p-3"
       data-testid="connection"
     >
       <span class="text-sm text-ink-gray-5">{{ __('Connection', [], 'Card Mobile') }}</span>

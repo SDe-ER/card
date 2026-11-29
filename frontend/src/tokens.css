@@ -1,0 +1,159 @@
+/*
+ * Card Mobile design tokens: the one place that defines colour, type scale, spacing, radius and
+ * motion. Tailwind reads them through tailwind.config.js (card-*, status-*) and the frappe-ui
+ * semantic variables are re-pointed at them below, so every frappe-ui component follows too.
+ * Contrast of every text pair is checked by src/tokens.spec.ts (WCAG AA, 4.5:1).
+ */
+:root {
+  /* surfaces and ink */
+  --card-canvas: #f8f8f8;
+  --card-surface: #ffffff;
+  --card-section: #f3f3f3;
+  --card-line: #d1d8dd;
+  --card-ink: #171717;
+  --card-ink-soft: #3d3d3d;
+  /* secondary text, darkened from the design value so it passes AA on every surface */
+  --card-muted: #6b6b6b;
+  /* placeholder and disabled text: lighter than muted, 3:1 or more (AA does not apply) */
+  --card-subtle: #8f8f8f;
+  /* accent: --card-accent for non-text marks, --card-accent-strong for text and filled buttons */
+  --card-accent: #2490ef;
+  --card-accent-strong: #005ea3;
+  --card-accent-deep: #004880;
+  --card-on-accent: #ffffff;
+
+  /* status colours: the single set used by every badge and notice (see data/statusTone.ts) */
+  --status-ok-fg: #047857;
+  --status-ok-bg: #ecfdf5;
+  --status-ok-line: #a7f3d0;
+  --status-warn-fg: #b45309;
+  --status-warn-bg: #fffbeb;
+  --status-warn-line: #fde68a;
+  --status-bad-fg: #b91c1c;
+  --status-bad-bg: #fef2f2;
+  --status-bad-line: #fecaca;
+  --status-off-fg: #4b5563;
+  --status-off-bg: #f3f4f6;
+  --status-off-line: #e5e7eb;
+  --status-info-fg: #004880;
+  --status-info-bg: #d2e4ff;
+  --status-info-line: #a1c9ff;
+
+  /* type scale (size / line height) */
+  --text-headline-md: 20px;
+  --leading-headline-md: 28px;
+  --text-headline-sm: 17px;
+  --leading-headline-sm: 24px;
+  --text-body-lg: 16px;
+  --leading-body-lg: 24px;
+  --text-body-md: 14px;
+  --leading-body-md: 20px;
+  --text-body-sm: 13px;
+  --leading-body-sm: 18px;
+  --text-label-md: 12px;
+  --leading-label-md: 16px;
+  --text-metric: 22px;
+  --leading-metric: 28px;
+
+  /* spacing, radius, touch target */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 0.75rem;
+  --space-lg: 1rem;
+  --space-xl: 1.5rem;
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --touch-min: 44px;
+
+  /* motion: transform and opacity only */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-slow: 300ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-distance: 16px;
+  --motion-stagger: 40ms;
+  /* +1 in LTR, -1 in RTL: slides start at the inline end */
+  --dir-sign: 1;
+}
+
+:root[dir='rtl'] {
+  --dir-sign: -1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-slow: 0ms;
+    --motion-distance: 0px;
+    --motion-stagger: 0ms;
+  }
+}
+
+/* frappe-ui semantic variables follow the tokens (light theme only; the dark theme keeps its own) */
+:root:not([data-theme='dark']) {
+  --surface-base: var(--card-surface);
+  --surface-gray-1: var(--card-section);
+  --surface-gray-2: var(--card-section);
+  --surface-gray-3: #e8e8e8;
+  --surface-gray-4: #dcdcdc;
+  --outline-gray-1: var(--card-line);
+  --outline-gray-2: var(--card-line);
+  --ink-gray-4: var(--card-subtle);
+  --ink-gray-5: var(--card-muted);
+  --ink-gray-6: var(--status-off-fg);
+  --ink-gray-7: var(--card-ink-soft);
+  --ink-gray-8: var(--card-ink);
+  --ink-gray-9: var(--card-ink);
+
+  --surface-blue-6: var(--card-accent-strong);
+  --surface-blue-7: #004f8a;
+  --surface-blue-8: var(--card-accent-deep);
+  --ink-blue-7: var(--status-info-fg);
+  --surface-blue-1: var(--status-info-bg);
+  --surface-blue-2: var(--status-info-bg);
+  --outline-blue-3: var(--status-info-line);
+
+  --ink-green-7: var(--status-ok-fg);
+  --surface-green-1: var(--status-ok-bg);
+  --surface-green-2: var(--status-ok-bg);
+  --outline-green-3: var(--status-ok-line);
+
+  --ink-amber-7: var(--status-warn-fg);
+  --surface-amber-1: var(--status-warn-bg);
+  --surface-amber-2: var(--status-warn-bg);
+  --outline-amber-3: var(--status-warn-line);
+
+  --ink-red-7: var(--status-bad-fg);
+  --surface-red-1: var(--status-bad-bg);
+  --surface-red-2: var(--status-bad-bg);
+  --outline-red-3: var(--status-bad-line);
+}
+
+/* dark theme: the card tokens borrow frappe-ui's own dark values */
+:root[data-theme='dark'] {
+  --card-canvas: var(--surface-gray-1);
+  --card-surface: var(--surface-base);
+  --card-section: var(--surface-gray-2);
+  --card-line: var(--outline-gray-2);
+  --card-ink: var(--ink-gray-8);
+  --card-ink-soft: var(--ink-gray-7);
+  --card-muted: var(--ink-gray-5);
+  --card-subtle: var(--ink-gray-4);
+  --card-accent-strong: var(--ink-blue-7);
+  --status-ok-fg: var(--ink-green-7);
+  --status-ok-bg: var(--surface-green-2);
+  --status-ok-line: var(--outline-green-3);
+  --status-warn-fg: var(--ink-amber-7);
+  --status-warn-bg: var(--surface-amber-2);
+  --status-warn-line: var(--outline-amber-3);
+  --status-bad-fg: var(--ink-red-7);
+  --status-bad-bg: var(--surface-red-2);
+  --status-bad-line: var(--outline-red-3);
+  --status-off-fg: var(--ink-gray-6);
+  --status-off-bg: var(--surface-gray-2);
+  --status-off-line: var(--outline-gray-2);
+  --status-info-fg: var(--ink-blue-7);
+  --status-info-bg: var(--surface-blue-2);
+  --status-info-line: var(--outline-blue-3);
+}
