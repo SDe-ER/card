@@ -16,27 +16,6 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ## [Unreleased]
 
 ### Added
-- **Card Mobile phase 3: a review role registers and approves daily logs for any equipment** (issue #359, FR-199).
-  A Card Supervisor, Card Manager or System Manager picks any project and any machine of the permitted scope on the
-  phone and saves, submits, approves, verifies or returns a daily log; a return needs a reason and the operator reads
-  it in the returned-correction flow of FR-150. The log is saved through Frappe's standard routes, so the existing
-  Card Daily Log DocPerms, the company scope and the approval rules of `card/daily_log.py` stay the only enforcement.
-  New read-only GET methods in `card/mobile_daily_log.py`: `list_entry_projects`, `list_entry_equipment`,
-  `list_logs_to_review` and `get_review_actions` (the last one only says which buttons to show; the approval is
-  checked again on save). `card/mobile.py`: `daily_log_review_scopes` is shared by the home count and the new list.
-  Affected: `card/mobile_scope.py` (`scoped_rows` takes the company narrowing of `scoped_count`), the Card Mobile
-  daily log screens. Pull request #381. Permissions: no role created, no DocPerm or grant changed. No schema, no GL
-  entry, no amount on any screen (DEC-20261128-004). Rollback: revert the pull request (code only).
-- **Server rule: a Card Operator logs only the equipment he operates** (issue #359). `card.daily_log.check_operator_equipment`
-  runs in `validate` of Card Daily Log, so it covers Card Mobile, REST and Desk. Before, the DocPerm `if_owner`
-  limited whose log an operator could read and write, not which machine he could put on it. A user who is only a Card
-  Operator is refused (PermissionError) for equipment he does not operate (the machines of the log month and of today);
-  an extra role such as Card User does not lift the rule. The limits of the exceptions: a draft keeps its stored rows
-  only while its project and date are unchanged, and a correction keeps the rows of the log it amends only when that
-  log has the same company, project and date and the user prepared it. A row without equipment is a validation error.
-  Users with Card Supervisor, Card Manager or System Manager are not limited. Rollback: revert the pull request.
-  The entry reads return the company of the Project, never the equipment's company (a Card Equipment field of level 1),
-  and bound their lists with a `truncated` flag; a return reason is limited to 500 characters on the server.
 - **Card Mobile: an operator reads his own monthly cards, hours only** (issue #359, FR-200, Owner decision
   DEC-20261129-003 item 2a, Stitch reference "card_8"). A new screen **My monthly cards** lists the operator's own
   cards of a year (the current year by default, a month filter, paged on the server) and opens one card with its period,
@@ -74,6 +53,60 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+
+## [4.17.0] — 2026-11-29
+
+> **Prepared 2026-11-29** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.16.0. Card Mobile phase 3 (issue #359, FR-199): reviewers register, approve, verify and
+> return daily logs on the phone (PR #381). Daily logs: a preparer never approves his own log, an operator back-fills
+> only assigned days of an open month, a future-day log is refused (PR #384, DEC-20261129-003). Card Mobile shows no
+> money (DEC-20261128-004). No new role, no DocPerm change, no accounting entry. No patch. One DocType JSON changes
+> (`Card Daily Log Settings`: the self-approval field becomes hidden and read-only; no field is removed) and the
+> Arabic locale file changes. Card Mobile must be rebuilt for the change to show: run `bench build --app card`.
+
+### Added
+- **Card Mobile phase 3: a review role registers and approves daily logs for any equipment** (issue #359, FR-199).
+  A Card Supervisor, Card Manager or System Manager picks any project and any machine of the permitted scope on the
+  phone and saves, submits, approves, verifies or returns a daily log; a return needs a reason and the operator reads
+  it in the returned-correction flow of FR-150. The log is saved through Frappe's standard routes, so the existing
+  Card Daily Log DocPerms, the company scope and the approval rules of `card/daily_log.py` stay the only enforcement.
+  New read-only GET methods in `card/mobile_daily_log.py`: `list_entry_projects`, `list_entry_equipment`,
+  `list_logs_to_review` and `get_review_actions` (the last one only says which buttons to show; the approval is
+  checked again on save). `card/mobile.py`: `daily_log_review_scopes` is shared by the home count and the new list.
+  Affected: `card/mobile_scope.py` (`scoped_rows` takes the company narrowing of `scoped_count`), the Card Mobile
+  daily log screens. Pull request #381. Permissions: no role created, no DocPerm or grant changed. No schema, no GL
+  entry, no amount on any screen (DEC-20261128-004). Rollback: revert the pull request (code only).
+- **Daily log: a preparer never approves it, and an operator back-fills only assigned days of an open month**
+  (issue #359, Owner decision DEC-20261129-003, stacked on pull request #381). `card.daily_log.self_approval_rule`
+  now always refuses: the creator, editor, submitter and verifier of a Card Daily Log can never approve it, on Desk and
+  on mobile, for any role, whatever `Card Daily Log Settings.self_approval_rule` holds (the field is kept, hidden and
+  read-only; no schema removal) and `self_approved` is never set on a daily log. The monthly card and period run
+  self-approval rules are unchanged. Back-fill is month-level, because no dated operator history exists:
+  `check_operator_equipment` accepts equipment whose Card Monthly Card of the log's month names the operator (draft or
+  submitted); in the current month the equipment's own `operator` link counts too, but only from its
+  `assignment_date` on. A day of a past month is accepted only through that month's card. Residual: an operator on a
+  card, or linked this month, may log any day of that month from his floor on. On every operator save, today
+  included, a submitted Card Monthly Card for that equipment and month refuses the log. A daily log for a future day
+  is refused whatever its hours or loads (a zero-hour future log used to hold the duplicate-guard slot). The project
+  and company error no longer names the other company. Review roles are not restricted by the back-fill rule. Also:
+  the mobile equipment search error and the review error no longer disappear (frontend only), and unused Arabic
+  msgids were removed or reworded. Rollback: revert the pull request (code and one field flag).
+- **Server rule: a Card Operator logs only the equipment he operates** (issue #359). `card.daily_log.check_operator_equipment`
+  runs in `validate` of Card Daily Log, so it covers Card Mobile, REST and Desk. Before, the DocPerm `if_owner`
+  limited whose log an operator could read and write, not which machine he could put on it. A user who is only a Card
+  Operator is refused (PermissionError) for equipment he does not operate (the machines of the log month and of today);
+  an extra role such as Card User does not lift the rule. The limits of the exceptions: a draft keeps its stored rows
+  only while its project and date are unchanged, and a correction keeps the rows of the log it amends only when that
+  log has the same company, project and date and the user prepared it. A row without equipment is a validation error.
+  Users with Card Supervisor, Card Manager or System Manager are not limited. Rollback: revert the pull request.
+  The entry reads return the company of the Project, never the equipment's company (a Card Equipment field of level 1),
+  and bound their lists with a `truncated` flag; a return reason is limited to 500 characters on the server.
+
+### Migration
+No patch (`card/patches.txt` is unchanged). `bench migrate` syncs one DocType JSON, `Card Daily Log Settings`: the
+field `self_approval_rule` becomes hidden and read-only (no column is added or removed and no stored value changes).
+Run `bench build --app card`, `bench --site <site> clear-cache` and restart so the new Card Mobile files are served.
+Rollback: run the previous image (v4.16.0); there is no data to undo.
 
 ## [4.16.0] — 2026-11-29
 
