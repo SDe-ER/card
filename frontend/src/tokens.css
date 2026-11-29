@@ -14,6 +14,8 @@
   --card-ink-soft: #3d3d3d;
   /* secondary text, darkened from the design value so it passes AA on every surface */
   --card-muted: #6b6b6b;
+  /* placeholder and disabled text: lighter than muted, 3:1 or more (AA does not apply) */
+  --card-subtle: #8f8f8f;
   /* accent: --card-accent for non-text marks, --card-accent-strong for text and filled buttons */
   --card-accent: #2490ef;
   --card-accent-strong: #005ea3;
@@ -97,7 +99,7 @@
   --surface-gray-4: #dcdcdc;
   --outline-gray-1: var(--card-line);
   --outline-gray-2: var(--card-line);
-  --ink-gray-4: var(--card-muted);
+  --ink-gray-4: var(--card-subtle);
   --ink-gray-5: var(--card-muted);
   --ink-gray-6: var(--status-off-fg);
   --ink-gray-7: var(--card-ink-soft);
@@ -137,6 +139,7 @@
   --card-ink: var(--ink-gray-8);
   --card-ink-soft: var(--ink-gray-7);
   --card-muted: var(--ink-gray-5);
+  --card-subtle: var(--ink-gray-4);
   --card-accent-strong: var(--ink-blue-7);
   --status-ok-fg: var(--ink-green-7);
   --status-ok-bg: var(--surface-green-2);

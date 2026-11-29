@@ -19,7 +19,7 @@ const withNav = computed(() => !['Login', 'NoAccess', 'NotFound'].includes(Strin
           <RouterView v-slot="{ Component, route: current }">
             <!-- one root element per page: the transition slides it in from the inline end -->
             <Transition name="page" mode="out-in">
-              <div :key="String(current.name)">
+              <div :key="current.path">
                 <component :is="Component" />
               </div>
             </Transition>

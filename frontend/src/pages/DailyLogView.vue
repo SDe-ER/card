@@ -15,6 +15,7 @@ import {
   submitLog,
   type DailyLog,
 } from '../data/dailyLog'
+import { ownParam } from '../data/routeGuard'
 import { getSessionContext } from '../data/session'
 import { __ } from '../i18n'
 
@@ -53,7 +54,7 @@ async function load() {
 load()
 // the same page opens another log (e.g. the existing correction): read that one
 watch(
-  () => route.params.name,
+  () => ownParam(route, 'DailyLogView', 'name'),
   (name, previous) => name && name !== previous && load(),
 )
 

@@ -138,7 +138,7 @@ jobs:
           SITE: http://test_site:8000
           USER_NAME: demo.manager@example.com
         run: |
-          command -v ffmpeg >/dev/null || sudo apt-get install -y --no-install-recommends ffmpeg
+          command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; }
           node scripts/screenshots/record_motion.mjs
 
       - name: Verify the captured images (required set; duplicates only when declared in shots.json)

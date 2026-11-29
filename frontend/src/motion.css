@@ -22,7 +22,7 @@
 
 /* staggered entrance: set --i (0, 1, 2 ...) on each item; the delay stops growing after 8 */
 .rise {
-  animation: rise var(--motion-slow) var(--motion-ease) both;
+  animation: rise var(--motion-slow) var(--motion-ease) backwards;
   animation-delay: calc(min(var(--i, 0), 8) * var(--motion-stagger));
 }
 @keyframes rise {
@@ -34,7 +34,7 @@
 
 /* content swap (filter or tab change): re-keyed element fades in */
 .fade-in {
-  animation: fade-in var(--motion-base) var(--motion-ease) both;
+  animation: fade-in var(--motion-base) var(--motion-ease) backwards;
 }
 @keyframes fade-in {
   from {
@@ -55,8 +55,12 @@
 }
 
 /* press feedback on buttons and tappable cards */
-:where(.app-column button:not(:disabled), .app-column .press) {
-  transition: transform var(--motion-fast) var(--motion-ease);
+/* the list keeps the colour changes of frappe-ui Buttons and adds transform */
+.app-column button:not(:disabled),
+.app-column .press {
+  transition-property: color, background-color, border-color, transform;
+  transition-duration: var(--motion-fast);
+  transition-timing-function: var(--motion-ease);
 }
 .app-column button:not(:disabled):active,
 .app-column a.press:active,

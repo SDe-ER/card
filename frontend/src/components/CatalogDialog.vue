@@ -195,7 +195,7 @@ function pick(item: { item_code: string; item_name: string }, uom = '') {
       </ul>
       <p
         v-if="!loading && !error && !items.length"
-        class="px-3 py-10 text-center text-sm text-ink-gray-4"
+        class="px-3 py-10 text-center text-sm text-card-muted"
       >
         {{ __('No items found.', [], 'Card Mobile') }}
       </p>

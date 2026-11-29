@@ -54,6 +54,13 @@ describe('design tokens, WCAG AA', () => {
     expect(ratio(token('card-on-accent'), token('card-accent-strong'))).toBeGreaterThanOrEqual(4.5)
   })
 
+  it.each(['card-surface', 'card-canvas'])(
+    'subtle placeholder colour on %s is at least 3:1',
+    (bg) => {
+      expect(ratio(token('card-subtle'), token(bg))).toBeGreaterThanOrEqual(3)
+    },
+  )
+
   it('has a reduced-motion rule that zeroes the durations', () => {
     expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]*--motion-base: 0ms/)
   })

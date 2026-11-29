@@ -71,7 +71,7 @@ async function switchLanguage() {
       :label="__('Logout', [], 'Card Mobile')"
       @click="logout"
     />
-    <p v-if="profile" class="text-center text-xs text-ink-gray-4" data-testid="version">
+    <p v-if="profile" class="text-center text-xs text-card-muted" data-testid="version">
       {{ __('App version', [], 'Card Mobile') }} {{ profile.card_version }}
     </p>
   </div>

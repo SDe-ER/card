@@ -16,7 +16,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ## [Unreleased]
 
 ### Changed
-- **Card Mobile visual polish: design tokens and motion** (FR-198; Owner decision DEC-20261129-001 item 4).
+- **Card Mobile visual polish: design tokens and motion** (PR #379, FR-198; Owner decision DEC-20261129-001 item 4).
   Reason: one consistent look and feel on the phone. Colour, type scale, spacing, radius and motion are defined once
   in `frontend/src/tokens.css` and the Tailwind theme (`frontend/tailwind.config.js`); the frappe-ui semantic
   variables follow them, so every component does. Every badge takes its colour from one mapping

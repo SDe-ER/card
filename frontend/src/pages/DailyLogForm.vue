@@ -31,7 +31,8 @@ import { __ } from '../i18n'
 // server checks the company, the project, each equipment's assignment that day and the hours.
 const route = useRoute()
 const router = useRouter()
-const editing = computed(() => route.name === 'DailyLogEdit')
+// fixed when the page opens: the global route changes before this page has left the screen
+const editing = ref(route.name === 'DailyLogEdit')
 
 const loaded = ref(false)
 const error = ref('')
