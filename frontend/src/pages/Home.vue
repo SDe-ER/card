@@ -119,11 +119,24 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
         />
       </RouterLink>
 
+      <RouterLink
+        :to="{ name: 'MyCards' }"
+        class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
+        style="--i: 3"
+        data-testid="my-cards-link"
+      >
+        <span>{{ __('My monthly cards', [], 'Card Mobile') }}</span>
+        <span
+          class="lucide-chevron-right size-4 text-ink-gray-5 rtl:rotate-180"
+          aria-hidden="true"
+        />
+      </RouterLink>
+
       <a
         v-if="reviewer"
         href="/app/equipment-needs-review"
         class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
-        style="--i: 3"
+        style="--i: 4"
       >
         <span>{{ __('Equipment Needs Review') }}</span>
         <span class="lucide-external-link size-4 text-ink-gray-5" aria-hidden="true" />
