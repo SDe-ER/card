@@ -15,6 +15,29 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile phase 3: a review role registers and approves daily logs for any equipment** (issue #359, FR-199).
+  A Card Supervisor, Card Manager or System Manager picks any project and any machine of the permitted scope on the
+  phone and saves, submits, approves, verifies or returns a daily log; a return needs a reason and the operator reads
+  it in the returned-correction flow of FR-150. The log is saved through Frappe's standard routes, so the existing
+  Card Daily Log DocPerms, the company scope and the approval rules of `card/daily_log.py` stay the only enforcement.
+  New read-only GET methods in `card/mobile_daily_log.py`: `list_entry_projects`, `list_entry_equipment`,
+  `list_logs_to_review` and `get_review_actions` (the last one only says which buttons to show; the approval is
+  checked again on save). `card/mobile.py`: `daily_log_review_scopes` is shared by the home count and the new list.
+  Affected: `card/mobile_scope.py` (`scoped_rows` takes the company narrowing of `scoped_count`), the Card Mobile
+  daily log screens. Pull request #381. Permissions: no role created, no DocPerm or grant changed. No schema, no GL
+  entry, no amount on any screen (DEC-20261128-004). Rollback: revert the pull request (code only).
+- **Server rule: a Card Operator logs only the equipment he operates** (issue #359). `card.daily_log.check_operator_equipment`
+  runs in `validate` of Card Daily Log, so it covers Card Mobile, REST and Desk. Before, the DocPerm `if_owner`
+  limited whose log an operator could read and write, not which machine he could put on it. A user who is only a Card
+  Operator is refused (PermissionError) for equipment he does not operate (the machines of the log month and of today);
+  an extra role such as Card User does not lift the rule. The limits of the exceptions: a draft keeps its stored rows
+  only while its project and date are unchanged, and a correction keeps the rows of the log it amends only when that
+  log has the same company, project and date and the user prepared it. A row without equipment is a validation error.
+  Users with Card Supervisor, Card Manager or System Manager are not limited. Rollback: revert the pull request.
+  The entry reads return the company of the Project, never the equipment's company (a Card Equipment field of level 1),
+  and bound their lists with a `truncated` flag; a return reason is limited to 500 characters on the server.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

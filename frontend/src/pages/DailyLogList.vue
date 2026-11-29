@@ -6,21 +6,39 @@ import SkeletonRows from '../components/SkeletonRows.vue'
 import TopBar from '../components/TopBar.vue'
 import DailyLogBadge from '../components/DailyLogBadge.vue'
 import { errorText, listMyLogs, type DailyLogSummary } from '../data/dailyLog'
+import { isReviewer, logsToReview } from '../data/dailyLogReview'
 import { getSessionContext } from '../data/session'
 
 // FR-150: the daily logs the signed-in user created (drafts and submitted; cancelled ones are
 // replaced by their amendment). The server lists only what the user may read.
+// Issue #359: a reviewer also sees the logs waiting for his own action, whoever entered them (the
+// same set as the home count), under a second tab of this list.
 const route = useRoute()
 const logs = ref<DailyLogSummary[] | null>(null)
 const error = ref('')
+const reviewer = ref(false)
+const tab = ref<'mine' | 'review'>('mine')
+
+function pick(next: 'mine' | 'review') {
+  tab.value = next
+  load()
+}
+
+let asked = 0
 
 async function load() {
+  const mine = ++asked
   error.value = ''
+  logs.value = null
   try {
     const ctx = await getSessionContext()
-    logs.value = ctx ? await listMyLogs(ctx.user) : []
+    reviewer.value = isReviewer(ctx?.roles)
+    const rows =
+      tab.value === 'review' ? (await logsToReview()).rows : ctx ? await listMyLogs(ctx.user) : []
+    // a reply for a tab that is no longer shown is dropped
+    if (mine === asked) logs.value = rows
   } catch (e) {
-    error.value = errorText(e)
+    if (mine === asked) error.value = errorText(e)
   }
 }
 load()
@@ -45,6 +63,22 @@ load()
       :label="__('New daily log')"
       :route="{ name: 'DailyLogNew' }"
     />
+    <div v-if="reviewer" class="grid grid-cols-2 gap-2" role="tablist" data-testid="tabs">
+      <Button
+        :variant="tab === 'mine' ? 'solid' : 'subtle'"
+        :theme="tab === 'mine' ? 'blue' : 'gray'"
+        :label="__('My daily logs')"
+        data-tab="mine"
+        @click="pick('mine')"
+      />
+      <Button
+        :variant="tab === 'review' ? 'solid' : 'subtle'"
+        :theme="tab === 'review' ? 'blue' : 'gray'"
+        :label="__('To review', [], 'Card Mobile')"
+        data-tab="review"
+        @click="pick('review')"
+      />
+    </div>
     <SkeletonRows v-if="!logs && !error" />
     <ErrorMessage :message="error" data-testid="error" />
     <Button
@@ -54,7 +88,7 @@ load()
       @click="load"
     />
     <p v-if="logs && !logs.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
-      {{ __('No daily logs yet.') }}
+      {{ tab === 'review' ? __('No daily logs to review.') : __('No daily logs yet.') }}
     </p>
     <RouterLink
       v-for="(log, i) in logs ?? []"

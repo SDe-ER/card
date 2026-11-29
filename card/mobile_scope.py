@@ -168,13 +168,23 @@ def _scope(
 	return where, or_filters
 
 
-def scoped_rows(doctype, fields, filters=None, *, project_field, order_by=None, limit=0):
+def scoped_rows(
+	doctype,
+	fields,
+	filters=None,
+	*,
+	project_field,
+	order_by=None,
+	limit=0,
+	only_companies=None,
+	except_companies=None,
+):
 	"""Rows of ``doctype`` in the user's permitted companies and projects (see the module docstring).
 
 	``project_field`` is required: the Project link used for the Project User Permission, returned with the rows. Pass
 	``None`` only for a DocType without a project; a Project User Permission then counts as not applied and the read fails closed. ``limit`` and ``order_by`` run in the
 	query; ``limit`` 0 means no limit."""
-	scope = _scope(doctype, fields, filters, project_field, order_by)
+	scope = _scope(doctype, fields, filters, project_field, order_by, only_companies, except_companies)
 	if scope is None:
 		return []
 	where, or_filters = scope

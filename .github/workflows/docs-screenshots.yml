@@ -87,6 +87,12 @@ jobs:
         run: |
           ../env/bin/python -c "import frappe; frappe.init(site='test_site', sites_path='.'); frappe.connect(); frappe.set_user('Administrator'); exec(open('${GITHUB_WORKSPACE}/website/scripts/screenshots/ci_operator.py').read())"
 
+      - name: Seed two fictitious daily logs for the Card Mobile review screens
+        working-directory: /home/runner/frappe-bench/sites
+        run: |
+          ../env/bin/python -c "import frappe; frappe.init(site='test_site', sites_path='.'); frappe.connect(); frappe.set_user('Administrator'); exec(open('${GITHUB_WORKSPACE}/website/scripts/screenshots/ci_daily_logs.py').read())" | tee "${RUNNER_TEMP}/daily_logs.log"
+          grep -q DAILY_LOGS_DONE "${RUNNER_TEMP}/daily_logs.log"
+
       - name: Verify the per-m3 demo data
         working-directory: /home/runner/frappe-bench/sites
         run: |

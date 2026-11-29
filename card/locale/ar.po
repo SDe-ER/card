@@ -10763,3 +10763,42 @@ msgstr "فترة غير صحيحة"
 
 msgid "Unsupported filter value"
 msgstr "قيمة تصفية غير مدعومة"
+
+msgctxt "Card Mobile"
+msgid "Approve"
+msgstr "اعتماد"
+
+msgctxt "Card Mobile"
+msgid "Verify"
+msgstr "تحقق"
+
+msgctxt "Card Mobile"
+msgid "Name or code"
+msgstr "الاسم أو الكود"
+
+msgid "Reason for returning"
+msgstr "سبب الإعادة"
+
+msgid "Return to the operator"
+msgstr "إعادة إلى المشغّل"
+
+msgid "Find equipment"
+msgstr "بحث عن معدة"
+
+msgid "No daily logs to review."
+msgstr "لا توجد سجلات يومية للمراجعة."
+
+#: card/daily_log.py
+msgid "You can only log hours for the equipment you operate: {0}"
+msgstr "يمكنك تسجيل ساعات المعدات التي تشغّلها فقط: {0}"
+
+msgid "Choose a project."
+msgstr "اختر مشروعًا."
+
+#: card/daily_log.py
+msgid "Row {0}: choose the equipment."
+msgstr "الصف {0}: اختر المعدة."
+
+#: card/daily_log.py
+msgid "The reason is too long: {0} characters at most."
+msgstr "السبب طويل جدًا: {0} حرفًا كحد أقصى."

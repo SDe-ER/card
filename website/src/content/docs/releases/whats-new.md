@@ -18,7 +18,12 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-11-29 — Supervisors and managers can register and approve daily logs for any machine on the phone.** In
+  Card Mobile a Card Supervisor, Card Manager or System Manager picks any project and any machine they may see,
+  saves and sends a daily log, and approves, verifies or returns the daily logs of every operator. A return needs a
+  reason, and the operator sees it on the returned log. Operators still log only their own machines: the server now
+  refuses a log for a machine an operator does not operate, also outside the phone. Card Mobile shows no money. No
+  role and no permission was added. See [Card Mobile](/card/features/card-mobile/#supervisors-and-managers).
 
 ## v4.16.0 — 2026-11-29
 
