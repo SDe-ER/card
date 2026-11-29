@@ -6579,8 +6579,8 @@ msgid "Diesel price fuel type"
 msgstr "نوع الوقود لسعر الديزل"
 
 #: card/daily_log.py
-msgid "Project {0} belongs to company {1}; the daily log is for company {2}."
-msgstr "المشروع {0} تابع للشركة {1}؛ اليومية للشركة {2}."
+msgid "Project {0} does not belong to the company of this daily log."
+msgstr "المشروع {0} لا يتبع شركة هذه اليومية."
 
 #: card/daily_log.py
 msgid "Add at least one equipment row to the daily log."
@@ -6595,8 +6595,8 @@ msgid "Row {0}: hours cannot be negative."
 msgstr "السطر {0}: لا يمكن أن تكون الساعات سالبة."
 
 #: card/daily_log.py
-msgid "Cannot record hours for a future day: {0}"
-msgstr "لا يمكن تسجيل ساعات ليوم في المستقبل: {0}"
+msgid "Cannot record a daily log for a future day: {0}"
+msgstr "لا يمكن تسجيل يومية ليوم في المستقبل: {0}"
 
 #: card/daily_log.py
 msgid "Row {0} ({1}): day, night and stopped hours together ({2}) exceed 24 hours."
@@ -6627,12 +6627,12 @@ msgid "This daily log is already approved or returned; cancel and amend it to ch
 msgstr "هذه اليومية معتمدة أو مرجعة بالفعل؛ ألغها وعدّلها لتغييرها."
 
 #: card/daily_log.py
-msgid "You created, edited or submitted this daily log; another approver must approve it (company rule: Refuse)."
-msgstr "أنت من أنشأ هذه اليومية أو عدّلها أو قدّمها؛ يجب أن يعتمدها معتمد آخر (قاعدة الشركة: رفض)."
+msgid "You created, edited or submitted this daily log; another approver must approve it."
+msgstr "أنت من أنشأ هذه اليومية أو عدّلها أو قدّمها؛ يجب أن يعتمدها معتمد آخر."
 
 #: card/daily_log.py
-msgid "You created, edited or submitted this daily log and approve it yourself; it is marked for review (company rule: Warn)."
-msgstr "أنت من أنشأ هذه اليومية أو عدّلها أو قدّمها وتعتمدها بنفسك؛ تم تعليمها للمراجعة (قاعدة الشركة: تحذير)."
+msgid "The monthly card of equipment {0} for {1}-{2} is already submitted; hours can no longer be added to that month."
+msgstr "البطاقة الشهرية للمعدة {0} عن {1}-{2} مقدَّمة بالفعل؛ لا يمكن إضافة ساعات إلى ذلك الشهر."
 
 #: card/daily_log.py
 msgid "Daily log self-approval"

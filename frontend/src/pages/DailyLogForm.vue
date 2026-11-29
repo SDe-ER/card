@@ -51,6 +51,8 @@ const machines = ref<LogMachine[]>([])
 const reviewer = ref(false)
 const entryList = ref<EntryProject[]>([])
 const search = ref('')
+// a failed search has its own message: the next search clears it, the form error is not touched
+const searchError = ref('')
 const found = ref<LogMachine[]>([])
 // the server cut a list (a very large fleet): say so
 const truncated = ref(false)
@@ -157,6 +159,7 @@ watch(
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 watch(search, (txt) => {
   clearTimeout(searchTimer)
+  searchError.value = ''
   if (!reviewer.value || !txt.trim()) {
     found.value = []
     return
@@ -165,9 +168,12 @@ watch(search, (txt) => {
   searchTimer = setTimeout(async () => {
     try {
       const answer = await entryEquipment({ txt: txt.trim() })
-      if (asked === searchAsk) found.value = answer.rows.map(machineOf)
+      if (asked === searchAsk) {
+        found.value = answer.rows.map(machineOf)
+        searchError.value = ''
+      }
     } catch (e) {
-      if (asked === searchAsk) error.value = errorText(e)
+      if (asked === searchAsk) searchError.value = errorText(e)
     }
   }, 300)
 })
@@ -309,6 +315,7 @@ async function save() {
         :placeholder="__('Name or code', [], 'Card Mobile')"
         data-testid="equipment-search"
       />
+      <ErrorMessage :message="searchError" data-testid="search-error" />
       <p v-if="truncated" class="text-sm text-ink-gray-5" data-testid="truncated">
         {{ __('Only the first rows are shown.', [], 'Card Mobile') }}
       </p>

@@ -102,8 +102,9 @@ async function run(action: ReviewAction) {
       data-action="return"
       @click="sheet = true"
     />
-    <ErrorMessage v-if="!sheet" :message="error" data-testid="review-error" />
   </div>
+  <!-- outside the buttons: a stale save reloads the log and may leave no action, the message must stay -->
+  <ErrorMessage v-if="!sheet" :message="error" data-testid="review-error" />
 
   <BottomSheet v-model:open="sheet" :title="__('Return for correction')">
     <form class="space-y-4 p-4" data-testid="return-sheet" @submit.prevent="run('return')">
