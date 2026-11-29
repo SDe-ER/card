@@ -160,5 +160,5 @@ class TestDieselBurn(IntegrationTestCase):
 		writers = {p.role for p in meta.permissions if (p.permlevel or 0) == level and p.write}
 		self.assertEqual(writers, {"System Manager"})
 		for field in frappe.get_meta("Card Diesel Variance Threshold").fields:
-			if field.fieldtype not in frappe.model.layout_fields:
+			if field.fieldtype not in ("Section Break", "Column Break", "Tab Break"):
 				self.assertEqual(field.permlevel or 0, level, field.fieldname)

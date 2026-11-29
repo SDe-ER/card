@@ -98,9 +98,11 @@ class TestMobileDiesel(IntegrationTestCase):
 		d.tank_capacity = 900
 		d.expected_consumption = 5
 		d.supplier = self._supplier()
-		d.current_project = self._m["project"]
 		d.update(values)
-		return d.insert(ignore_permissions=True)
+		d.insert(ignore_permissions=True)
+		# the machine is on the demo project (``equipment_project`` reads the stored project without an assignment)
+		frappe.db.set_value("Card Equipment", d.name, "current_project", self._m["project"])
+		return d
 
 	def _fill(self, equipment, litres, docstatus=1, days_ago=1):
 		doc = frappe.new_doc("Project Diesel Fill")

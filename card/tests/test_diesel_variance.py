@@ -493,7 +493,9 @@ class TestDieselVariance(IntegrationTestCase):
 				frappe._("Operating hours without a diesel fill"),
 			],
 		)
-		self.assertEqual(rows[self.b], ["", "", "", "", ""])
+		# company B has no row: the default 10 % threshold flags the +20 % machine only (issue #361); the +8 %
+		# machines and the two flags that stay off by default are not flagged
+		self.assertEqual(rows[self.b], [frappe._("Variance above the company threshold"), "", "", "", ""])
 
 	def test_variance_is_labelled_as_variance_never_as_loss(self):
 		self._threshold(self.a, pct=1)
