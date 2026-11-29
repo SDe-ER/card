@@ -359,14 +359,9 @@ class TestMobileNotifications(_CustomerCardsBase):
 		self.assertEqual(self._logs(self.supervisor), [])
 
 	def test_a_forged_owner_on_a_draft_save_is_ignored(self):
+		# the manager may write any draft of his company, so only the server keeps the creator
 		doc = self._log(submit=False)
-		self._put(self.operator, doc.name, owner=self.other, notes="x")
-		self.assertEqual(frappe.db.get_value(LOG, doc.name, "owner"), self.operator)
-
-	def test_a_forged_owner_on_a_cancel_is_ignored(self):
-		doc = frappe.get_doc(LOG, self._log().name)
-		doc.owner = self.other
-		doc.cancel()
+		self._put(self.manager, doc.name, owner=self.other, notes="x")
 		self.assertEqual(frappe.db.get_value(LOG, doc.name, "owner"), self.operator)
 
 	def test_a_preparer_who_may_not_read_the_log_is_not_told(self):

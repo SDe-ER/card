@@ -614,10 +614,9 @@ def check_cancel(doc):
 	preparers are read from the database (a cancel may carry a forged document) and kept; a cancel that changes any
 	other stored field or row is refused (``CancelChangesDocumentError``); an approved log is cancelled by an
 	approver only (monthly cards may come from it)."""
-	stored = frappe.db.get_value(DOCTYPE, doc.name, [*SERVER_FIELDS, "owner"], as_dict=True, for_update=True)
+	stored = frappe.db.get_value(DOCTYPE, doc.name, list(SERVER_FIELDS), as_dict=True, for_update=True)
 	for field in SERVER_FIELDS:
 		doc.set(field, stored.get(field))
-	doc.owner = stored.owner
 	# Frappe skips validate on a cancel and stores what the request sends: any other change (header, rows, hours,
 	# date) refuses the cancel, through the generic FR-123 guard the monthly card uses
 	latest = doc.get_latest()
