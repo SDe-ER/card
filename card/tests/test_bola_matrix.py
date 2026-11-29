@@ -1040,6 +1040,47 @@ CASES = {
 		denied=((), ("Card Operator",), ("Card User",)),
 		operator=True,
 	),
+	"card.mobile_daily_log.list_entry_projects": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; read on Card Equipment",
+		isolation="card.mobile_scope.scoped_rows: read right (shares ignored), permitted companies and Project User Permissions; projects and companies of the user's own scope only; no money",
+		cross=lambda c: {},
+		expect="no_leak",
+		denied=((), ("Card Operator",), ("Card User",)),
+		operator=True,
+	),
+	"card.mobile_daily_log.list_entry_equipment": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; read on Card Equipment",
+		isolation="card.mobile_scope.scoped_rows: read right (shares ignored), permitted companies and Project User Permissions; at most 30 rows for a text search; no money",
+		cross=lambda c: {},
+		expect="no_leak",
+		denied=((), ("Card Operator",), ("Card User",)),
+		operator=True,
+	),
+	"card.mobile_daily_log.list_logs_to_review": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; read on Card Daily Log",
+		isolation="card.mobile_scope.scoped_rows with the review sets of card.mobile.daily_log_review_scopes: permitted companies and Project User Permissions; no hours, no money",
+		cross=lambda c: {},
+		expect="no_leak",
+		denied=((), ("Card Operator",), ("Card User",)),
+		operator=True,
+	),
+	"card.mobile_daily_log.get_review_actions": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; read on the daily log",
+		isolation="doc.check_permission(read) (Company User Permission, FR-131 company scope); a hint only, the approval is checked again on save",
+		cross=lambda c: {"name": c.dl_b},
+		own=lambda c: {"name": c.dl_a},
+		denied=((), ("Card Operator",), ("Card User",)),
+		operator=True,
+		allowed=True,
+	),
 	"card.mobile_management.list_projects": Case(
 		method=GET,
 		roles=("Card Supervisor",),
@@ -1588,6 +1629,21 @@ class TestBolaMatrix(IntegrationTestCase):
 		c.canc_b = self._ccd(c.B, c.sup_b, "CB" + b, "Cancelled")
 		c.card_b = self._card_row(c.B, "EOMC-BOLA-B-" + token)
 		c.card_a = self._card_row(c.A, "EOMC-BOLA-A-" + token)
+		c.dl_a, c.dl_b = (
+			self._raw(
+				"Card Daily Log",
+				f"CDL-{tag}",
+				company=company,
+				project=project,
+				log_date=nowdate(),
+				docstatus=1,
+				approval_status="Pending",
+			)
+			for tag, company, project in (
+				("BOLA-A-" + token, c.A, c.proj_a),
+				(b, c.B, c.proj_b),
+			)
+		)
 		if not frappe.db.exists("Role", SERVICE_ROLE):
 			frappe.get_doc({"doctype": "Role", "role_name": SERVICE_ROLE}).insert(ignore_permissions=True)
 		c.cust_a = self._customer(f"CUST-A-{token}")

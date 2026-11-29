@@ -23,6 +23,10 @@ READ_ONLY = (
 	"card.mobile_management.list_all_equipment",
 	"card.mobile_management.list_monthly_cards",
 	"card.mobile_management.list_projects",
+	"card.mobile_daily_log.list_entry_projects",
+	"card.mobile_daily_log.list_entry_equipment",
+	"card.mobile_daily_log.list_logs_to_review",
+	"card.mobile_daily_log.get_review_actions",
 )
 
 
