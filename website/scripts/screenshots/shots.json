@@ -242,13 +242,6 @@
       "as": "operator"
     },
     {
-      "name": "card-mobile-requests",
-      "path": "/cdms/requests",
-      "mobile": true,
-      "waitSel": "header h1",
-      "as": "operator"
-    },
-    {
       "name": "card-mobile-daily-logs",
       "path": "/cdms/daily-logs",
       "mobile": true,

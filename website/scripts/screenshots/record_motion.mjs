@@ -47,13 +47,13 @@ async function tour(page) {
   await page.goto(`${SITE}/cdms`, { waitUntil: "domcontentloaded" });
   await page.locator("[data-testid='kpis']").waitFor({ timeout: 20000 });
   await pause(1800); // skeleton, staggered cards, count-up
-  await press(page, "a[href$='/cdms/daily-logs']", 350); // press feedback
-  await page.waitForURL(/daily-logs/);
+  await press(page, "nav.bottom-nav a[href$='/cdms/daily-logs']", 350); // press feedback
+  await page.waitForURL(/daily-logs/, { waitUntil: "commit" });
   await pause(1600); // page transition, skeleton, staggered rows
-  await page.locator("a[href$='/cdms/profile']").first().click();
-  await page.waitForURL(/profile/);
+  await page.locator("nav.bottom-nav a[href$='/cdms/profile']").click();
+  await page.waitForURL(/profile/, { waitUntil: "commit" });
   await pause(1600);
-  await page.locator("a[href$='/cdms/']").first().click();
+  await page.locator("nav.bottom-nav a[href$='/cdms/']").click();
   await page.locator("[data-testid='kpis']").waitFor({ timeout: 20000 });
   await pause(1800);
 }
