@@ -124,20 +124,6 @@ export function stateLabel(state: LogState): string {
   return __('Cancelled', [], 'Card Mobile')
 }
 
-export function stateTheme(state: LogState): 'gray' | 'blue' | 'green' | 'amber' | 'red' {
-  return (
-    (
-      {
-        Draft: 'gray',
-        Pending: 'amber',
-        Verified: 'blue',
-        Approved: 'green',
-        Returned: 'red',
-      } as const
-    )[state as 'Draft'] ?? 'gray'
-  )
-}
-
 // The actions the operator side of Card Mobile offers. Approving, verifying and returning are not among
 // them: a reviewer gets those from the server's own answer (DailyLogReview, issue #359), and the Desk
 // link stays. The server still checks every action offered here.

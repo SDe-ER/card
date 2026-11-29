@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ErrorMessage, LoadingIndicator } from 'frappe-ui'
+import { ErrorMessage } from 'frappe-ui'
+import SkeletonRows from '../components/SkeletonRows.vue'
 import TopBar from '../components/TopBar.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { getPortal, type PortalContext } from '../data/needs'
@@ -20,23 +21,24 @@ getPortal()
   <div class="space-y-3 p-4">
     <p
       v-if="route.query.sent"
-      class="rounded-lg bg-surface-green-1 p-3 text-ink-green-3"
+      class="rounded-control border border-status-ok-line bg-status-ok-bg p-3 text-status-ok-fg"
       role="status"
     >
       {{ __('Your request was sent to the supervisor.') }}
     </p>
-    <LoadingIndicator v-if="!portal && !error" class="mx-auto size-6" />
+    <SkeletonRows v-if="!portal && !error" />
     <ErrorMessage :message="error" />
     <p
       v-if="portal && !portal.requests.length"
-      class="rounded-lg bg-surface-gray-1 p-4 text-ink-gray-6"
+      class="rounded-card bg-card-section p-4 text-ink-gray-6"
     >
       {{ __('No requests yet.') }}
     </p>
     <article
-      v-for="r in portal?.requests ?? []"
+      v-for="(r, n) in portal?.requests ?? []"
       :key="r.name"
-      class="space-y-2 rounded-lg border border-outline-gray-1 p-4"
+      class="rise space-y-2 card-surface p-4"
+      :style="{ '--i': n }"
       data-testid="request"
     >
       <div class="flex items-start justify-between gap-2">

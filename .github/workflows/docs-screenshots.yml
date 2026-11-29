@@ -137,6 +137,16 @@ jobs:
           set -o pipefail
           node scripts/screenshots/capture.mjs 2>&1 | tee -a "$RUNNER_TEMP/capture.log"
 
+      - name: Record the CARD Mobile motion clip (Arabic GIF, review aid only)
+        working-directory: website
+        continue-on-error: true
+        env:
+          SITE: http://test_site:8000
+          USER_NAME: demo.manager@example.com
+        run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg; }
+          node scripts/screenshots/record_motion.mjs
+
       - name: Verify the captured images (required set; duplicates only when declared in shots.json)
         if: always()
         working-directory: website

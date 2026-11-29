@@ -16,7 +16,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ## [Unreleased]
 
 ### Added
-- **Card Mobile phase 3: a review role registers and approves daily logs for any equipment** (issue #359, FR-198).
+- **Card Mobile phase 3: a review role registers and approves daily logs for any equipment** (issue #359, FR-199).
   A Card Supervisor, Card Manager or System Manager picks any project and any machine of the permitted scope on the
   phone and saves, submits, approves, verifies or returns a daily log; a return needs a reason and the operator reads
   it in the returned-correction flow of FR-150. The log is saved through Frappe's standard routes, so the existing
@@ -57,6 +57,40 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+
+## [4.16.0] — 2026-11-29
+
+> **Prepared 2026-11-29** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.15.0. Frontend only: Card Mobile (`/cdms`) gets one set of design tokens and motion
+> (PR #379, FR-198). The only Python change is the version number. No schema, patch, fixture, endpoint, role,
+> permission or locale change; Card posts no accounting entry. No money is shown on mobile (DEC-20261128-004). A draft
+> daily log shows the amber pending colour (Owner approved, DEC-20261129-002). The palette follows the body text of the
+> design document (the Owner kept it). Motion is off with `prefers-reduced-motion`. Card Mobile must be rebuilt for the
+> change to show: run `bench build --app card`.
+
+### Changed
+- **Card Mobile visual polish: design tokens and motion** (PR #379, FR-198; Owner decision DEC-20261129-001 item 4).
+  Reason: one consistent look and feel on the phone. Colour, type scale, spacing, radius and motion are defined once
+  in `frontend/src/tokens.css` and the Tailwind theme (`frontend/tailwind.config.js`); the frappe-ui semantic
+  variables follow them, so every component does. Every badge takes its colour from one mapping
+  (`frontend/src/data/statusTone.ts`). Text colours pass WCAG AA (checked by `frontend/src/tokens.spec.ts`); the
+  secondary text and status text colours are darker than the design draft where the draft failed AA. Motion uses CSS
+  and Vue `Transition` only (transform and opacity, 150-300 ms): page transitions, staggered cards, press feedback,
+  count-up numbers (`frontend/src/composables/useCountUp.ts`), skeleton loaders and a fade on filter change; all of it
+  is off with `prefers-reduced-motion`. Logical properties keep Arabic and English correct. A draft daily log now
+  shows the pending colour (amber) like every other draft. Files: `frontend/src/` (App, TopBar, BottomNav, pages,
+  components, `tokens.css`, `motion.css`, `style.css`), `frontend/tailwind.config.js`; the docs screenshot set
+  (`website/scripts/screenshots/`, `docs-screenshots.yml`) gets seven more mobile shots and a manual motion recorder.
+  Impact: user interface only; no server code, API, permission, accounting or dependency change; no money is shown.
+  Rollback: revert the commit.
+
+### Migration
+No patch. `bench migrate` writes nothing for this release. Run `bench build --app card` and restart so the new
+Card Mobile files are served. Rollback: run the previous image (v4.15.0); there is no data to undo.
+
+### Known limitations
+- Not checked on a real phone by the Owner yet.
+- Everything listed for v4.15.0 that this release does not change.
 
 ## [4.15.0] — 2026-11-29
 

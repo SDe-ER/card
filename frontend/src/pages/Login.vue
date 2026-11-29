@@ -52,6 +52,7 @@ const CARD_LOGO = '/assets/card/images/card-logo.svg'
         class="h-12 w-full"
         size="lg"
         variant="solid"
+        theme="blue"
         type="submit"
         :loading="loading"
         :label="__('Login', [], 'Card Mobile')"

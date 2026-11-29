@@ -32,7 +32,7 @@ const items = computed(() =>
 
 <template>
   <nav
-    class="bottom-nav fixed bottom-0 left-1/2 z-10 w-full max-w-[480px] -translate-x-1/2 border-t border-outline-gray-1 bg-surface-base"
+    class="bottom-nav fixed bottom-0 left-1/2 z-10 w-full max-w-[480px] -translate-x-1/2 border-t border-card-line bg-card-surface"
   >
     <ul
       class="grid"
@@ -43,9 +43,13 @@ const items = computed(() =>
       <li v-for="item in items" :key="item.icon">
         <RouterLink
           :to="item.to"
-          class="flex min-h-[3.5rem] flex-col items-center justify-center gap-1 text-xs text-ink-gray-5"
-          exact-active-class="!text-ink-gray-9 font-medium"
+          class="press relative flex min-h-[3.5rem] flex-col items-center justify-center gap-1 text-label-md text-card-muted"
+          exact-active-class="nav-active !text-card-accent-strong font-medium"
         >
+          <span
+            class="nav-mark absolute inset-x-4 top-0 h-0.5 rounded-full bg-card-accent"
+            aria-hidden="true"
+          />
           <span :class="item.icon" class="size-5" aria-hidden="true" />
           <span>{{ item.label }}</span>
         </RouterLink>

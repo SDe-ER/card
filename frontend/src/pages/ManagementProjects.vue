@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ErrorMessage, LoadingIndicator } from 'frappe-ui'
+import { ErrorMessage } from 'frappe-ui'
+import SkeletonRows from '../components/SkeletonRows.vue'
 import TopBar from '../components/TopBar.vue'
 import { listProjects, type ProjectRow } from '../data/management'
 
@@ -15,15 +16,16 @@ listProjects()
   <TopBar :title="__('Projects', [], 'Card Mobile')" back />
   <div class="space-y-4 p-4">
     <ErrorMessage :message="error" />
-    <LoadingIndicator v-if="!rows && !error" class="mx-auto size-6" />
-    <p v-else-if="rows && !rows.length" class="rounded-xl bg-surface-gray-1 p-4 text-ink-gray-6">
+    <SkeletonRows v-if="!rows && !error" />
+    <p v-else-if="rows && !rows.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
       {{ __('No projects found.', [], 'Card Mobile') }}
     </p>
     <div v-else-if="rows" class="space-y-3" data-testid="projects">
       <div
-        v-for="row in rows"
+        v-for="(row, i) in rows"
         :key="row.project ?? ''"
-        class="space-y-2 rounded-xl border border-outline-gray-1 p-3"
+        class="rise space-y-2 card-surface p-3"
+        :style="{ '--i': i }"
       >
         <p class="truncate font-medium">
           {{ row.project || __('No project', [], 'Card Mobile') }}

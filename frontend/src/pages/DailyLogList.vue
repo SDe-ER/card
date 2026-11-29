@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Button, ErrorMessage, LoadingIndicator } from 'frappe-ui'
+import { Button, ErrorMessage } from 'frappe-ui'
+import SkeletonRows from '../components/SkeletonRows.vue'
 import TopBar from '../components/TopBar.vue'
 import DailyLogBadge from '../components/DailyLogBadge.vue'
 import { errorText, listMyLogs, type DailyLogSummary } from '../data/dailyLog'
@@ -43,7 +44,7 @@ load()
   <div class="space-y-3 p-4">
     <p
       v-if="route.query.submitted"
-      class="rounded-lg bg-surface-green-1 p-3 text-ink-green-3"
+      class="rounded-control border border-status-ok-line bg-status-ok-bg p-3 text-status-ok-fg"
       role="status"
     >
       {{ __('Your daily log was sent to the supervisor.') }}
@@ -52,6 +53,7 @@ load()
       class="h-12 w-full"
       size="lg"
       variant="solid"
+      theme="blue"
       icon-left="lucide-circle-plus"
       :label="__('New daily log')"
       :route="{ name: 'DailyLogNew' }"
@@ -70,7 +72,7 @@ load()
         @click="pick('review')"
       />
     </div>
-    <LoadingIndicator v-if="!logs && !error" class="mx-auto size-6" />
+    <SkeletonRows v-if="!logs && !error" />
     <ErrorMessage :message="error" data-testid="error" />
     <Button
       v-if="error"
@@ -78,14 +80,15 @@ load()
       :label="__('Try again', [], 'Card Mobile')"
       @click="load"
     />
-    <p v-if="logs && !logs.length" class="rounded-lg bg-surface-gray-1 p-4 text-ink-gray-6">
+    <p v-if="logs && !logs.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
       {{ tab === 'review' ? __('No daily logs to review.') : __('No daily logs yet.') }}
     </p>
     <RouterLink
-      v-for="log in logs ?? []"
+      v-for="(log, i) in logs ?? []"
       :key="log.name"
       :to="{ name: 'DailyLogView', params: { name: log.name } }"
-      class="flex min-h-[3.5rem] items-center justify-between gap-3 rounded-lg border border-outline-gray-1 p-4"
+      class="press rise flex min-h-[3.5rem] items-center justify-between gap-3 card-surface p-4"
+      :style="{ '--i': i }"
       data-testid="daily-log"
     >
       <div class="min-w-0">

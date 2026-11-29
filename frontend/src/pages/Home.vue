@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Button, ErrorMessage, LoadingIndicator } from 'frappe-ui'
+import { Button, ErrorMessage } from 'frappe-ui'
+import SkeletonRows from '../components/SkeletonRows.vue'
 import { List, ListCell, ListRow, ListRows } from 'frappe-ui/list'
 import TopBar from '../components/TopBar.vue'
 import StatusBadge from '../components/StatusBadge.vue'
@@ -44,7 +45,7 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
 
     <HomeKpis v-if="home" :home="home" />
 
-    <LoadingIndicator v-if="!portal && !error" class="mx-auto size-6" />
+    <SkeletonRows v-if="!portal && !error" />
     <ErrorMessage :message="error" />
 
     <template v-if="portal">
@@ -53,6 +54,7 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
         class="h-12 w-full"
         size="lg"
         variant="solid"
+        theme="blue"
         icon-left="lucide-circle-plus"
         :label="__('New request')"
         :route="{ name: 'NewRequest' }"
@@ -62,14 +64,14 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
         <h2 class="text-sm font-medium text-ink-gray-5">
           {{ __('Equipment', [], 'Card Mobile') }}
         </h2>
-        <p v-if="!portal.machines.length" class="rounded-lg bg-surface-gray-1 p-4 text-ink-gray-6">
+        <p v-if="!portal.machines.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
           {{ __('No equipment is assigned to you this month.') }}
         </p>
         <List
           v-else
           :columns="['auto', 'minmax(0,1fr)']"
           divider="inset"
-          class="list-gap-3 list-row-px-4 rounded-lg border border-outline-gray-1"
+          class="list-gap-3 list-row-px-4 card-surface"
           data-testid="machines"
         >
           <ListRows :items="portal.machines" v-slot="{ item: m }">
@@ -90,7 +92,8 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
 
       <RouterLink
         :to="{ name: 'Requests' }"
-        class="flex min-h-[3.5rem] items-center justify-between rounded-lg border border-outline-gray-1 p-4"
+        class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
+        style="--i: 1"
       >
         <span>{{ __('My requests') }}</span>
         <span class="flex items-center gap-2">
@@ -105,7 +108,8 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
 
       <RouterLink
         :to="{ name: 'DailyLogs' }"
-        class="flex min-h-[3.5rem] items-center justify-between rounded-lg border border-outline-gray-1 p-4"
+        class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
+        style="--i: 2"
         data-testid="daily-logs-link"
       >
         <span>{{ __('My daily logs') }}</span>
@@ -118,7 +122,8 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
       <a
         v-if="reviewer"
         href="/app/equipment-needs-review"
-        class="flex min-h-[3.5rem] items-center justify-between rounded-lg border border-outline-gray-1 p-4"
+        class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
+        style="--i: 3"
       >
         <span>{{ __('Equipment Needs Review') }}</span>
         <span class="lucide-external-link size-4 text-ink-gray-5" aria-hidden="true" />

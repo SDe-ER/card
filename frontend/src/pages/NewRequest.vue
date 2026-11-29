@@ -84,7 +84,7 @@ async function send() {
   <ErrorMessage v-if="!portal" class="m-4" :message="error" />
   <p
     v-else-if="!portal.machines.length"
-    class="m-4 rounded-lg bg-surface-gray-1 p-4 text-ink-gray-6"
+    class="m-4 rounded-card bg-card-section p-4 text-ink-gray-6"
   >
     {{ __('No equipment is assigned to you this month.') }}
   </p>
@@ -102,7 +102,7 @@ async function send() {
     <section
       v-for="(line, i) in lines"
       :key="line.key"
-      class="space-y-3 rounded-lg border border-outline-gray-1 p-3"
+      class="space-y-3 card-surface p-3"
       data-testid="line"
     >
       <div class="flex items-center justify-between gap-2">
@@ -155,6 +155,7 @@ async function send() {
       class="h-12 w-full"
       size="lg"
       variant="solid"
+      theme="blue"
       type="submit"
       :disabled="!equipment"
       :loading="sending"

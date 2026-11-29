@@ -15,10 +15,7 @@ async function install() {
 </script>
 
 <template>
-  <section
-    v-if="!standalone && (installPrompt || ios)"
-    class="space-y-3 rounded-lg border border-outline-gray-1 p-4"
-  >
+  <section v-if="!standalone && (installPrompt || ios)" class="space-y-3 card-surface p-4">
     <p class="font-medium">{{ __('Install the app') }}</p>
     <Button
       v-if="installPrompt"
