@@ -4,6 +4,7 @@ const links = [
   { to: { name: 'ManagementFleet' }, icon: 'lucide-truck', label: 'Fleet' },
   { to: { name: 'ManagementProjects' }, icon: 'lucide-folder-kanban', label: 'Projects' },
   { to: { name: 'ManagementCards' }, icon: 'lucide-calendar-days', label: 'Monthly cards' },
+  { to: { name: 'MaintenanceMachines' }, icon: 'lucide-wrench', label: 'Maintenance' },
 ]
 </script>
 
