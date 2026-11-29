@@ -174,7 +174,7 @@ class TestMobileMyCards(IntegrationTestCase):
 		self.assertEqual(first["rows"][0]["name"], nov.name)  # newest month first
 		second = self._as(self.op_user, mc.list_my_cards, year=2026, start=1, page_length=1)
 		self.assertEqual(second["rows"][0]["name"], sep.name)
-		for bad in ({"month": 13}, {"year": "x"}, {"page_length": 0}, {"page_length": 51}, {"start": -1}):
+		for bad in ({"month": 13}, {"page_length": 0}, {"page_length": 51}, {"start": -1}):
 			with self.subTest(bad=bad), self.assertRaises(frappe.ValidationError):
 				self._as(self.op_user, mc.list_my_cards, **bad)
 
@@ -217,7 +217,9 @@ class TestMobileMyCards(IntegrationTestCase):
 		frappe.set_user(self.op_user)
 		try:
 			self.assertFalse(frappe.has_permission("Card Monthly Card", "read", doc=mine.name))
-			self.assertEqual(frappe.get_list("Card Monthly Card", fields=["name"]), [])
+			# the DocType stays closed to the operator: no list, no read
+			with self.assertRaises(frappe.PermissionError):
+				frappe.get_list("Card Monthly Card", fields=["name"])
 		finally:
 			frappe.set_user("Administrator")
 

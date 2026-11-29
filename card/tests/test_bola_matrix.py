@@ -34,7 +34,7 @@ from frappe.client import save as rest_save
 from frappe.client import submit as rest_submit
 from frappe.model.rename_doc import rename_doc
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
 
 from card.cash_disbursement import SERVICE_ROLE
 from card.constants import DIR_SUBRENTAL
@@ -1097,8 +1097,10 @@ CASES = {
 		gate="a Card portal role and an Active Employee linked to the user",
 		isolation="frappe.get_all on Card Monthly Card filtered by name, the user's own Employee as operator, permitted companies and Project User Permissions; a card of another operator or company answers like an unknown name; fixed hours-only field allowlist; no money",
 		cross=lambda c: {"name": c.card_b},
+		own=lambda c: {"name": c.card_a},
 		denied=((), ("Card User",)),
 		operator=True,
+		allowed=True,
 	),
 	"card.mobile_management.list_projects": Case(
 		method=GET,
@@ -1898,15 +1900,22 @@ class TestBolaMatrix(IntegrationTestCase):
 				}
 			).insert(ignore_permissions=True)
 		if operator:
+			employee = "EMP-OP-" + frappe.generate_hash(length=8)
 			self._raw(
 				"Employee",
-				"EMP-OP-" + frappe.generate_hash(length=8),
+				employee,
 				first_name="Operator",
 				employee_name="Operator",
 				company=self.ctx.A,
 				status="Active",
 				user_id=email,
 			)
+			# the monthly cards of both companies name this operator (the operator's own-card endpoints): the
+			# company filter alone keeps company B's card out
+			for card in (self.ctx.card_a, self.ctx.card_b):
+				frappe.db.set_value(
+					"Card Monthly Card", card, {"operator": employee, "year": getdate(nowdate()).year}
+				)
 		frappe.clear_cache(user=email)
 		return email
 
