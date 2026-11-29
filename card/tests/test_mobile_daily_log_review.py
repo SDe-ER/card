@@ -10,6 +10,9 @@ Proven here, with the exact routes the phone uses (``frappe.api.v1`` create, upd
 - a user who is only a Card Operator is refused (PermissionError) for equipment he does not operate, with or
   without an Employee, and keeps the equipment already on his draft after a reassignment;
 - returning a log needs a reason, and the operator reads it; an approval by a Card Supervisor is refused;
+- back-fill (DEC-20261129-003): an operator saves a past day only for equipment he operates in that month and only
+  while no submitted monthly card exists for that equipment and month; a future day stays refused; a review role is
+  not limited by that rule;
 - the three mobile reads (entry projects, entry equipment, logs to review, review actions) refuse a non-reviewer,
   stay inside the permitted company, and return no amount.
 
@@ -17,7 +20,7 @@ All data is per-test and rolled back; no role is widened."""
 
 import frappe
 from frappe.api import v1
-from frappe.utils import add_days, nowdate
+from frappe.utils import add_days, get_first_day, getdate, nowdate
 
 from card import mobile_daily_log
 from card.tests import test_daily_log as daily_log_tests
@@ -207,6 +210,60 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 				LOG,
 				data={**self._body(), "rows": [{"equipment": None, "day_hours": 1}]},
 			)
+
+	# ---------- back-fill (DEC-20261129-003) ----------
+	def _month_card(self, equipment, day, docstatus, operator=None):
+		card = frappe.new_doc("Card Monthly Card")
+		card.update(
+			{
+				"equipment": equipment,
+				"company": self.company,
+				"operator": operator,
+				"month": f"{day.month:02d}",
+				"year": day.year,
+				"docstatus": docstatus,
+			}
+		)
+		card.name = f"TEST-BF-{docstatus}-{self.token}-{frappe.generate_hash(length=5)}"
+		card.db_insert()
+
+	def test_operator_backfills_an_assigned_day_in_an_open_month(self):
+		self._operate(self.eq.name, self._employee(self.operator).name)
+		self.assertTrue(self._create(self.operator).name)
+		# a draft monthly card does not close the month
+		self._month_card(self.eq.name, getdate(self.day), 0)
+		self.assertTrue(self._create(self.operator, log_date=add_days(self.day, -1)).name)
+
+	def test_operator_backfill_needs_the_assignment_of_that_month(self):
+		employee = self._employee(self.operator)
+		last_month = add_days(get_first_day(nowdate()), -1)
+		# he operates it only through the card of the current month: not an assignment on a day of the last month
+		self._month_card(self.eq.name, getdate(nowdate()), 0, operator=employee.name)
+		with self.assertRaises(frappe.PermissionError):
+			self._create(self.operator, log_date=last_month)
+		# the card of that month names him: allowed
+		self._month_card(self.eq.name, getdate(last_month), 0, operator=employee.name)
+		self.assertTrue(self._create(self.operator, log_date=last_month).name)
+
+	def test_operator_backfill_refused_when_the_monthly_card_is_submitted(self):
+		self._operate(self.eq.name, self._employee(self.operator).name)
+		self._month_card(self.eq.name, getdate(self.day), 1)
+		with self.assertRaises(frappe.ValidationError):
+			self._create(self.operator)
+		# a cancelled card does not close the month
+		other = self._equipment()
+		self._operate(other.name, self._employee(self.operator).name)
+		self._month_card(other.name, getdate(self.day), 2)
+		self.assertTrue(self._create(self.operator, equipment=other.name).name)
+
+	def test_operator_backfill_of_a_future_day_is_refused(self):
+		self._operate(self.eq.name, self._employee(self.operator).name)
+		with self.assertRaises(frappe.ValidationError):
+			self._create(self.operator, log_date=add_days(nowdate(), 2))
+
+	def test_a_review_role_is_not_limited_by_the_backfill_rule(self):
+		self._month_card(self.eq.name, getdate(self.day), 1)
+		self.assertTrue(self._create(self.supervisor).name)
 
 	# ---------- approve and return ----------
 	def _pending_log(self):

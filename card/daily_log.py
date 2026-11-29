@@ -19,9 +19,9 @@ Approval (FR-121 style separation of duties): the approval fields are written by
 is checked in ``before_update_after_submit``; a cancel, through any route, reads the stored approval in
 ``before_cancel``. Only Card Manager or System Manager approves; a return needs a reason; an approved or returned
 log is final (cancel and amend). A user who created, edited or submitted the log, or any log it amends, is its
-preparer; when a preparer approves, the company's ``self_approval_rule`` (Card Daily Log Settings) decides:
-"Warn only" (the default, also with no settings record) approves with a warning and marks the log
-``self_approved``; "Refuse" refuses. No role is exempt.
+preparer; a preparer never approves the log (Owner decision DEC-20261129-003): the approval is always refused, on
+Desk and on mobile, for every role, whatever ``self_approval_rule`` (Card Daily Log Settings) holds. The stored
+field is kept but ignored, so ``self_approved`` is never set on a daily log.
 
 Supervisor step (opt-in per company, ``require_supervisor_verification``, default off = the two-step flow above):
 a submitted log is first "Verified by supervisor" by a Card Supervisor who is not its preparer, and only then
@@ -100,15 +100,16 @@ def _company_rules(company):
 	row = company and frappe.db.get_value(
 		SETTINGS_DOCTYPE,
 		{"company": company},
-		["self_approval_rule", "require_supervisor_verification"],
+		["require_supervisor_verification"],
 		as_dict=True,
 	)
 	return row or frappe._dict()
 
 
 def self_approval_rule(company):
-	"""The company's rule for an approval by the log's own preparer: Refuse, or Warn only (default)."""
-	return RULE_REFUSE if _company_rules(company).get("self_approval_rule") == RULE_REFUSE else RULE_WARN
+	"""The rule for an approval by the log's own preparer: always Refuse. The company's stored
+	``self_approval_rule`` (Card Daily Log Settings) is ignored; ``company`` stays for the callers."""
+	return RULE_REFUSE
 
 
 def requires_supervisor_verification(company):
@@ -245,7 +246,11 @@ def check_operator_equipment(doc):
 	ones, and a correction keeps the rows of the log it amends only when that log has the same company, project and
 	date and the user prepared it, so a log still survives a later reassignment but a changed date or another
 	user's log never lifts the rule. The operator's machines are those of the log's month and of today
-	(``get_portal_context`` offers the second set)."""
+	(``get_portal_context`` offers the second set).
+
+	Back-fill (Owner decision DEC-20261129-003): for a day before today the machine must be one he operated that day
+	(the log's month only, not today's set), and no submitted monthly card may exist for that equipment and month.
+	Today's logs and review roles are not affected by this part."""
 	from card.materials import REVIEW_ROLES, has_any_role, operator_equipment, session_employee
 
 	# the only other role that creates a log is Card Operator; any extra role (Card User, ...) does not lift the rule
@@ -256,7 +261,10 @@ def check_operator_equipment(doc):
 			frappe.throw(_("Row {0}: choose the equipment.").format(row.idx))
 	kept = _kept_equipment(doc)
 	employee = session_employee()
-	allowed = set(operator_equipment(employee, doc.log_date)) | set(operator_equipment(employee))
+	allowed = set(operator_equipment(employee, doc.log_date))
+	past = getdate(doc.log_date) < getdate(nowdate())
+	if not past:
+		allowed |= set(operator_equipment(employee))
 	foreign = sorted({row.equipment for row in doc.rows} - kept - allowed)
 	if foreign:
 		frappe.throw(
@@ -265,6 +273,26 @@ def check_operator_equipment(doc):
 			),
 			frappe.PermissionError,
 		)
+	if past:
+		_check_open_month(doc)
+
+
+def _check_open_month(doc):
+	"""Back-fill: refuse a past day whose month already has a submitted monthly card for one of the rows' equipment."""
+	log_date = getdate(doc.log_date)
+	for equipment in sorted({row.equipment for row in doc.rows}):
+		for card in frappe.get_all(
+			"Card Monthly Card",
+			filters={"equipment": equipment, "docstatus": 1, "year": log_date.year},
+			fields=["month"],
+		):
+			if cint(card.month) == log_date.month:
+				frappe.throw(
+					_(
+						"The monthly card of equipment {0} for {1}-{2} is already submitted; hours can no longer be added to that month."
+					).format(equipment, log_date.year, f"{log_date.month:02d}"),
+					frappe.ValidationError,
+				)
 
 
 def _kept_equipment(doc):
@@ -515,28 +543,17 @@ def _approve(doc, old, verification):
 	if verification and old != VERIFIED:
 		frappe.throw(_("A supervisor must verify this daily log before it is approved."))
 	user = frappe.session.user
-	self_approved = user in log_preparers(doc) or user == doc.get("verified_by")
-	if self_approved:
-		if self_approval_rule(doc.company) == RULE_REFUSE:
-			frappe.throw(
-				_(
-					"You created, edited or submitted this daily log; another approver must approve it (company rule: Refuse)."
-				),
-				frappe.PermissionError,
-			)
-		frappe.msgprint(
-			_(
-				"You created, edited or submitted this daily log and approve it yourself; it is marked for review (company rule: Warn)."
-			),
-			title=_("Daily log self-approval"),
-			indicator="orange",
+	if user in log_preparers(doc) or user == doc.get("verified_by"):
+		frappe.throw(
+			_("You created, edited or submitted this daily log; another approver must approve it."),
+			frappe.PermissionError,
 		)
 	doc.update(
 		{
 			"approval_status": APPROVED,
 			"approved_by": user,
 			"approved_on": now_datetime(),
-			"self_approved": 1 if self_approved else 0,
+			"self_approved": 0,
 		}
 	)
 

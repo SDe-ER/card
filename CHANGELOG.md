@@ -27,6 +27,15 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Affected: `card/mobile_scope.py` (`scoped_rows` takes the company narrowing of `scoped_count`), the Card Mobile
   daily log screens. Pull request #381. Permissions: no role created, no DocPerm or grant changed. No schema, no GL
   entry, no amount on any screen (DEC-20261128-004). Rollback: revert the pull request (code only).
+- **Daily log: a preparer never approves it, and an operator back-fills only assigned days of an open month**
+  (issue #359, Owner decision DEC-20261129-003, stacked on pull request #381). `card.daily_log.self_approval_rule`
+  now always refuses: the creator, editor, submitter and verifier of a Card Daily Log can never approve it, on Desk and
+  on mobile, for any role, whatever `Card Daily Log Settings.self_approval_rule` holds (the field is kept, hidden and
+  read-only; no schema removal) and `self_approved` is never set on a daily log. The monthly card and period run
+  self-approval rules are unchanged. For a day before today, `check_operator_equipment` accepts only equipment the
+  operator operates in the log's month (today's set no longer applies) and refuses it when a submitted Card Monthly
+  Card exists for that equipment and month. Future days stay refused; review roles are not restricted by the new
+  back-fill rule. No role, DocPerm or GL change. Rollback: revert the pull request (code and one field flag).
 - **Server rule: a Card Operator logs only the equipment he operates** (issue #359). `card.daily_log.check_operator_equipment`
   runs in `validate` of Card Daily Log, so it covers Card Mobile, REST and Desk. Before, the DocPerm `if_owner`
   limited whose log an operator could read and write, not which machine he could put on it. A user who is only a Card
