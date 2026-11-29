@@ -230,13 +230,14 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 		card.db_insert()
 
 	def test_operator_backfills_an_assigned_day_in_an_open_month(self):
-		self._operate(self.eq.name, self._employee(self.operator).name)
+		employee = self._employee(self.operator)
+		self._operate(self.eq.name, employee.name)
 		first = get_first_day(nowdate())  # a day of the current month: the operator link applies
 		self.assertTrue(self._create(self.operator, log_date=first).name)
 		# a draft monthly card does not close the month
 		self._month_card(self.eq.name, getdate(first), 0)
 		other = self._equipment()
-		self._operate(other.name, self._employee(self.operator).name)
+		self._operate(other.name, employee.name)
 		self.assertTrue(self._create(self.operator, equipment=other.name, log_date=first).name)
 
 	def test_operator_link_alone_does_not_open_a_past_month(self):
