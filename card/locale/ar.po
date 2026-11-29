@@ -6635,14 +6635,6 @@ msgid "The monthly card of equipment {0} for {1}-{2} is already submitted; hours
 msgstr "البطاقة الشهرية للمعدة {0} عن {1}-{2} مقدَّمة بالفعل؛ لا يمكن إضافة ساعات إلى ذلك الشهر."
 
 #: card/daily_log.py
-msgid "You created, edited or submitted this daily log; another approver must approve it (company rule: Refuse)."
-msgstr "أنت من أنشأ هذه اليومية أو عدّلها أو قدّمها؛ يجب أن يعتمدها معتمد آخر (قاعدة الشركة: رفض)."
-
-#: card/daily_log.py
-msgid "You created, edited or submitted this daily log and approve it yourself; it is marked for review (company rule: Warn)."
-msgstr "أنت من أنشأ هذه اليومية أو عدّلها أو قدّمها وتعتمدها بنفسك؛ تم تعليمها للمراجعة (قاعدة الشركة: تحذير)."
-
-#: card/daily_log.py
 msgid "Daily log self-approval"
 msgstr "اعتماد اليومية من معدّها"
 

@@ -10,8 +10,9 @@ Proven here, with the exact routes the phone uses (``frappe.api.v1`` create, upd
 - a user who is only a Card Operator is refused (PermissionError) for equipment he does not operate, with or
   without an Employee, and keeps the equipment already on his draft after a reassignment;
 - returning a log needs a reason, and the operator reads it; an approval by a Card Supervisor is refused;
-- back-fill (DEC-20261129-003): an operator saves a past day only for equipment he operates in that month and only
-  while no submitted monthly card exists for that equipment and month; a future day stays refused; a review role is
+- back-fill (DEC-20261129-003): an operator saves a past day only for equipment he operates in that month (for a past
+  month: the operator of that month's monthly card; the equipment link counts only in the current month), and no
+  operator save (today included) is accepted while a submitted monthly card exists for that equipment and month; a future day stays refused; a review role is
   not limited by that rule;
 - the three mobile reads (entry projects, entry equipment, logs to review, review actions) refuse a non-reviewer,
   stay inside the permitted company, and return no amount.
@@ -229,10 +230,21 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 
 	def test_operator_backfills_an_assigned_day_in_an_open_month(self):
 		self._operate(self.eq.name, self._employee(self.operator).name)
-		self.assertTrue(self._create(self.operator).name)
+		first = get_first_day(nowdate())  # a day of the current month: the operator link applies
+		self.assertTrue(self._create(self.operator, log_date=first).name)
 		# a draft monthly card does not close the month
-		self._month_card(self.eq.name, getdate(self.day), 0)
-		self.assertTrue(self._create(self.operator, log_date=add_days(self.day, -1)).name)
+		self._month_card(self.eq.name, getdate(first), 0)
+		other = self._equipment()
+		self._operate(other.name, self._employee(self.operator).name)
+		self.assertTrue(self._create(self.operator, equipment=other.name, log_date=first).name)
+
+	def test_operator_link_alone_does_not_open_a_past_month(self):
+		# Card Equipment.operator keeps no history: a newly linked operator cannot back-fill last month
+		self._operate(self.eq.name, self._employee(self.operator).name)
+		last_month = add_days(get_first_day(nowdate()), -1)
+		with self.assertRaises(frappe.PermissionError):
+			self._create(self.operator, log_date=last_month)
+		self.assertTrue(self._create(self.operator, log_date=get_first_day(nowdate())).name)
 
 	def test_operator_backfill_needs_the_assignment_of_that_month(self):
 		employee = self._employee(self.operator)
@@ -245,16 +257,24 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 		self._month_card(self.eq.name, getdate(last_month), 0, operator=employee.name)
 		self.assertTrue(self._create(self.operator, log_date=last_month).name)
 
-	def test_operator_backfill_refused_when_the_monthly_card_is_submitted(self):
-		self._operate(self.eq.name, self._employee(self.operator).name)
-		self._month_card(self.eq.name, getdate(self.day), 1)
+	def test_operator_save_refused_when_the_monthly_card_is_submitted(self):
+		employee = self._employee(self.operator)
+		self._operate(self.eq.name, employee.name)
+		first = get_first_day(nowdate())
+		self._month_card(self.eq.name, getdate(first), 1)
+		for day in (first, nowdate()):  # a past day of the month and today: the month is closed either way
+			with self.subTest(day=str(day)), self.assertRaises(frappe.ValidationError):
+				self._create(self.operator, log_date=day)
+		# a past month closed by a submitted card that names him
+		last_month = add_days(first, -1)
+		self._month_card(self.eq.name, getdate(last_month), 1, operator=employee.name)
 		with self.assertRaises(frappe.ValidationError):
-			self._create(self.operator)
+			self._create(self.operator, log_date=last_month)
 		# a cancelled card does not close the month
 		other = self._equipment()
-		self._operate(other.name, self._employee(self.operator).name)
-		self._month_card(other.name, getdate(self.day), 2)
-		self.assertTrue(self._create(self.operator, equipment=other.name).name)
+		self._operate(other.name, employee.name)
+		self._month_card(other.name, getdate(first), 2)
+		self.assertTrue(self._create(self.operator, equipment=other.name, log_date=first).name)
 
 	def test_operator_backfill_of_a_future_day_is_refused(self):
 		self._operate(self.eq.name, self._employee(self.operator).name)

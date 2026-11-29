@@ -248,9 +248,12 @@ def check_operator_equipment(doc):
 	user's log never lifts the rule. The operator's machines are those of the log's month and of today
 	(``get_portal_context`` offers the second set).
 
-	Back-fill (Owner decision DEC-20261129-003): for a day before today the machine must be one he operated that day
-	(the log's month only, not today's set), and no submitted monthly card may exist for that equipment and month.
-	Today's logs and review roles are not affected by this part."""
+	Back-fill (Owner decision DEC-20261129-003): for a day before today the machine must be one he operated in the
+	log's month (not today's set). For a day in a PAST month only the operator named on that month's monthly card
+	counts; the current ``Card Equipment.operator`` link is accepted only for a day of the current month, because it
+	keeps no history (residual: an operator linked this month can still back-fill days of this month). On every
+	operator save, today included, no submitted monthly card may exist for that equipment and month. Review roles
+	are not affected by this part."""
 	from card.materials import REVIEW_ROLES, has_any_role, operator_equipment, session_employee
 
 	# the only other role that creates a log is Card Operator; any extra role (Card User, ...) does not lift the rule
@@ -261,10 +264,13 @@ def check_operator_equipment(doc):
 			frappe.throw(_("Row {0}: choose the equipment.").format(row.idx))
 	kept = _kept_equipment(doc)
 	employee = session_employee()
-	allowed = set(operator_equipment(employee, doc.log_date))
-	past = getdate(doc.log_date) < getdate(nowdate())
-	if not past:
-		allowed |= set(operator_equipment(employee))
+	log_date, today = getdate(doc.log_date), getdate(nowdate())
+	if (log_date.year, log_date.month) < (today.year, today.month):
+		allowed = _month_card_equipment(employee, log_date)
+	elif log_date < today:
+		allowed = set(operator_equipment(employee, log_date))
+	else:
+		allowed = set(operator_equipment(employee, log_date)) | set(operator_equipment(employee))
 	foreign = sorted({row.equipment for row in doc.rows} - kept - allowed)
 	if foreign:
 		frappe.throw(
@@ -273,12 +279,26 @@ def check_operator_equipment(doc):
 			),
 			frappe.PermissionError,
 		)
-	if past:
-		_check_open_month(doc)
+	_check_open_month(doc)
+
+
+def _month_card_equipment(employee, day):
+	"""The equipment whose monthly card of ``day``'s month names the employee as operator (draft or submitted)."""
+	if not employee:
+		return set()
+	return {
+		card.equipment
+		for card in frappe.get_all(
+			"Card Monthly Card",
+			filters={"operator": employee, "docstatus": ["<", 2], "year": day.year},
+			fields=["equipment", "month"],
+		)
+		if card.equipment and cint(card.month) == day.month
+	}
 
 
 def _check_open_month(doc):
-	"""Back-fill: refuse a past day whose month already has a submitted monthly card for one of the rows' equipment."""
+	"""An operator saves no day of a month whose monthly card for one of the rows' equipment is submitted."""
 	log_date = getdate(doc.log_date)
 	for equipment in sorted({row.equipment for row in doc.rows}):
 		for card in frappe.get_all(
