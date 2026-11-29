@@ -56,6 +56,7 @@ Main DocTypes, level 0 rights (from the role and action matrix shipped with the 
 | Project Diesel Fill | System Manager, Card Manager, Card User, Accounts Manager | System Manager, Card Manager, Card User | System Manager, Card Manager |
 | Card Daily Log | System Manager, Card Manager, Card Supervisor, Card User, Card Operator (own) | System Manager, Card Manager, Card Supervisor, Card Operator (own) | Same as write |
 | Equipment Meter Reading | Card Manager, Card Supervisor, Card User | Card Manager, Card Supervisor | Card Manager, Card Supervisor |
+| Card Maintenance Report | Card Operator (own machines), Card Supervisor, Card Manager, System Manager | Write: Card Supervisor, Card Manager, System Manager. Create: Card Operator, Card Supervisor, Card Manager, System Manager. Delete: System Manager. The Asset Repair link: Card Manager and System Manager | — (not submittable) |
 | Card Rate Agreement | System Manager, Card Manager, Accounts Manager, Card User | System Manager, Card Manager | System Manager, Card Manager |
 | Card Stop Reason | System Manager, Card Manager, Card Supervisor, Card User, Accounts Manager | System Manager, Card Manager | — |
 | Equipment Needs Request | System Manager, Card Manager, Card Supervisor, Card Operator, Card User | System Manager, Card Manager, Card Supervisor, Card Operator | Submit: same as write. Cancel: System Manager, Card Manager, Card Supervisor |

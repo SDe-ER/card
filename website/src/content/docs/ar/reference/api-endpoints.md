@@ -38,6 +38,7 @@ sidebar:
 | [`card.materials`](#card-materials) | 8 |
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
+| [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
@@ -284,6 +285,18 @@ sidebar:
 | `card.mobile_daily_log.list_entry_equipment` | GET | `project: str \| None = None`<br/>`txt: str \| None = None` |
 | `card.mobile_daily_log.list_logs_to_review` | GET | لا يوجد |
 | `card.mobile_daily_log.get_review_actions` | GET | `name: str` |
+
+
+<h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_maintenance.list_maintenance_equipment` | GET | لا يوجد |
+| `card.mobile_maintenance.get_maintenance_summary` | GET | `equipment: str` |
+| `card.mobile_maintenance.list_maintenance` | GET | `equipment: str`<br/>`maintenance_type: str \| None = None`<br/>`status: str \| None = None`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_maintenance.get_maintenance` | GET | `name: str` |
+| `card.mobile_maintenance.report_maintenance` | POST | `equipment: str`<br/>`maintenance_type: str`<br/>`description: str`<br/>`machine_stopped: int = 0` |
+| `card.mobile_maintenance.set_maintenance_status` | POST | `name: str`<br/>`status: str`<br/>`closing_notes: str \| None = None` |
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>

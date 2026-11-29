@@ -38,6 +38,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.materials`](#card-materials) | 8 |
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
+| [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
@@ -385,10 +386,29 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile_daily_log.list_logs_to_review` | GET | none |
 | `card.mobile_daily_log.get_review_actions` | GET | `name: str` |
 
-- `list_entry_projects` — The projects a reviewer can register a daily log for: those with equipment on them, in his permitted companies and projects, each with its company (a log takes the project's company).
-- `list_entry_equipment` — Machines a reviewer may put on a daily log: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it; ``txt`` searches name and code (at most SEARCH_LIMIT rows).
+- `list_entry_projects` — The projects a reviewer can register a daily log for, as ``{"rows", "truncated"}``: those with equipment on them, in his permitted companies and projects, each with the company of the Project (a log takes the project's company). ``truncated`` is true when the read of the equipment was cut at MAX_ROWS.
+- `list_entry_equipment` — Machines a reviewer may put on a daily log, as ``{"rows", "truncated"}``: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it (at most MAX_ROWS); ``txt`` searches name and code; without a project at most SEARCH_LIMIT rows come back.
 - `list_logs_to_review` — The submitted daily logs waiting for the signed-in reviewer's own action, newest first: the same sets as the home count (``card.mobile.daily_log_review_scopes``). The hours are not listed; the log opens on its own.
 - `get_review_actions` — What the signed-in user may offer on one daily log: a subset of ``verify``, ``approve``, ``return``. A hint for the buttons only: the same rules run again when the approval is saved (``card.daily_log.check_transition``).
+
+
+<h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_maintenance.list_maintenance_equipment` | GET | none |
+| `card.mobile_maintenance.get_maintenance_summary` | GET | `equipment: str` |
+| `card.mobile_maintenance.list_maintenance` | GET | `equipment: str`<br/>`maintenance_type: str \| None = None`<br/>`status: str \| None = None`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_maintenance.get_maintenance` | GET | `name: str` |
+| `card.mobile_maintenance.report_maintenance` | POST | `equipment: str`<br/>`maintenance_type: str`<br/>`description: str`<br/>`machine_stopped: int = 0` |
+| `card.mobile_maintenance.set_maintenance_status` | POST | `name: str`<br/>`status: str`<br/>`closing_notes: str \| None = None` |
+
+- `list_maintenance_equipment` — The machines the caller can open the maintenance view of, as ``{"rows", "truncated"}``: an operator's own machines, a reviewer's fleet (not ended). Each row carries the number of open (not closed) reports.
+- `get_maintenance_summary` — One machine's maintenance view: the next-service block (derived hours, see ``card.maintenance_hours``), the counts of its reports by status and type, and what the caller may do. No money.
+- `list_maintenance` — The reports of one machine, newest first, paged on the server, as ``{"rows", "start", "page_length", "has_more"}``. The DocType permissions and row rules apply (``frappe.get_list``). No money.
+- `get_maintenance` — One report with who and when of each step and the actions the caller may take. No money.
+- `report_maintenance` — Report a problem on one machine. Everything else (company, project, reporter, time, hours) is set by the server. The same user repeating the same open report within ten minutes gets the existing one back.
+- `set_maintenance_status` — Move a report one step: Reported to Under repair (Card Supervisor, Card Manager) or Under repair to Closed (Card Manager only). The controller enforces the order and the role; this call only asks.
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>
