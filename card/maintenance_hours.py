@@ -1,0 +1,214 @@
+# Copyright (c) 2026, Shams Dubai Contracting Est. (SDCE) and contributors
+# For license information, please see LICENSE
+"""Next-service hours of one machine (issue #362). Derived on every call, never stored, no money.
+
+Formula (Owner decision DEC-20261129-003 item 6; the two readings of "last meter reading + service interval,
+consumed by card hours" are pinned here):
+
+1. The service interval is ``Card Equipment.service_interval_hours``. None set: state ``not_configured``.
+2. The baseline (the last service) is the later of
+   - the latest CLOSED Preventive ``Card Maintenance Report`` (``closed_on``, ``hours_at_close``), and
+   - the machine's own ``last_service_date`` / ``last_service_meter``.
+   On the same day the report wins. None of them: state ``no_baseline``. A plain meter reading, a "Service
+   reading" included, never becomes a baseline: only a closed preventive report or the machine fields do.
+3. Meter basis (a baseline with an engine-hour value and at least one submitted ``Equipment Meter Reading``):
+   ``current = latest reading + submitted card hours of the days after that reading's day`` and
+   ``hours since service = current - baseline hours``; the next service is due at ``baseline hours + interval``.
+   ``estimated`` is true when card hours were added to the reading. A meter reset after the baseline, or a
+   current value below the baseline, gives state ``no_data`` and no number (the scale changed).
+4. Card-hours basis (a baseline with a date and no usable engine-hour pair): ``hours since service`` is the
+   submitted card hours of the days after the baseline day; no absolute meter value is returned.
+5. ``remaining = interval - hours since service``. State ``overdue`` below 0, ``warning`` up to and including
+   ``WARNING_HOURS`` (50), else ``ok``. ``warning`` is true for both ``warning`` and ``overdue``.
+
+Card hours are the working hours of the day rows of SUBMITTED monthly cards (cancelled cards excluded; an
+amendment replaces its original), the same source as the Diesel Variance Anomaly report. They are billable hours,
+not engine hours, so a meter value built on them is an estimate. The days after a date start the next day: the
+hours of the reading's own day are never added twice.
+
+This module reads Equipment Meter Reading and Card Monthly Card itself and returns derived numbers only; it never
+returns a reading row. The caller checks the user's scope on the equipment first (``card.mobile_maintenance``)."""
+
+import frappe
+from frappe.query_builder.functions import Sum
+from frappe.utils import flt, getdate
+
+DOCTYPE = "Card Maintenance Report"
+READING = "Equipment Meter Reading"
+
+WARNING_HOURS = 50
+
+OK = "ok"
+WARNING = "warning"
+OVERDUE = "overdue"
+NOT_CONFIGURED = "not_configured"
+NO_BASELINE = "no_baseline"
+NO_DATA = "no_data"
+
+
+def card_hours_after(equipment, after_date):
+	"""Working hours of the submitted card days of ``equipment`` dated after ``after_date`` (a date, or None for
+	every day)."""
+	card = frappe.qb.DocType("Card Monthly Card")
+	day = frappe.qb.DocType("Card Monthly Card Day")
+	query = (
+		frappe.qb.from_(day)
+		.join(card)
+		.on(card.name == day.parent)
+		.select(Sum(day.working_hours))
+		.where(
+			(day.parenttype == "Card Monthly Card")
+			& (day.parentfield == "days")
+			& (card.equipment == equipment)
+			& (card.docstatus == 1)
+			& (day.working_hours > 0)
+		)
+	)
+	if after_date:
+		query = query.where(day.operation_date > getdate(after_date))
+	rows = query.run()
+	return flt(rows[0][0]) if rows and rows[0] else 0.0
+
+
+def latest_reading(equipment):
+	"""The latest submitted meter reading of ``equipment`` as a dict, or None."""
+	rows = frappe.db.get_values(
+		READING,
+		{"equipment": equipment, "docstatus": 1},
+		["reading_datetime", "engine_hours"],
+		as_dict=True,
+		order_by="reading_datetime desc, creation desc",
+		limit=1,
+	)
+	return rows[0] if rows else None
+
+
+def _reset_since(equipment, since_date):
+	"""True when a submitted meter reset exists after ``since_date`` (any, when the date is unknown)."""
+	filters = {"equipment": equipment, "docstatus": 1, "is_meter_reset": 1}
+	if since_date:
+		filters["reading_datetime"] = [">=", f"{getdate(since_date)} 00:00:00"]
+	return bool(frappe.db.exists(READING, filters))
+
+
+def current_hours(equipment):
+	"""The estimated engine-hour value of the machine now: its latest submitted reading plus the card hours after
+	that reading's day. None when the machine has no submitted reading."""
+	reading = latest_reading(equipment)
+	if not reading:
+		return None
+	return flt(reading.engine_hours) + card_hours_after(equipment, getdate(reading.reading_datetime))
+
+
+def baseline(equipment, machine=None):
+	"""``{"source", "date", "hours"}`` of the last service, or None (see the module docstring, rule 2)."""
+	machine = machine or frappe.db.get_value(
+		"Card Equipment", equipment, ["last_service_meter", "last_service_date"], as_dict=True
+	)
+	closed = frappe.db.get_values(
+		DOCTYPE,
+		{"equipment": equipment, "maintenance_type": "Preventive", "status": "Closed"},
+		["closed_on", "hours_at_close"],
+		as_dict=True,
+		order_by="closed_on desc, creation desc",
+		limit=1,
+	)
+	report = (
+		{
+			"source": "report",
+			"date": getdate(closed[0].closed_on),
+			"hours": flt(closed[0].hours_at_close) or None,
+		}
+		if closed and closed[0].closed_on
+		else None
+	)
+	own = None
+	if machine and (machine.last_service_date or flt(machine.last_service_meter)):
+		own = {
+			"source": "machine",
+			"date": getdate(machine.last_service_date) if machine.last_service_date else None,
+			"hours": flt(machine.last_service_meter) or None,
+		}
+	if report and own:
+		return own if own["date"] and own["date"] > report["date"] else report
+	return report or own
+
+
+def _state(remaining):
+	if remaining < 0:
+		return OVERDUE
+	return WARNING if remaining <= WARNING_HOURS else OK
+
+
+def _empty(state, interval, reason=None):
+	return {
+		"state": state,
+		"reason": reason,
+		"warning": False,
+		"warning_hours": WARNING_HOURS,
+		"interval_hours": interval or None,
+		"baseline_source": None,
+		"baseline_date": None,
+		"baseline_hours": None,
+		"current_hours": None,
+		"next_service_hours": None,
+		"hours_since_service": None,
+		"remaining_hours": None,
+		"basis": None,
+		"estimated": False,
+	}
+
+
+def next_service(equipment):
+	"""The next-service block of ``equipment`` (see the module docstring). Reads only."""
+	machine = frappe.db.get_value(
+		"Card Equipment",
+		equipment,
+		["service_interval_hours", "last_service_meter", "last_service_date"],
+		as_dict=True,
+	)
+	interval = flt(machine.service_interval_hours) if machine else 0.0
+	if interval <= 0:
+		return _empty(NOT_CONFIGURED, 0)
+	start = baseline(equipment, machine)
+	if not start:
+		return _empty(NO_BASELINE, interval)
+	out = _empty(NO_DATA, interval)
+	out.update(
+		baseline_source=start["source"],
+		baseline_date=str(start["date"]) if start["date"] else None,
+		baseline_hours=start["hours"],
+	)
+	reading = latest_reading(equipment) if start["hours"] else None
+	if reading:
+		if _reset_since(equipment, start["date"]):
+			out["reason"] = "meter_reset"
+			return out
+		extra = card_hours_after(equipment, getdate(reading.reading_datetime))
+		current = flt(reading.engine_hours) + extra
+		since = current - start["hours"]
+		if since < 0:
+			out["reason"] = "meter_below_baseline"
+			return out
+		out.update(
+			basis="meter",
+			estimated=extra > 0,
+			current_hours=round(current, 2),
+			next_service_hours=round(start["hours"] + interval, 2),
+		)
+	elif start["date"]:
+		since = card_hours_after(equipment, start["date"])
+		out.update(basis="card_hours")
+	else:
+		out["reason"] = "no_reading"
+		return out
+	remaining = interval - since
+	state = _state(remaining)
+	out.update(
+		state=state,
+		reason=None,
+		warning=state in (WARNING, OVERDUE),
+		hours_since_service=round(since, 2),
+		remaining_hours=round(remaining, 2),
+	)
+	return out
