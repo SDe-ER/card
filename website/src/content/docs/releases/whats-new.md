@@ -18,7 +18,11 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **Card Mobile looks cleaner and moves more smoothly.** Colours, text sizes and spacing are now the same on every
+  screen. A status has the same colour everywhere: pending and draft are amber, approved is green, rejected is red,
+  cancelled is grey. Pages slide in, cards appear one after another, numbers count up, and grey placeholders show
+  while data loads. If your phone is set to reduce motion, none of this moves. Arabic and English both read in the
+  right direction. Nothing about roles, permissions or data changes, and Card Mobile still shows no money.
 
 ## v4.15.0 — 2026-11-29
 
