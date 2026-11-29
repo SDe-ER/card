@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { Button, ErrorMessage } from 'frappe-ui'
+import { Button } from 'frappe-ui'
 import SkeletonRows from '../components/SkeletonRows.vue'
+import StateView from '../components/StateView.vue'
 import TopBar from '../components/TopBar.vue'
 import DailyLogBadge from '../components/DailyLogBadge.vue'
 import { errorText, listMyLogs, type DailyLogSummary } from '../data/dailyLog'
 import { isReviewer, logsToReview } from '../data/dailyLogReview'
 import { getSessionContext } from '../data/session'
+import { errorKind, type StateKind } from '../data/states'
 
 // FR-150: the daily logs the signed-in user created (drafts and submitted; cancelled ones are
 // replaced by their amendment). The server lists only what the user may read.
@@ -16,6 +18,7 @@ import { getSessionContext } from '../data/session'
 const route = useRoute()
 const logs = ref<DailyLogSummary[] | null>(null)
 const error = ref('')
+const kind = ref<StateKind>('error')
 const reviewer = ref(false)
 const tab = ref<'mine' | 'review'>('mine')
 
@@ -38,7 +41,10 @@ async function load() {
     // a reply for a tab that is no longer shown is dropped
     if (mine === asked) logs.value = rows
   } catch (e) {
-    if (mine === asked) error.value = errorText(e)
+    if (mine === asked) {
+      error.value = errorText(e)
+      kind.value = errorKind(e)
+    }
   }
 }
 load()
@@ -80,16 +86,12 @@ load()
       />
     </div>
     <SkeletonRows v-if="!logs && !error" />
-    <ErrorMessage :message="error" data-testid="error" />
-    <Button
-      v-if="error"
-      class="w-full"
-      :label="__('Try again', [], 'Card Mobile')"
-      @click="load"
+    <StateView v-if="error" :kind="kind" :message="error" retry @retry="load" />
+    <StateView
+      v-else-if="logs && !logs.length"
+      kind="empty"
+      :title="tab === 'review' ? __('No daily logs to review.') : __('No daily logs yet.')"
     />
-    <p v-if="logs && !logs.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
-      {{ tab === 'review' ? __('No daily logs to review.') : __('No daily logs yet.') }}
-    </p>
     <RouterLink
       v-for="(log, i) in logs ?? []"
       :key="log.name"

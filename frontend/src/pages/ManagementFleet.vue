@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { ErrorMessage } from 'frappe-ui'
 import SkeletonRows from '../components/SkeletonRows.vue'
+import StateView from '../components/StateView.vue'
 import TopBar from '../components/TopBar.vue'
 import {
   getManagementContext,
@@ -35,12 +35,13 @@ const load = latestOnly(listAllEquipment, {
 })
 
 watch(ownership, (value) => load({ ownership: value }), { immediate: true })
+const reload = () => window.location.reload()
 </script>
 
 <template>
   <TopBar :title="__('Fleet', [], 'Card Mobile')" back />
   <div class="space-y-4 p-4">
-    <ErrorMessage :message="error" />
+    <StateView v-if="error" kind="error" :message="error" retry @retry="reload" />
     <div v-if="ctx?.ownership.length" class="flex flex-wrap gap-2" data-testid="ownership-filter">
       <button
         v-for="option in ['', ...ctx.ownership]"
@@ -58,9 +59,11 @@ watch(ownership, (value) => load({ ownership: value }), { immediate: true })
       </button>
     </div>
     <SkeletonRows v-if="!rows && !error" />
-    <p v-else-if="rows && !rows.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
-      {{ __('No equipment found.', [], 'Card Mobile') }}
-    </p>
+    <StateView
+      v-else-if="rows && !rows.length"
+      kind="empty"
+      :title="__('No equipment found.', [], 'Card Mobile')"
+    />
     <ul
       v-else-if="rows"
       :key="ownership"

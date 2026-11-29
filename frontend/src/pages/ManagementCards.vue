@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ErrorMessage } from 'frappe-ui'
 import SkeletonRows from '../components/SkeletonRows.vue'
+import StateView from '../components/StateView.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import TopBar from '../components/TopBar.vue'
 import { __ } from '../i18n'
@@ -27,12 +27,13 @@ listMonthlyCards()
     truncated.value = r.truncated
   })
   .catch((e: Error) => (error.value = e.message))
+const reload = () => window.location.reload()
 </script>
 
 <template>
   <TopBar :title="__('Monthly cards', [], 'Card Mobile')" back />
   <div class="space-y-4 p-4">
-    <ErrorMessage :message="error" />
+    <StateView v-if="error" kind="error" :message="error" retry @retry="reload" />
     <p
       v-if="!available"
       class="rounded-card bg-card-section p-4 text-ink-gray-6"
@@ -41,9 +42,11 @@ listMonthlyCards()
       {{ __('Monthly cards are not available for your role.', [], 'Card Mobile') }}
     </p>
     <SkeletonRows v-else-if="!rows && !error" />
-    <p v-else-if="rows && !rows.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
-      {{ __('No monthly cards this month.', [], 'Card Mobile') }}
-    </p>
+    <StateView
+      v-else-if="rows && !rows.length"
+      kind="empty"
+      :title="__('No monthly cards this month.', [], 'Card Mobile')"
+    />
     <ul v-else-if="rows" class="divide-y divide-card-line card-surface" data-testid="cards">
       <li
         v-for="(row, i) in rows"
