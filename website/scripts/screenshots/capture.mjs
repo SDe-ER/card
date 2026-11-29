@@ -448,24 +448,26 @@ async function run() {
         });
         await page.waitForTimeout(1200);
         if (s.setSelect) {
-          await page.evaluate(
-            ({ from, to }) => {
-              const sel = [...document.querySelectorAll("select")].find(
-                (x) => x.value === from,
-              );
-              if (sel) {
-                sel.value = to;
-                sel.dispatchEvent(new Event("change", { bubbles: true }));
-              }
-            },
-            {
-              from: s.setSelect.from,
-              to: s.setSelect.to.replace(
-                /\{([^}]+)\}/g,
-                (_, k) => map[k] ?? "",
-              ),
-            },
-          );
+          await page.evaluate(({ from, to }) => {
+            const sel = [...document.querySelectorAll("select")].find(
+              (x) => x.value === from,
+            );
+            if (sel) {
+              sel.value = to;
+              sel.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          }, s.setSelect);
+          await page.waitForTimeout(2500);
+        }
+        // selectValue picks an option of the first select of a form with Playwright (real input and change events);
+        // {key} is filled from the resolved names
+        if (s.selectValue) {
+          await page
+            .locator("form select")
+            .first()
+            .selectOption(
+              s.selectValue.replace(/\{([^}]+)\}/g, (_, k) => map[k] ?? ""),
+            );
           await page.waitForTimeout(2500);
         }
         // setSelect redraws the page body, so a click on what it draws comes after it

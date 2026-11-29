@@ -238,7 +238,7 @@
       "name": "card-mobile-daily-log-new-reviewer",
       "path": "/cdms/daily-logs/new",
       "mobile": true,
-      "setSelect": { "from": "", "to": "{prj:valley}" },
+      "selectValue": "{prj:valley}",
       "waitSel": "[data-testid='log-row']"
     },
     {
