@@ -242,6 +242,45 @@
       "as": "operator"
     },
     {
+      "name": "card-mobile-daily-logs",
+      "path": "/cdms/daily-logs",
+      "mobile": true,
+      "waitSel": "header h1",
+      "as": "operator"
+    },
+    {
+      "name": "card-mobile-daily-log-new",
+      "path": "/cdms/daily-logs/new",
+      "mobile": true,
+      "waitSel": "header h1",
+      "as": "operator"
+    },
+    {
+      "name": "card-mobile-catalog",
+      "path": "/cdms/catalog",
+      "mobile": true,
+      "waitSel": "header h1",
+      "as": "operator"
+    },
+    {
+      "name": "card-mobile-fleet",
+      "path": "/cdms/fleet",
+      "mobile": true,
+      "waitSel": "header h1"
+    },
+    {
+      "name": "card-mobile-projects",
+      "path": "/cdms/projects",
+      "mobile": true,
+      "waitSel": "header h1"
+    },
+    {
+      "name": "card-mobile-cards",
+      "path": "/cdms/cards",
+      "mobile": true,
+      "waitSel": "header h1"
+    },
+    {
       "name": "volume-billing-equipment-commercial",
       "path": "/app/card-equipment/{eq:WL-05}",
       "click": ".form-tabs .nav-link[data-fieldname='cost_tab']",

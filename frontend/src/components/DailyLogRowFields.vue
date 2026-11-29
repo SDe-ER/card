@@ -28,7 +28,7 @@ const stopReason = computed({
 </script>
 
 <template>
-  <section class="space-y-3 rounded-lg border border-outline-gray-1 p-3" data-testid="log-row">
+  <section class="space-y-3 card-surface p-3" data-testid="log-row">
     <div class="flex items-center justify-between gap-2">
       <p class="min-w-0 truncate font-medium">
         <span

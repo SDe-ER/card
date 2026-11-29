@@ -31,6 +31,7 @@ function retry() {
       <Button
         size="lg"
         variant="solid"
+        theme="blue"
         :label="__('Try again', [], 'Card Mobile')"
         @click="retry"
       />
