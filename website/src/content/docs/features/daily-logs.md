@@ -210,6 +210,10 @@ When the switch is off, a daily log with loads is refused and the generation doe
 | System Manager | Full use including delete; approve and return | Create, change, delete |
 | Card User | Read, print, report | – |
 
+A user who is only a Card Operator can put on a log only the machines he operates (the machines of the log month and of
+today); the server refuses any other machine, on every route. Rows a log already holds, and rows of the log it
+amends, are kept. Review roles are not limited by this rule.
+
 Company User Permissions apply: a restricted user sees and changes only the logs of their companies. Generating cards
 needs the right to create a monthly card of that company and project and to read its daily logs.
 

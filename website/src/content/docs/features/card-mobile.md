@@ -154,7 +154,29 @@ Added after release v4.7.0. An operator opens **Daily logs** from the bottom bar
   **Create corrected draft**, which repeats only that step. The server refuses a second correction of the same log.
 - If someone else changed the log in the meantime, the screen shows a short message and asks to reload.
 
-Supervisor verification and manager approval stay in Card Desk.
+#### Supervisors and managers
+
+A Card Supervisor, Card Manager or System Manager (a review role) can register a daily log for **any** machine and
+project of the companies and projects the user may see, whoever operates the machine, and does not need to operate a
+machine. On **New daily log** the user picks the project, then Card lists the machines now on it; **Find equipment**
+searches any other machine by name or code. The server checks the company, the assignment on that day and the hours
+as for any log.
+
+A user who is only a Card Operator keeps the single-machine rule: the server refuses a log for a machine he does not
+operate, also outside Card Mobile.
+
+On **My daily logs** a review role also has a **To review** tab: the submitted logs that wait for the user's own
+action. Open a log to see the buttons the server offers for it:
+
+| Button | Who | What it does |
+|---|---|---|
+| **Approve** | Card Manager, System Manager | Approves the log (when the company asks for supervisor verification, only after it was verified) |
+| **Verify** | Card Supervisor | Verifies a Pending log, only when the company asks for it, and never a log the user prepared |
+| **Return for correction** | Card Manager, System Manager (and a Card Supervisor, when the company asks for verification) | Opens a sheet that asks for the reason, then returns the log to the operator |
+
+A return needs a reason. The operator sees the log as **Returned for correction** with the reason, and corrects it
+as described above. The server checks every action again when it is saved, including the company's rule for a user
+who prepared the log and approves it too (see [Daily logs](/card/features/daily-logs/)). Card Mobile shows no amount.
 
 ### Planned screens
 
@@ -162,7 +184,6 @@ Planned, not implemented:
 
 | Screen | For |
 |---|---|
-| Daily operating hours: supervisor review and manager approval on the phone | Supervisors, managers |
 | Supervisor review, request on behalf of an operator, custody | Supervisors |
 | Manager approvals | Managers |
 | My tools in custody | Operators |
@@ -180,7 +201,7 @@ available and uses the same request logic.
 | Role | Card Mobile access |
 |---|---|
 | Card Operator | Full app with an Active Employee: his machines, new requests, his requests |
-| Card Supervisor, Card Manager, System Manager | Full app with an Active Employee, plus a link to the review in Desk |
+| Card Supervisor, Card Manager, System Manager | Full app, plus a link to the review in Desk; daily logs for any machine, with review and approval of every operator's logs. An Active Employee is not needed for the daily log screens |
 | Card User (without a portal role) | Catalog and Profile only; no Employee needed |
 | Other users | No access |
 
