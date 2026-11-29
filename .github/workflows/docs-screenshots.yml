@@ -115,7 +115,7 @@ jobs:
           SITE: http://test_site:8000
           USER_NAME: demo.manager@example.com
           COMPANY: Example Contracting Co.
-          SKIP_PREFIX: invoice-
+          SKIP_PREFIX: invoice-,card-mobile-maintenance-
         run: |
           set -o pipefail
           node scripts/screenshots/capture.mjs 2>&1 | tee "$RUNNER_TEMP/capture.log"
@@ -133,6 +133,23 @@ jobs:
           USER_NAME: demo.manager@example.com
           COMPANY: Example Contracting Co.
           ONLY_PREFIX: invoice-
+        run: |
+          set -o pipefail
+          node scripts/screenshots/capture.mjs 2>&1 | tee -a "$RUNNER_TEMP/capture.log"
+
+      - name: Seed fictitious maintenance data for the maintenance screen shots (after the other shots)
+        working-directory: /home/runner/frappe-bench/sites
+        run: |
+          ../env/bin/python -c "import frappe; frappe.init(site='test_site', sites_path='.'); frappe.connect(); frappe.set_user('Administrator'); exec(open('${GITHUB_WORKSPACE}/website/scripts/screenshots/ci_maintenance.py').read())" | tee "${RUNNER_TEMP}/maintenance_seed.log"
+          grep -q MAINTENANCE_DONE "${RUNNER_TEMP}/maintenance_seed.log"
+
+      - name: Capture the Card Mobile maintenance screen shots (after their data is seeded)
+        working-directory: website
+        env:
+          SITE: http://test_site:8000
+          USER_NAME: demo.manager@example.com
+          COMPANY: Example Contracting Co.
+          ONLY_PREFIX: card-mobile-maintenance-
         run: |
           set -o pipefail
           node scripts/screenshots/capture.mjs 2>&1 | tee -a "$RUNNER_TEMP/capture.log"
