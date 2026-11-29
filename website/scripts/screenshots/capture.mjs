@@ -125,6 +125,16 @@ async function resolve(ctx) {
       equipment: e.name,
     });
   }
+  // the project and the two daily logs of the Card Mobile review shots (seed_demo.py, ci_daily_logs.py)
+  map["prj:valley"] = await latest(ctx, "Project", {
+    project_name: "Valley Road Upgrade",
+  });
+  map["cdl:pending"] = await latest(ctx, "Card Daily Log", {
+    notes: "Card demo - pending review",
+  });
+  map["cdl:returned"] = await latest(ctx, "Card Daily Log", {
+    notes: "Card demo - returned",
+  });
   // the two fictitious invoices of ci_link_invoices.py (the Desk-button shots)
   map["si:unlinked"] = await latest(ctx, "Sales Invoice", {
     remarks: "Card demo - unlinked invoice",
@@ -438,15 +448,24 @@ async function run() {
         });
         await page.waitForTimeout(1200);
         if (s.setSelect) {
-          await page.evaluate(({ from, to }) => {
-            const sel = [...document.querySelectorAll("select")].find(
-              (x) => x.value === from,
-            );
-            if (sel) {
-              sel.value = to;
-              sel.dispatchEvent(new Event("change", { bubbles: true }));
-            }
-          }, s.setSelect);
+          await page.evaluate(
+            ({ from, to }) => {
+              const sel = [...document.querySelectorAll("select")].find(
+                (x) => x.value === from,
+              );
+              if (sel) {
+                sel.value = to;
+                sel.dispatchEvent(new Event("change", { bubbles: true }));
+              }
+            },
+            {
+              from: s.setSelect.from,
+              to: s.setSelect.to.replace(
+                /\{([^}]+)\}/g,
+                (_, k) => map[k] ?? "",
+              ),
+            },
+          );
           await page.waitForTimeout(2500);
         }
         // setSelect redraws the page body, so a click on what it draws comes after it
