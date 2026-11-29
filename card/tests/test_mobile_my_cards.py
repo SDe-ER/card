@@ -161,7 +161,10 @@ class TestMobileMyCards(IntegrationTestCase):
 	def test_month_year_and_paging(self):
 		sep = self._card(self.op.name, "09")
 		nov = self._card(self.op.name, "11")
-		old = self._card(self.op.name, "09", 2025)
+		# a card of the previous year: inserted inside the current fiscal year, then moved (the fiscal year window
+		# of the card validation refuses a past-year card on a site that has a fiscal year)
+		old = self._card(self.op.name, "08")
+		frappe.db.set_value("Card Monthly Card", old.name, "year", 2025)
 		self.assertEqual(self._names(self.op_user, year=2026, month=9).count(sep.name), 1)
 		self.assertNotIn(nov.name, self._names(self.op_user, year=2026, month=9))
 		self.assertNotIn(old.name, self._names(self.op_user, year=2026))

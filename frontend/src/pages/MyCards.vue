@@ -55,17 +55,16 @@ function pickMonth(next: number | undefined) {
 }
 async function more() {
   if (!rows.value) return
+  // the filter the page was asked for: an answer for another year or month is dropped
+  const asked = { year: year.value, month: month.value, start: rows.value.length }
   loadingMore.value = true
   try {
-    const page = await listMyCards({
-      year: year.value,
-      month: month.value,
-      start: rows.value.length,
-    })
+    const page = await listMyCards(asked)
+    if (asked.year !== year.value || asked.month !== month.value || !rows.value) return
     rows.value = [...rows.value, ...page.rows]
     hasMore.value = page.has_more
   } catch (e) {
-    error.value = errorText(e)
+    if (asked.year === year.value && asked.month === month.value) error.value = errorText(e)
   } finally {
     loadingMore.value = false
   }
