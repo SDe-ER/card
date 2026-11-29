@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from './api'
+import { ApiError, NetworkError } from './api'
 import {
   PAGE_LENGTH,
   badgeText,
@@ -11,6 +11,7 @@ import {
   unread,
 } from './notifications'
 import { errorKind } from './states'
+import { get, post } from './api'
 
 // Issue #360: the calls of the inbox. The server is replaced by a fake fetch; the tests pin the method
 // paths, the GET/POST split and the shell badge rules.
@@ -33,13 +34,22 @@ afterEach(() => {
 })
 
 describe('listNotifications', () => {
-  it('asks the server for one page with GET', async () => {
+  it('asks for the first page without a cursor', async () => {
     const fetch = answer({ rows: [], has_more: false, unread: 0 })
     vi.stubGlobal('fetch', fetch)
-    await listNotifications(40, true)
+    await listNotifications(null, false)
+    expect(fetch.mock.calls[0][0]).toBe(
+      `/api/method/card.mobile_notifications.list_notifications?page_length=${PAGE_LENGTH}&unread_only=0`,
+    )
+  })
+
+  it('asks the server for the next page after a cursor with GET', async () => {
+    const fetch = answer({ rows: [], has_more: false, unread: 0 })
+    vi.stubGlobal('fetch', fetch)
+    await listNotifications({ creation: '2026-11-29 09:30:00.123456', name: 'NL-9' }, true)
     const [url, init] = fetch.mock.calls[0]
     expect(url).toBe(
-      `/api/method/card.mobile_notifications.list_notifications?start=40&page_length=${PAGE_LENGTH}&unread_only=1`,
+      `/api/method/card.mobile_notifications.list_notifications?page_length=${PAGE_LENGTH}&unread_only=1&after_creation=2026-11-29+09%3A30%3A00.123456&after_name=NL-9`,
     )
     expect(init?.method).toBeUndefined()
   })
@@ -111,9 +121,34 @@ describe('routeFor', () => {
 })
 
 describe('errorKind', () => {
-  it('tells offline from a server answer', () => {
-    expect(errorKind(new TypeError('Failed to fetch'))).toBe('offline')
+  it('tells offline from a server answer and from a bug', () => {
+    expect(errorKind(new NetworkError(new TypeError('Failed to fetch')))).toBe('offline')
     expect(errorKind(new ApiError('Not permitted', 403))).toBe('error')
     expect(errorKind(new Error('x'))).toBe('error')
+    // a TypeError from our own code is not a network failure
+    expect(errorKind(new TypeError("Cannot read properties of undefined (reading 'x')"))).toBe(
+      'error',
+    )
+  })
+
+  it('trusts the browser when it says there is no network', () => {
+    vi.stubGlobal('navigator', { onLine: false })
+    expect(errorKind(new Error('x'))).toBe('offline')
+    vi.stubGlobal('navigator', { onLine: true })
+    expect(errorKind(new Error('x'))).toBe('error')
+  })
+
+  it('a rejected fetch becomes a NetworkError, a server answer does not', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(get('card.mobile_notifications.get_unread_count')).rejects.toBeInstanceOf(
+      NetworkError,
+    )
+    await expect(post('card.mobile_notifications.mark_all_read')).rejects.toBeInstanceOf(
+      NetworkError,
+    )
+    vi.stubGlobal('fetch', answer({ x: 1 }, false))
+    await expect(get('card.mobile_notifications.get_unread_count')).rejects.toBeInstanceOf(
+      ApiError,
+    )
   })
 })

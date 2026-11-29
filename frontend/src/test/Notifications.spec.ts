@@ -21,7 +21,7 @@ vi.mock('../data/notifications', async (importOriginal) => {
   }
 })
 import * as data from '../data/notifications'
-import { ApiError } from '../data/api'
+import { ApiError, NetworkError } from '../data/api'
 import { __ } from '../i18n'
 import Notifications from '../pages/Notifications.vue'
 
@@ -77,7 +77,7 @@ describe('Notifications page', () => {
     expect(text()).toContain('Daily log CDL-1 was returned for correction')
     expect(text()).toContain('Reason: Check the meter')
     expect(data.unread.value).toBe(1)
-    expect(m.listNotifications).toHaveBeenCalledWith(0, false)
+    expect(m.listNotifications).toHaveBeenCalledWith(null, false)
   })
 
   it('opening one marks it read on the server and opens its daily log', async () => {
@@ -102,7 +102,7 @@ describe('Notifications page', () => {
     data.unread.value = 1
     const { root } = await open()
     await click(byAttr(root, 'data-tab', 'unread')[0])
-    expect(m.listNotifications).toHaveBeenLastCalledWith(0, true)
+    expect(m.listNotifications).toHaveBeenLastCalledWith(null, true)
     await click(testid(root, 'mark-all')[0])
     expect(m.markAllRead).toHaveBeenCalledTimes(1)
     expect(m.listNotifications).toHaveBeenCalledTimes(3)
@@ -114,9 +114,32 @@ describe('Notifications page', () => {
       .mockResolvedValueOnce({ rows: [row(3)], has_more: false, unread: 2 })
     const { root } = await open()
     await click(testid(root, 'more')[0])
-    expect(m.listNotifications).toHaveBeenLastCalledWith(2, false)
+    expect(m.listNotifications).toHaveBeenLastCalledWith(
+      { creation: '2026-11-29 09:30:00.123456', name: 'NL-2' },
+      false,
+    )
     expect(testid(root, 'notification')).toHaveLength(3)
     expect(testid(root, 'more')).toHaveLength(0)
+  })
+
+  it('drops a row the next page repeats', async () => {
+    m.listNotifications
+      .mockResolvedValueOnce({ rows: [row(1), row(2)], has_more: true, unread: 2 })
+      .mockResolvedValueOnce({ rows: [row(2), row(3)], has_more: false, unread: 2 })
+    const { root } = await open()
+    await click(testid(root, 'more')[0])
+    expect(testid(root, 'notification')).toHaveLength(3)
+  })
+
+  it('hides Load more while a new filter loads', async () => {
+    m.listNotifications.mockResolvedValueOnce({ rows: [row(1)], has_more: true, unread: 1 })
+    const { root } = await open()
+    expect(testid(root, 'more')).toHaveLength(1)
+    let release: (page: data.NotificationPage) => void = () => {}
+    m.listNotifications.mockReturnValueOnce(new Promise((resolve) => (release = resolve)))
+    await click(byAttr(root, 'data-tab', 'unread')[0])
+    expect(testid(root, 'more')).toHaveLength(0)
+    release({ rows: [], has_more: false, unread: 0 })
   })
 
   it('shows the empty state', async () => {
@@ -127,7 +150,7 @@ describe('Notifications page', () => {
   })
 
   it('shows the offline state with a retry when the server cannot be reached', async () => {
-    m.listNotifications.mockRejectedValueOnce(new TypeError('Failed to fetch'))
+    m.listNotifications.mockRejectedValueOnce(new NetworkError(new TypeError('Failed to fetch')))
     const { root } = await open()
     expect(byAttr(root, 'data-state-kind', 'offline')).toHaveLength(1)
     m.listNotifications.mockResolvedValue({ rows: [row(1)], has_more: false, unread: 1 })

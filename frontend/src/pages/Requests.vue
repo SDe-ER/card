@@ -6,6 +6,7 @@ import StateView from '../components/StateView.vue'
 import TopBar from '../components/TopBar.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { getPortal, type PortalContext } from '../data/needs'
+import { errorText } from '../data/dailyLog'
 import { errorKind, type StateKind } from '../data/states'
 
 const route = useRoute()
@@ -15,8 +16,8 @@ const kind = ref<StateKind>('error')
 
 getPortal()
   .then((p) => (portal.value = p))
-  .catch((e: Error) => {
-    error.value = e.message
+  .catch((e: unknown) => {
+    error.value = errorText(e)
     kind.value = errorKind(e)
   })
 const reload = () => window.location.reload()

@@ -36,12 +36,23 @@ let asked = 0
 async function load(append = false) {
   const mine = ++asked
   error.value = ''
-  if (!append) rows.value = null
+  if (!append) {
+    rows.value = null
+    hasMore.value = false
+  }
   try {
-    const page = await listNotifications(append ? (rows.value?.length ?? 0) : 0, unreadOnly.value)
+    const last = append ? (rows.value?.[rows.value.length - 1] ?? null) : null
+    const page = await listNotifications(
+      last && { creation: last.creation, name: last.name },
+      unreadOnly.value,
+    )
     // a reply for a filter that is no longer shown is dropped
     if (mine !== asked) return
-    rows.value = append ? [...(rows.value ?? []), ...page.rows] : page.rows
+    // the cursor already prevents repeats; the name check is a second guard
+    const have = new Set((append ? rows.value : [])?.map((n) => n.name))
+    rows.value = append
+      ? [...(rows.value ?? []), ...page.rows.filter((n) => !have.has(n.name))]
+      : page.rows
     hasMore.value = page.has_more
     unread.value = page.unread
   } catch (e) {

@@ -2,6 +2,8 @@
 import { ref } from 'vue'
 import SkeletonRows from '../components/SkeletonRows.vue'
 import StateView from '../components/StateView.vue'
+import { errorText } from '../data/dailyLog'
+import { errorKind, type StateKind } from '../data/states'
 import StatusBadge from '../components/StatusBadge.vue'
 import TopBar from '../components/TopBar.vue'
 import { __ } from '../i18n'
@@ -15,6 +17,7 @@ import {
 const rows = ref<CardRow[] | null>(null)
 const truncated = ref(false)
 const error = ref('')
+const kind = ref<StateKind>('error')
 const hoursLabel = (hours: number) => `${formatHours(hours)} ${__('Hours', [], 'Card Mobile')}`
 // a role with no cards right (neither DocPerm nor the supervisor mobile grant): say so instead of an empty month
 const available = ref(true)
@@ -26,14 +29,17 @@ listMonthlyCards()
     rows.value = r.rows
     truncated.value = r.truncated
   })
-  .catch((e: Error) => (error.value = e.message))
+  .catch((e: unknown) => {
+    error.value = errorText(e)
+    kind.value = errorKind(e)
+  })
 const reload = () => window.location.reload()
 </script>
 
 <template>
   <TopBar :title="__('Monthly cards', [], 'Card Mobile')" back />
   <div class="space-y-4 p-4">
-    <StateView v-if="error" kind="error" :message="error" retry @retry="reload" />
+    <StateView v-if="error" :kind="kind" :message="error" retry @retry="reload" />
     <p
       v-if="!available"
       class="rounded-card bg-card-section p-4 text-ink-gray-6"

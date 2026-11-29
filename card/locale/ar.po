@@ -10863,3 +10863,6 @@ msgstr "أُعيد السجل اليومي {0} للتصحيح"
 
 msgid "Return reason: {0}"
 msgstr "سبب الإعادة: {0}"
+
+msgid "Invalid page cursor"
+msgstr "مؤشر الصفحة غير صحيح"

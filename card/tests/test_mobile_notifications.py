@@ -13,8 +13,12 @@ Proven here:
 
 All data is per-test and rolled back; no role is widened."""
 
+from unittest.mock import patch
+
 import frappe
+from frappe.api import v1
 from frappe.desk.doctype.notification_log.notification_log import get_skip_email_types
+from frappe.model.document import Document
 from frappe.utils import add_days, nowdate
 
 from card import mobile_notifications as inbox
@@ -31,6 +35,7 @@ class TestMobileNotifications(_CustomerCardsBase):
 	_doc = daily_log_tests.TestDailyLog._doc
 	_log = daily_log_tests.TestDailyLog._log
 	_set_status = daily_log_tests.TestDailyLog._set_status
+	_company_b = daily_log_tests.TestDailyLog._company_b
 
 	def setUp(self):
 		super().setUp()
@@ -39,6 +44,7 @@ class TestMobileNotifications(_CustomerCardsBase):
 		self.operator = self._user("nop", ("Card Operator",), company=self.company)
 		self.other = self._user("nop2", ("Card Operator",), company=self.company)
 		self.manager = self._user("nmgr", ("Card Manager",), company=self.company)
+		self.supervisor = self._user("nsup", ("Card Supervisor",), company=self.company)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -65,12 +71,19 @@ class TestMobileNotifications(_CustomerCardsBase):
 		finally:
 			frappe.set_user("Administrator")
 
-	def _add(self, user, document_type=LOG, name="CDL-X", link="/cdms/daily-logs/CDL-X?notice=returned"):
+	def _add(
+		self,
+		user,
+		document_type=LOG,
+		name="CDL-X",
+		link="/cdms/daily-logs/CDL-X?notice=returned",
+		type_=inbox.NOTIFICATION_TYPE,
+	):
 		return frappe.get_doc(
 			{
 				"doctype": NOTIFICATION,
 				"for_user": user,
-				"type": inbox.NOTIFICATION_TYPE,
+				"type": type_,
 				"subject": "Subject " + name,
 				"email_content": "Body",
 				"document_type": document_type,
@@ -106,6 +119,44 @@ class TestMobileNotifications(_CustomerCardsBase):
 		inbox.make_returned_logs(doc)
 		inbox.make_returned_logs(doc)
 		self.assertEqual(len(self._logs(self.operator)), 1)
+
+	def _fresh_returned_log(self):
+		"""A returned log without its notifications, and a second preparer (the verifier)."""
+		doc = self._returned()
+		frappe.db.delete(NOTIFICATION, {"document_name": doc.name})
+		frappe.db.set_value(LOG, doc.name, "verified_by", self.supervisor, update_modified=False)
+		doc.reload()
+		return doc
+
+	def _insert_failing_for(self, user, error):
+		real_insert = Document.insert
+
+		def insert(doc, *args, **kwargs):
+			if doc.doctype == NOTIFICATION and doc.for_user == user:
+				raise error
+			return real_insert(doc, *args, **kwargs)
+
+		return patch.object(Document, "insert", insert)
+
+	def test_a_database_error_is_raised_and_never_swallowed(self):
+		doc = self._fresh_returned_log()
+		for error in (
+			frappe.QueryDeadlockError("deadlock"),
+			frappe.QueryTimeoutError("timeout"),
+			RuntimeError("lost"),
+		):
+			with self.subTest(error=type(error).__name__), self._insert_failing_for(self.operator, error):
+				with self.assertRaises(type(error)):
+					inbox.make_returned_logs(doc)
+
+	def test_a_refused_log_is_skipped_and_the_other_recipient_still_gets_theirs(self):
+		doc = self._fresh_returned_log()
+		errors = frappe.db.count("Error Log", {"method": "Card notification failed"})
+		with self._insert_failing_for(self.operator, frappe.ValidationError("refused")):
+			inbox.make_returned_logs(doc)
+		self.assertEqual(self._logs(self.operator), [])
+		self.assertEqual(len(self._logs(self.supervisor)), 1)
+		self.assertEqual(frappe.db.count("Error Log", {"method": "Card notification failed"}), errors + 1)
 
 	def test_disabled_users_are_skipped(self):
 		doc = self._log()
@@ -183,14 +234,59 @@ class TestMobileNotifications(_CustomerCardsBase):
 		self.assertEqual(self._as(self.operator, inbox.list_notifications)["rows"], [])
 		self.assertEqual(self._as(self.operator, inbox.get_unread_count), {"unread": 0})
 
-	def test_list_pages_on_the_server(self):
-		for n in range(3):
+	def _page(self, **kwargs):
+		return self._as(self.operator, inbox.list_notifications, **kwargs)
+
+	def _cursor(self, page):
+		last = page["rows"][-1]
+		return {"after_creation": last["creation"], "after_name": last["name"]}
+
+	def test_list_pages_with_a_cursor_on_the_server(self):
+		made = [
 			self._add(self.operator, name=f"CDL-P{n}", link=f"/cdms/daily-logs/CDL-P{n}?notice=returned")
-		first = self._as(self.operator, inbox.list_notifications, page_length=2)
+			for n in range(3)
+		]
+		first = self._page(page_length=2)
 		self.assertEqual((len(first["rows"]), first["has_more"]), (2, True))
-		rest = self._as(self.operator, inbox.list_notifications, start=2, page_length=2)
+		rest = self._page(page_length=2, **self._cursor(first))
 		self.assertEqual((len(rest["rows"]), rest["has_more"]), (1, False))
-		self.assertEqual(len(self._as(self.operator, inbox.list_notifications, page_length=9999)["rows"]), 3)
+		seen = [r["name"] for r in first["rows"] + rest["rows"]]
+		self.assertEqual(sorted(seen), sorted(m.name for m in made))
+		self.assertEqual(len(self._page(page_length=9999)["rows"]), 3)
+
+	def test_a_new_notification_between_pages_repeats_and_skips_nothing(self):
+		for n in range(4):
+			self._add(self.operator, name=f"CDL-Q{n}", link=f"/cdms/daily-logs/CDL-Q{n}?notice=returned")
+		first = self._page(page_length=2)
+		self._add(self.operator, name="CDL-NEW", link="/cdms/daily-logs/CDL-NEW?notice=returned")
+		rest = self._page(page_length=5, **self._cursor(first))
+		names = [r["name"] for r in first["rows"] + rest["rows"]]
+		self.assertEqual(len(names), 4)
+		self.assertEqual(len(set(names)), 4, "a row repeated")
+		self.assertFalse(rest["has_more"])
+
+	def test_rows_of_the_same_instant_are_paged_by_name(self):
+		made = [
+			self._add(self.operator, name=f"CDL-T{n}", link=f"/cdms/daily-logs/CDL-T{n}?notice=returned")
+			for n in range(3)
+		]
+		for log in made:
+			frappe.db.set_value(
+				NOTIFICATION, log.name, "creation", "2026-11-20 10:00:00.000000", update_modified=False
+			)
+		seen, cursor = [], {}
+		for _ in range(3):
+			page = self._page(page_length=1, **cursor)
+			seen += [r["name"] for r in page["rows"]]
+			if not page["has_more"]:
+				break
+			cursor = self._cursor(page)
+		self.assertEqual(sorted(seen), sorted(m.name for m in made))
+		self.assertEqual(len(seen), len(set(seen)))
+
+	def test_a_bad_cursor_is_refused(self):
+		with self.assertRaises(frappe.ValidationError):
+			self._page(after_creation="not a date", after_name="x")
 
 	def test_reading_marks_and_writes_nothing(self):
 		log = self._add(self.operator)
@@ -236,3 +332,71 @@ class TestMobileNotifications(_CustomerCardsBase):
 		):
 			with self.subTest(fn=fn.__name__), self.assertRaises(frappe.PermissionError):
 				self._as(nobody, fn, **kwargs)
+
+	# ---------- the creator cannot be forged (F1), recipients may read the log (F2), CARD logs only (F3) ----------
+	def _put(self, user, name, **values):
+		stamp = str(frappe.db.get_value(LOG, name, "modified"))
+		frappe.set_user(user)
+		frappe.local.form_dict = frappe._dict({"data": frappe.as_json({**values, "modified": stamp})})
+		try:
+			return v1.update_doc(LOG, name)
+		finally:
+			frappe.set_user("Administrator")
+			frappe.local.form_dict = frappe._dict()
+
+	def test_a_forged_owner_on_a_return_notifies_nobody_new_and_changes_nothing(self):
+		doc = self._log()
+		self._put(
+			self.manager,
+			doc.name,
+			approval_status=RETURNED,
+			return_reason="Check it",
+			owner=self.other,
+		)
+		self.assertEqual(frappe.db.get_value(LOG, doc.name, "owner"), self.operator)
+		self.assertEqual(len(self._logs(self.operator)), 1)
+		self.assertEqual(self._logs(self.other), [], "a forged owner was told")
+		self.assertEqual(self._logs(self.supervisor), [])
+
+	def test_a_forged_owner_on_a_draft_save_is_ignored(self):
+		doc = self._log(submit=False)
+		self._put(self.operator, doc.name, owner=self.other, notes="x")
+		self.assertEqual(frappe.db.get_value(LOG, doc.name, "owner"), self.operator)
+
+	def test_a_forged_owner_on_a_cancel_is_ignored(self):
+		doc = frappe.get_doc(LOG, self._log().name)
+		doc.owner = self.other
+		doc.cancel()
+		self.assertEqual(frappe.db.get_value(LOG, doc.name, "owner"), self.operator)
+
+	def test_a_preparer_who_may_not_read_the_log_is_not_told(self):
+		doc = self._fresh_returned_log()
+		# an operator who edited a log he does not own has no read right (if_owner)
+		frappe.db.set_value(LOG, doc.name, "edited_by", self.other, update_modified=False)
+		doc.reload()
+		inbox.make_returned_logs(doc)
+		self.assertEqual(self._logs(self.other), [])
+		self.assertEqual(len(self._logs(self.supervisor)), 1, "a preparer who may read it is told")
+
+	def test_a_user_of_another_company_is_not_told(self):
+		doc = self._fresh_returned_log()
+		stranger = self._user("nfar", ("Card Supervisor",), company=self._company_b())
+		frappe.db.set_value(LOG, doc.name, "verified_by", stranger, update_modified=False)
+		doc.reload()
+		inbox.make_returned_logs(doc)
+		self.assertEqual(self._logs(stranger), [])
+
+	def test_only_card_return_notifications_are_listed_counted_and_marked(self):
+		mine = self._add(self.operator, name="CDL-C1", link="/cdms/daily-logs/CDL-C1?notice=returned")
+		mention = self._add(self.operator, name="CDL-C2", link="", type_="Mention")
+		share = self._add(self.operator, name="CDL-C3", link="/app/card-daily-log/CDL-C3", type_="Share")
+		other_link = self._add(self.operator, name="CDL-C4", link="/app/card-daily-log/CDL-C4")
+		result = self._as(self.operator, inbox.list_notifications)
+		self.assertEqual([r["name"] for r in result["rows"]], [mine.name])
+		self.assertEqual(result["unread"], 1)
+		self._as(self.operator, inbox.mark_all_read)
+		for log in (mention, share, other_link):
+			self.assertEqual(frappe.db.get_value(NOTIFICATION, log.name, "read"), 0, log.name)
+		for log in (mention, share, other_link):
+			with self.assertRaises(frappe.PermissionError):
+				self._as(self.operator, inbox.mark_read, name=log.name)

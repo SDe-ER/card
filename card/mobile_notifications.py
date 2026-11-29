@@ -22,7 +22,7 @@ import html
 
 import frappe
 from frappe import _
-from frappe.utils import cint, escape_html, strip_html_tags
+from frappe.utils import cint, escape_html, get_datetime, strip_html_tags
 
 from card import daily_log
 
@@ -46,6 +46,9 @@ INBOX_FIELDS = [
 ]
 
 
+LINK_PATTERN = "/cdms/daily-logs/%?notice=%"
+
+
 def _link(doc_name, kind):
 	return f"/cdms/daily-logs/{doc_name}?notice={kind}"
 
@@ -62,20 +65,37 @@ def _require_user():
 
 
 def _own(extra=None):
-	"""The filters every read and write here starts from: the session user's own logs about a CARD daily log."""
-	return {"for_user": frappe.session.user, "document_type": ["in", list(INBOX_DOCTYPES)], **(extra or {})}
+	"""The filters every read and write here starts from: the session user's own logs, made by CARD (type Alert and
+	the link ``_link`` writes) about a CARD daily log. A Desk mention, assignment or share on a daily log is not
+	listed, counted or marked read from the phone."""
+	return {
+		"for_user": frappe.session.user,
+		"document_type": ["in", list(INBOX_DOCTYPES)],
+		"type": NOTIFICATION_TYPE,
+		"link": ["like", LINK_PATTERN],
+		**(extra or {}),
+	}
 
 
 # ---------- sending ----------
 def _recipients(doc):
 	"""The users who prepared the daily log (creator, submitter, editors, verifier, and those of its amendment chain),
-	without the returner, Administrator, Guest, disabled users and users who turned notifications off in their
-	Notification Settings. A verifier is a preparer for the approval rules of ``card.daily_log``, so he is told too."""
+	without the returner, Administrator, Guest, disabled users, users who turned notifications off in their
+	Notification Settings and users who may not read the daily log. A verifier is a preparer for the approval rules of ``card.daily_log``, so he is told too."""
 	from frappe.desk.doctype.notification_settings.notification_settings import is_notifications_enabled
 
 	users = daily_log.log_preparers(doc) - {frappe.session.user, "Administrator", "Guest"}
 	enabled = set(frappe.get_all("User", filters={"name": ["in", list(users)], "enabled": 1}, pluck="name"))
-	return sorted(u for u in enabled if is_notifications_enabled(u))
+	return sorted(u for u in enabled if is_notifications_enabled(u) and _may_read(doc, u))
+
+
+def _may_read(doc, user):
+	"""Only a user who may read the daily log is told about it (company scope, role, ``if_owner``): a preparer
+	who moved to another company or lost his role gets nothing. Fails closed."""
+	try:
+		return bool(frappe.has_permission(doc.doctype, "read", doc=doc, user=user))
+	except (frappe.PermissionError, frappe.ValidationError, frappe.DoesNotExistError):
+		return False
 
 
 def notify_returned(doc):
@@ -91,17 +111,25 @@ def notify_returned(doc):
 
 
 def make_returned_logs(doc):
-	"""The in-app logs of a returned daily log, one for each recipient that has none yet."""
+	"""The in-app logs of a returned daily log, one for each recipient that has none yet.
+
+	Each insert runs in its own savepoint. A refusal of the log itself (``ValidationError``, ``PermissionError``,
+	for example a missing Notification Type) is rolled back to the savepoint, recorded in the Error Log and skipped,
+	so one recipient never stops another and never stops the return. Every other error (a deadlock, a lock wait
+	timeout, a lost connection) is raised: the database has rolled the transaction back, and the return must not
+	look saved when it is not."""
 	link = _link(doc.name, KIND_RETURNED)
 	for user in _recipients(doc):
+		if frappe.db.exists(
+			"Notification Log", {"for_user": user, "document_type": doc.doctype, "link": link}
+		):
+			continue
+		lang = frappe.db.get_value("User", user, "language") or frappe.db.get_default("lang")
+		subject = _("Daily log {0} was returned for correction", lang=lang).format(doc.name)
+		reason = _("Return reason: {0}", lang=lang).format(doc.get("return_reason") or "")
+		savepoint = "cardnotify" + frappe.generate_hash(length=8).lower()
+		frappe.db.savepoint(savepoint)
 		try:
-			if frappe.db.exists(
-				"Notification Log", {"for_user": user, "document_type": doc.doctype, "link": link}
-			):
-				continue
-			lang = frappe.db.get_value("User", user, "language") or frappe.db.get_default("lang")
-			subject = _("Daily log {0} was returned for correction", lang=lang).format(doc.name)
-			reason = _("Return reason: {0}", lang=lang).format(doc.get("return_reason") or "")
 			frappe.get_doc(
 				{
 					"doctype": "Notification Log",
@@ -116,8 +144,11 @@ def make_returned_logs(doc):
 					"link": link,
 				}
 			).insert(ignore_permissions=True)
-		except Exception:
+		except (frappe.ValidationError, frappe.PermissionError):
+			frappe.db.rollback(save_point=savepoint)
 			frappe.log_error(title="Card notification failed", message=frappe.get_traceback())
+		else:
+			frappe.db.release_savepoint(savepoint)
 
 
 # ---------- reading ----------
@@ -134,20 +165,45 @@ def _plain(text):
 
 
 @frappe.whitelist(methods=["GET"])
-def list_notifications(start: int = 0, page_length: int = PAGE_DEFAULT, unread_only: int = 0):
+def list_notifications(
+	page_length: int = PAGE_DEFAULT,
+	unread_only: int = 0,
+	after_creation: str | None = None,
+	after_name: str | None = None,
+):
 	"""The signed-in user's own notifications about CARD daily logs, newest first, as
-	``{"rows", "has_more", "unread"}``. ``start`` and ``page_length`` page on the server (at most PAGE_MAX rows).
-	Reads only: nothing is marked read here."""
+	``{"rows", "has_more", "unread"}``. A page is at most PAGE_MAX rows. The next page starts after a cursor, the
+	``creation`` and ``name`` of the last row the client has (``after_creation``, ``after_name``): a notification
+	that arrives or changes between two requests never makes a row repeat or vanish, as an offset would. Reads
+	only: nothing is marked read here."""
 	_require_user()
 	length = min(max(cint(page_length), 1), PAGE_MAX)
-	rows = frappe.get_list(
-		"Notification Log",
-		fields=INBOX_FIELDS,
-		filters=_own({"read": 0} if cint(unread_only) else None),
-		order_by="creation desc, name desc",
-		start=max(cint(start), 0),
-		page_length=length + 1,
-	)
+	filters = _own({"read": 0} if cint(unread_only) else None)
+	fetch = {"fields": INBOX_FIELDS, "order_by": "creation desc, name desc"}
+	if after_creation:
+		try:
+			cursor = get_datetime(after_creation)
+		except (ValueError, TypeError):
+			frappe.throw(_("Invalid page cursor"), frappe.ValidationError)
+		# rows older than the cursor, and the rows of the same instant that sort after its name
+		same_instant = (
+			frappe.get_list(
+				"Notification Log",
+				filters={**filters, "creation": cursor, "name": ["<", after_name or ""]},
+				**fetch,
+			)
+			if after_name
+			else []
+		)
+		older = frappe.get_list(
+			"Notification Log",
+			filters={**filters, "creation": ["<", cursor]},
+			page_length=length + 1,
+			**fetch,
+		)
+		rows = (same_instant + older)[: length + 1]
+	else:
+		rows = frappe.get_list("Notification Log", filters=filters, page_length=length + 1, **fetch)
 	out = [
 		{
 			"name": r.name,

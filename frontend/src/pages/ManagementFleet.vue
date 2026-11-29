@@ -2,6 +2,8 @@
 import { ref, watch } from 'vue'
 import SkeletonRows from '../components/SkeletonRows.vue'
 import StateView from '../components/StateView.vue'
+import { errorText } from '../data/dailyLog'
+import { errorKind, type StateKind } from '../data/states'
 import TopBar from '../components/TopBar.vue'
 import {
   getManagementContext,
@@ -16,10 +18,14 @@ const rows = ref<FleetRow[] | null>(null)
 const truncated = ref(false)
 const ownership = ref('')
 const error = ref('')
+const kind = ref<StateKind>('error')
 
 getManagementContext()
   .then((c) => (ctx.value = c))
-  .catch((e: Error) => (error.value = e.message))
+  .catch((e: unknown) => {
+    error.value = errorText(e)
+    kind.value = errorKind(e)
+  })
 
 // only the newest filter answer is drawn, and a new load clears the previous error
 const load = latestOnly(listAllEquipment, {
@@ -31,7 +37,10 @@ const load = latestOnly(listAllEquipment, {
     rows.value = r.rows
     truncated.value = r.truncated
   },
-  fail: (message) => (error.value = message),
+  fail: (_message, e) => {
+    error.value = errorText(e)
+    kind.value = errorKind(e)
+  },
 })
 
 watch(ownership, (value) => load({ ownership: value }), { immediate: true })
@@ -41,7 +50,7 @@ const reload = () => window.location.reload()
 <template>
   <TopBar :title="__('Fleet', [], 'Card Mobile')" back />
   <div class="space-y-4 p-4">
-    <StateView v-if="error" kind="error" :message="error" retry @retry="reload" />
+    <StateView v-if="error" :kind="kind" :message="error" retry @retry="reload" />
     <div v-if="ctx?.ownership.length" class="flex flex-wrap gap-2" data-testid="ownership-filter">
       <button
         v-for="option in ['', ...ctx.ownership]"

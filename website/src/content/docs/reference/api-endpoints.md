@@ -411,12 +411,12 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.mobile_notifications.list_notifications` | GET | `start: int = 0`<br/>`page_length: int = PAGE_DEFAULT`<br/>`unread_only: int = 0` |
+| `card.mobile_notifications.list_notifications` | GET | `page_length: int = PAGE_DEFAULT`<br/>`unread_only: int = 0`<br/>`after_creation: str \| None = None`<br/>`after_name: str \| None = None` |
 | `card.mobile_notifications.get_unread_count` | GET | none |
 | `card.mobile_notifications.mark_read` | POST | `name: str` |
 | `card.mobile_notifications.mark_all_read` | POST | none |
 
-- `list_notifications` — The signed-in user's own notifications about CARD daily logs, newest first, as ``{"rows", "has_more", "unread"}``. ``start`` and ``page_length`` page on the server (at most PAGE_MAX rows). Reads only: nothing is marked read here.
+- `list_notifications` — The signed-in user's own notifications about CARD daily logs, newest first, as ``{"rows", "has_more", "unread"}``. A page is at most PAGE_MAX rows. The next page starts after a cursor, the ``creation`` and ``name`` of the last row the client has (``after_creation``, ``after_name``): a notification that arrives or changes between two requests never makes a row repeat or vanish, as an offset would. Reads only: nothing is marked read here.
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.

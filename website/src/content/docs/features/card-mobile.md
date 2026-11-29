@@ -192,7 +192,7 @@ user's own notifications, newest first:
 
 Today one event makes a notification: a daily log is **returned for correction**. Every user who prepared the log
 (created, saved, submitted or verified it) gets one, except the user who returned it. It is written in the user's own
-language, and a second return of the same log makes no second notification. Notifications are in the app only: Card
+language, and a second return of the same log makes no second notification. Only a user who may read the log is told. Notifications are in the app only: Card
 sends **no email** for them, whatever the user's notification settings say. A user reads and marks only their own
 notifications; the server refuses any other. Card Mobile shows no amount.
 

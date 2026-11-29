@@ -44,12 +44,21 @@ export async function refreshUnread(force = false): Promise<void> {
   }
 }
 
-export function listNotifications(start: number, unreadOnly: boolean): Promise<NotificationPage> {
-  return get<NotificationPage>('card.mobile_notifications.list_notifications', {
-    start: String(start),
+// the next page starts after the last row the client has (creation and name): an offset would repeat or skip
+// rows when a notification arrives between two requests
+export function listNotifications(
+  after: Pick<NotificationRow, 'creation' | 'name'> | null,
+  unreadOnly: boolean,
+): Promise<NotificationPage> {
+  const params: Record<string, string> = {
     page_length: String(PAGE_LENGTH),
     unread_only: unreadOnly ? '1' : '0',
-  })
+  }
+  if (after) {
+    params.after_creation = after.creation
+    params.after_name = after.name
+  }
+  return get<NotificationPage>('card.mobile_notifications.list_notifications', params)
 }
 
 export async function markRead(name: string): Promise<void> {

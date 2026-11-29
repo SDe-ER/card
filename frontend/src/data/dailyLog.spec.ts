@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from './api'
+import { ApiError, NetworkError } from './api'
 import {
   actionsFor,
   AmendmentExistsError,
@@ -407,7 +407,7 @@ describe('REST calls', () => {
     fetchMock.mockImplementationOnce(() => reply(500, { exc_type: 'Exception' }))
     await expect(stopReasons('Test Company')).rejects.toBeInstanceOf(ApiError)
     fetchMock.mockImplementationOnce(() => Promise.reject(new TypeError('Failed to fetch')))
-    await expect(stopReasons('Test Company')).rejects.toBeInstanceOf(TypeError)
+    await expect(stopReasons('Test Company')).rejects.toBeInstanceOf(NetworkError)
   })
 
   it('recognises a refused stale save', async () => {

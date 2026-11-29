@@ -301,7 +301,7 @@ sidebar:
 
 | مسار الدالة | طرق HTTP | المعاملات |
 |---|---|---|
-| `card.mobile_notifications.list_notifications` | GET | `start: int = 0`<br/>`page_length: int = PAGE_DEFAULT`<br/>`unread_only: int = 0` |
+| `card.mobile_notifications.list_notifications` | GET | `page_length: int = PAGE_DEFAULT`<br/>`unread_only: int = 0`<br/>`after_creation: str \| None = None`<br/>`after_name: str \| None = None` |
 | `card.mobile_notifications.get_unread_count` | GET | لا يوجد |
 | `card.mobile_notifications.mark_read` | POST | `name: str` |
 | `card.mobile_notifications.mark_all_read` | POST | لا يوجد |

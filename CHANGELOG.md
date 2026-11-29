@@ -32,6 +32,12 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   (reviewers use the To review tab), push notifications, and the period-lock alerts of Card Settings. Affected:
   `card/card/doctype/card_daily_log/card_daily_log.py` (`on_update_after_submit`). Pull request: stacked on #381.
   Permissions: no role created, no DocPerm or grant changed. No GL entry, no amount on any screen (DEC-20261128-004).
+  Review fixes: the inbox pages by a cursor (creation and name of the last row), not an offset; each insert runs in
+  a savepoint and a database error (deadlock, timeout) is raised, not swallowed; only a user who may read the log is
+  told; the inbox lists, counts and marks only CARD return notifications (type `Alert`, CARD link), never a Desk
+  mention, assignment or share. **`card/daily_log.py`**: `prepare`, `check_transition` and `check_cancel` keep `owner`
+  as stored, so a REST body that sets `owner` can no longer change who prepared a log (before, it could also choose
+  who is notified of a return).
   Rollback: revert the pull request (code only); existing Notification Log rows stay and are harmless.
 
 ### Planned
