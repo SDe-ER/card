@@ -12,6 +12,7 @@ from frappe.utils import add_days, nowdate
 
 from card import diesel_burn
 from card import mobile_diesel as md
+from card.tests.diesel_price import set_diesel_price
 from card.tests.test_controllers import _ensure_masters
 from card.tests.test_mobile_home import money_keys_in
 
@@ -335,6 +336,7 @@ class TestMobileDiesel(IntegrationTestCase):
 	def _register_setup(self):
 		frappe.db.set_single_value("Card Settings", "diesel_supplier", self._supplier())
 		frappe.clear_document_cache("Card Settings", "Card Settings")
+		set_diesel_price(self.company, 2)  # a fill takes the company price, and is refused without one
 		return self._equipment()
 
 	def test_manager_registers_a_draft_without_money_in_the_answer(self):
