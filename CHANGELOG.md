@@ -16,6 +16,23 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ## [Unreleased]
 
 ### Added
+- **Card Mobile phase 4: notifications inbox and system states** (issue #360, FR-200). The store is Frappe's own
+  `Notification Log`; no DocType, field or schema was added. When a Card Daily Log is returned for correction, each
+  user who prepared it (creator, submitter, editors, verifier; never the returner) gets one in-app notification with
+  the daily log, project, date and the return reason (at most 500 characters, stored escaped, in the user's language).
+  A retry makes no second one. **No email is sent or queued**: every log has the type `Alert`, which Frappe's hook
+  `notification_skip_email_types` excludes from email (frappe `version-16`: `notification_log.py:60-67`,
+  `notification_settings.py:84`, `hooks.py:104`), and `test_mobile_notifications` proves it with an empty
+  Email Queue, also for a user whose email notifications are on. New `card/mobile_notifications.py`: GET
+  `list_notifications` (own logs only, paged on the server, at most 50 rows) and `get_unread_count`, POST `mark_read`
+  and `mark_all_read` (only the session user's own logs about a Card Daily Log; another user's name is refused like an
+  unknown one). Card Mobile: a bell with an unread badge on every top bar, an inbox page (`/cdms/notifications`, All
+  and Unread, mark all as read, load more) and the shared states `StateView` (empty, offline, error, locked period)
+  used by My daily logs, My requests, Fleet, Projects and Monthly cards. Not built: notifications for approval requests
+  (reviewers use the To review tab), push notifications, and the period-lock alerts of Card Settings. Affected:
+  `card/card/doctype/card_daily_log/card_daily_log.py` (`on_update_after_submit`). Pull request: stacked on #381.
+  Permissions: no role created, no DocPerm or grant changed. No GL entry, no amount on any screen (DEC-20261128-004).
+  Rollback: revert the pull request (code only); existing Notification Log rows stay and are harmless.
 - **Card Mobile phase 3: a review role registers and approves daily logs for any equipment** (issue #359, FR-199).
   A Card Supervisor, Card Manager or System Manager picks any project and any machine of the permitted scope on the
   phone and saves, submits, approves, verifies or returns a daily log; a return needs a reason and the operator reads

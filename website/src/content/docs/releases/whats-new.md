@@ -18,6 +18,14 @@ per site.
 
 ## Next release (merged, not yet released)
 
+- **2026-11-29 — Card Mobile has a notifications inbox.** When a supervisor or manager returns a daily log for
+  correction, the people who prepared it get a notification in Card Mobile: the log, the project, the date and the
+  reason. A bell with the number of unread notifications is on every screen, and its page lists them with **All** and
+  **Unread**, **Mark all as read** and **Load more**. Each user sees only their own notifications. Card sends no email
+  for this. The empty, offline, error and locked-period messages now look the same on every list. No role and no
+  permission was added, and Card Mobile shows no money. See
+  [Card Mobile](/card/features/card-mobile/#notifications-and-system-states).
+
 - **2026-11-29 — Supervisors and managers can register and approve daily logs for any machine on the phone.** In
   Card Mobile a Card Supervisor, Card Manager or System Manager picks any project and any machine they may see,
   saves and sends a daily log, and approves, verifies or returns the daily logs of every operator. A return needs a
