@@ -185,6 +185,7 @@ def validate_log(doc):
 	if not doc.get("rows"):
 		frappe.throw(_("Add at least one equipment row to the daily log."))
 	check_child_companies(doc, "rows", "equipment")
+	check_operator_equipment(doc)
 	log_date = getdate(doc.log_date)
 	future = log_date > getdate(nowdate())
 	stored_equipment = _stored_equipment(doc)
@@ -233,6 +234,39 @@ def validate_log(doc):
 			indicator="orange",
 		)
 	_check_duplicates(doc)
+
+
+def check_operator_equipment(doc):
+	"""Issue #359: a user who is only a Card Operator logs hours for the equipment he operates, on every route
+	(Card Mobile, REST, Desk). The DocPerm ``if_owner`` limits whose log he reads and writes, not which machine
+	he puts on it. Card Supervisor, Card Manager and System Manager (and Administrator) log any equipment of
+	their permitted scope. Rows the log already holds, and rows of the log it amends, are kept as they are, so
+	a draft or a correction survives a later reassignment. The operator's machines are those of the log's month
+	and of today (``get_portal_context`` offers the second set)."""
+	from card.materials import _operator_only, operator_equipment, session_employee
+
+	if not _operator_only(frappe.session.user):
+		return
+	kept = _stored_equipment(doc) | _amended_equipment(doc)
+	employee = session_employee()
+	allowed = set(operator_equipment(employee, doc.log_date)) | set(operator_equipment(employee))
+	foreign = sorted({row.equipment for row in doc.rows} - kept - allowed)
+	if foreign:
+		frappe.throw(
+			_("You can only log hours for the equipment you operate: {0}").format(
+				_(", ", context="Card").join(foreign)
+			),
+			frappe.PermissionError,
+		)
+
+
+def _amended_equipment(doc):
+	original = doc.get("amended_from")
+	if not original:
+		return set()
+	return set(
+		frappe.get_all(ROW_DOCTYPE, filters={"parent": original, "parenttype": DOCTYPE}, pluck="equipment")
+	)
 
 
 def _load_baselines(doc):

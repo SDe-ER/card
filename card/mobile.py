@@ -189,35 +189,31 @@ def verifying_companies():
 	)
 
 
-def daily_logs_to_act_on():
-	"""Submitted daily logs waiting for the signed-in reviewer's own action (card.daily_log approval flow).
-	A Card Supervisor verifies a Pending log, only in a company that asks for supervisor verification. A Card
-	Manager or System Manager approves: a Verified log in such a company, a Pending log in any other (the
-	two-step flow). The two sets never overlap, so a user with both roles gets their sum."""
+def daily_log_review_scopes():
+	"""The ``(filters, only_companies, except_companies)`` sets of submitted daily logs waiting for the
+	signed-in reviewer's own action (card.daily_log approval flow). A Card Supervisor verifies a Pending log,
+	only in a company that asks for supervisor verification. A Card Manager or System Manager approves: a
+	Verified log in such a company, a Pending log in any other (the two-step flow). The sets never overlap, so
+	a user with both roles gets their sum. The home count and the mobile review list read the same sets."""
 	verifying = verifying_companies()
-	base = {"docstatus": 1}
-	total = 0
+	pending = {"docstatus": 1, "approval_status": "Pending"}
+	scopes = []
 	if has_any_role((SUPERVISOR_ROLE,)):
-		total += scoped_count(
-			"Card Daily Log",
-			{**base, "approval_status": "Pending"},
-			project_field="project",
-			only_companies=verifying,
-		)
+		scopes.append((pending, verifying, None))
 	if has_any_role(APPROVER_ROLES):
-		total += scoped_count(
-			"Card Daily Log",
-			{**base, "approval_status": "Verified by supervisor"},
-			project_field="project",
-			only_companies=verifying,
+		scopes.append(({"docstatus": 1, "approval_status": "Verified by supervisor"}, verifying, None))
+		scopes.append((pending, None, verifying))
+	return scopes
+
+
+def daily_logs_to_act_on():
+	"""How many submitted daily logs wait for the signed-in reviewer's own action (``daily_log_review_scopes``)."""
+	return sum(
+		scoped_count(
+			"Card Daily Log", filters, project_field="project", only_companies=only, except_companies=other
 		)
-		total += scoped_count(
-			"Card Daily Log",
-			{**base, "approval_status": "Pending"},
-			project_field="project",
-			except_companies=verifying,
-		)
-	return total
+		for filters, only, other in daily_log_review_scopes()
+	)
 
 
 def operational_kpis():
