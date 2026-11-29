@@ -18,6 +18,12 @@ per site.
 
 ## Next release (merged, not yet released)
 
+_Nothing yet._
+
+## v4.17.0 — 2026-11-29
+
+Minor release on top of v4.16.0. It brings daily log review to Card Mobile and tightens the daily log rules. It adds no role and no permission, and Card posts no accounting entry. Card Mobile shows no money. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
 - **2026-11-29 — Supervisors and managers can register and approve daily logs for any machine on the phone.** In
   Card Mobile a Card Supervisor, Card Manager or System Manager picks any project and any machine they may see,
   saves and sends a daily log, and approves, verifies or returns the daily logs of every operator. A return needs a
