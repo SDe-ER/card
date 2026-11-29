@@ -381,7 +381,11 @@ async function run() {
     for (const s of shots) {
       if (only.length && !only.includes(s.name)) continue;
       if (skipPrefix.some((prefix) => s.name.startsWith(prefix))) continue;
-      if (onlyPrefix.length && !onlyPrefix.some((prefix) => s.name.startsWith(prefix))) continue;
+      if (
+        onlyPrefix.length &&
+        !onlyPrefix.some((prefix) => s.name.startsWith(prefix))
+      )
+        continue;
       const op = s.as === "operator";
       const page = await (s.mobile
         ? op
