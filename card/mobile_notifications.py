@@ -123,7 +123,14 @@ def make_returned_logs(doc):
 # ---------- reading ----------
 def _plain(text):
 	"""The stored text as plain text: our logs are stored escaped, a log of another source may hold markup."""
-	return html.unescape(strip_html_tags(text or ""))
+	text = strip_html_tags(text or "")
+	# Frappe's text editor field sanitizer may escape a second time: unescape until the text is stable
+	for _pass in range(3):
+		unescaped = html.unescape(text)
+		if unescaped == text:
+			break
+		text = unescaped
+	return text
 
 
 @frappe.whitelist(methods=["GET"])

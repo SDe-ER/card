@@ -276,13 +276,6 @@
       "waitSel": "[data-testid='notification']"
     },
     {
-      "name": "card-mobile-notifications-badge",
-      "path": "/cdms/daily-logs",
-      "mobile": true,
-      "as": "operator",
-      "waitSel": "[data-testid='badge']"
-    },
-    {
       "name": "card-mobile-notifications-empty",
       "path": "/cdms/notifications",
       "mobile": true,

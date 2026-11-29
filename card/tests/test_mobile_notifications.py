@@ -124,12 +124,13 @@ class TestMobileNotifications(_CustomerCardsBase):
 
 	# ---------- no email, ever ----------
 	def _email_settings(self, user, with_alert):
-		settings = frappe.new_doc("Notification Settings")
-		settings.name = user
+		# creating a user already made its Notification Settings record
+		settings = frappe.get_doc("Notification Settings", user)
 		settings.update({"enabled": 1, "enable_email_notifications": 1})
+		settings.set("email_notification_types", [])
 		for notification_type in ["Alert"] if with_alert else ["Mention"]:
 			settings.append("email_notification_types", {"notification_type": notification_type})
-		settings.insert(ignore_permissions=True)
+		settings.save(ignore_permissions=True)
 
 	def test_return_never_queues_an_email(self):
 		# the type is skipped by Frappe's own hook, so no setting can turn the email on
@@ -142,6 +143,7 @@ class TestMobileNotifications(_CustomerCardsBase):
 
 	def test_return_never_queues_an_email_without_notification_settings(self):
 		# no Notification Settings record: Frappe answers "email" for a type that is not skipped
+		frappe.delete_doc("Notification Settings", self.operator, ignore_permissions=True, force=True)
 		self.assertFalse(frappe.db.exists("Notification Settings", self.operator))
 		before = frappe.db.count("Email Queue")
 		self._returned()
