@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, reactive } from 'vue'
 import { byAttr, click, flush, mount, textOf, type TestNode } from './renderer'
 
 // Issue #359: the review buttons of a daily log, mounted with their real logic. The server's answer
@@ -54,6 +54,7 @@ import type { DailyLog } from '../data/dailyLog'
 import * as review from '../data/dailyLogReview'
 import { __ } from '../i18n'
 import DailyLogReview from '../components/DailyLogReview.vue'
+import reviewSource from '../components/DailyLogReview.vue?raw'
 
 const m = vi.mocked(review)
 
@@ -81,6 +82,24 @@ const actions = (root: TestNode) => byAttr(root, 'data-action').map((n) => n.pro
 beforeEach(() => vi.resetAllMocks())
 
 describe('DailyLogReview', () => {
+  it('asks again when the log changes, so no stale button stays', async () => {
+    m.reviewActions.mockResolvedValueOnce(['approve', 'return']).mockResolvedValueOnce([])
+    const state = reactive({ log: LOG })
+    const host = defineComponent({
+      setup: () => () => h(DailyLogReview, { log: state.log, roles: ['Card Manager'] }),
+    })
+    const { root } = await mount(host, (app) => (app.config.globalProperties.__ = __))
+    expect(actions(root)).toEqual(['approve', 'return'])
+    state.log = { ...LOG, approval_status: 'Approved', modified: '2026-11-09 11:00:00' }
+    await flush()
+    expect(m.reviewActions).toHaveBeenCalledTimes(2)
+    expect(actions(root)).toEqual([])
+  })
+
+  it('uses the blue accent of the other primary buttons', () => {
+    expect(reviewSource.match(/theme="blue"/g)?.length).toBe(2)
+  })
+
   it('shows exactly the buttons the server offers', async () => {
     m.reviewActions.mockResolvedValue(['approve', 'return'])
     const { root } = await open(['Card Manager']).view

@@ -11,60 +11,85 @@ use the scope helpers of ``card.mobile_scope``. A daily log has no amount, and n
 """
 
 import frappe
+from frappe import _
 
 from card import daily_log
 from card.materials import ENDED_STATUS
 from card.mobile import daily_log_review_scopes
 from card.mobile_management import MAX_ROWS, _capped, _require_reviewer
 from card.mobile_scope import scoped_rows
+from card.report_access import permitted_companies
 
 # the picker shows a short list; the reviewer types to narrow it (server-side search)
 SEARCH_LIMIT = 30
-LOG_FIELDS = ["name", "project", "log_date", "approval_status", "docstatus", "company", "modified"]
-MACHINE_FIELDS = ["name", "equipment_name", "current_project", "company"]
+LOG_FIELDS = [
+	"name",
+	"project",
+	"log_date",
+	"approval_status",
+	"docstatus",
+	"company",
+	"modified",
+	"creation",
+]
+# no permlevel 1 field of Card Equipment (its company): a daily log takes the company of its project
+MACHINE_FIELDS = ["name", "equipment_name", "current_project"]
+
+
+def _like(txt):
+	"""A LIKE pattern for ``txt`` with its own %, _ and backslash taken literally (MariaDB's escape character)."""
+	escaped = txt.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+	return f"%{escaped}%"
 
 
 @frappe.whitelist(methods=["GET"])
 def list_entry_projects():
-	"""The projects a reviewer can register a daily log for: those with equipment on them, in his permitted
-	companies and projects, each with its company (a log takes the project's company)."""
+	"""The projects a reviewer can register a daily log for, as ``{"rows", "truncated"}``: those with equipment on
+	them, in his permitted companies and projects, each with the company of the Project (a log takes the project's
+	company). ``truncated`` is true when the read of the equipment was cut at MAX_ROWS."""
 	_require_reviewer()
-	rows = scoped_rows(
+	machines = scoped_rows(
 		"Card Equipment",
-		["current_project", "company"],
-		{"status": ["!=", ENDED_STATUS]},
+		["current_project"],
+		{"status": ["!=", ENDED_STATUS], "current_project": ["is", "set"]},
 		project_field="current_project",
+		limit=MAX_ROWS + 1,
 	)
-	found = {(r.current_project, r.company) for r in rows if r.current_project}
-	return [{"project": project, "company": company} for project, company in sorted(found)]
+	names = sorted({m.current_project for m in machines[:MAX_ROWS]})
+	companies = permitted_companies("Card Daily Log")
+	projects = frappe.get_all("Project", filters={"name": ["in", names]}, fields=["name", "company"])
+	rows = [
+		{"project": p.name, "company": p.company}
+		for p in sorted(projects, key=lambda p: p.name)
+		if p.company in companies
+	]
+	return {"rows": rows, "truncated": len(machines) > MAX_ROWS}
 
 
 @frappe.whitelist(methods=["GET"])
 def list_entry_equipment(project: str | None = None, txt: str | None = None):
-	"""Machines a reviewer may put on a daily log: any machine of his permitted scope that is not ended,
-	whoever operates it. ``project`` lists the machines now on it; ``txt`` searches name and code (at most
-	SEARCH_LIMIT rows)."""
+	"""Machines a reviewer may put on a daily log, as ``{"rows", "truncated"}``: any machine of his permitted scope
+	that is not ended, whoever operates it. ``project`` lists the machines now on it (at most MAX_ROWS); ``txt``
+	searches name and code; without a project at most SEARCH_LIMIT rows come back."""
 	_require_reviewer()
 	filters = {"status": ["!=", ENDED_STATUS]}
 	if project:
 		filters["current_project"] = project
+	limit = MAX_ROWS if project else SEARCH_LIMIT
 	options = {"project_field": "current_project", "order_by": "equipment_name asc, name asc"}
-	if not txt:
-		limit = MAX_ROWS if project else SEARCH_LIMIT
-		return scoped_rows("Card Equipment", MACHINE_FIELDS, filters, limit=limit, **options)
-	like = f"%{txt.strip()}%"
+	if not (txt or "").strip():
+		rows = scoped_rows("Card Equipment", MACHINE_FIELDS, filters, limit=limit + 1, **options)
+		return {"rows": rows[:limit], "truncated": len(rows) > limit}
+	like = _like(txt)
 	found = {}
 	for field in ("equipment_name", "name"):
 		rows = scoped_rows(
-			"Card Equipment",
-			MACHINE_FIELDS,
-			{**filters, field: ["like", like]},
-			limit=SEARCH_LIMIT,
-			**options,
+			"Card Equipment", MACHINE_FIELDS, {**filters, field: ["like", like]}, limit=limit + 1, **options
 		)
 		for row in rows:
 			found.setdefault(row.name, row)
-	return sorted(found.values(), key=lambda r: (r.equipment_name or "", r.name))[:SEARCH_LIMIT]
+	ordered = sorted(found.values(), key=lambda r: (r.equipment_name or "", r.name))
+	return {"rows": ordered[:limit], "truncated": len(ordered) > limit}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -84,7 +109,8 @@ def list_logs_to_review():
 			only_companies=only,
 			except_companies=other,
 		)
-	rows.sort(key=lambda r: (str(r.log_date), str(r.modified)), reverse=True)
+	# the same key as the queries (log_date desc, creation desc), also after the sets are merged
+	rows.sort(key=lambda r: (str(r.log_date), str(r.creation)), reverse=True)
 	return _capped(rows)
 
 
@@ -93,7 +119,11 @@ def get_review_actions(name: str):
 	"""What the signed-in user may offer on one daily log: a subset of ``verify``, ``approve``, ``return``. A hint
 	for the buttons only: the same rules run again when the approval is saved (``card.daily_log.check_transition``)."""
 	_require_reviewer()
-	doc = frappe.get_doc(daily_log.DOCTYPE, name)
+	try:
+		doc = frappe.get_doc(daily_log.DOCTYPE, name)
+	except frappe.DoesNotExistError:
+		# an unknown name answers like another company's log, so the answer does not say which exist
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	doc.check_permission("read")
 	return {"actions": _actions(doc)}
 

@@ -24,16 +24,21 @@ function pick(next: 'mine' | 'review') {
   load()
 }
 
+let asked = 0
+
 async function load() {
+  const mine = ++asked
   error.value = ''
   logs.value = null
   try {
     const ctx = await getSessionContext()
     reviewer.value = isReviewer(ctx?.roles)
-    if (tab.value === 'review') logs.value = (await logsToReview()).rows
-    else logs.value = ctx ? await listMyLogs(ctx.user) : []
+    const rows =
+      tab.value === 'review' ? (await logsToReview()).rows : ctx ? await listMyLogs(ctx.user) : []
+    // a reply for a tab that is no longer shown is dropped
+    if (mine === asked) logs.value = rows
   } catch (e) {
-    error.value = errorText(e)
+    if (mine === asked) error.value = errorText(e)
   }
 }
 load()
@@ -61,12 +66,14 @@ load()
     <div v-if="reviewer" class="grid grid-cols-2 gap-2" role="tablist" data-testid="tabs">
       <Button
         :variant="tab === 'mine' ? 'solid' : 'subtle'"
+        :theme="tab === 'mine' ? 'blue' : 'gray'"
         :label="__('My daily logs')"
         data-tab="mine"
         @click="pick('mine')"
       />
       <Button
         :variant="tab === 'review' ? 'solid' : 'subtle'"
+        :theme="tab === 'review' ? 'blue' : 'gray'"
         :label="__('To review', [], 'Card Mobile')"
         data-tab="review"
         @click="pick('review')"

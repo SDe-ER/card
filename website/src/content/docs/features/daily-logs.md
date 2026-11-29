@@ -211,8 +211,9 @@ When the switch is off, a daily log with loads is refused and the generation doe
 | Card User | Read, print, report | – |
 
 A user who is only a Card Operator can put on a log only the machines he operates (the machines of the log month and of
-today); the server refuses any other machine, on every route. Rows a log already holds, and rows of the log it
-amends, are kept. Review roles are not limited by this rule.
+today); the server refuses any other machine, on every route. A draft keeps the rows it already holds
+only while its project and date stay the same. A corrected log keeps the rows of the log it amends only when that log
+has the same company, project and date and the same user prepared it. Review roles are not limited by this rule.
 
 Company User Permissions apply: a restricted user sees and changes only the logs of their companies. Generating cards
 needs the right to create a monthly card of that company and project and to read its daily logs.

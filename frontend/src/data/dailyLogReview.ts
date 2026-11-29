@@ -21,11 +21,11 @@ export interface EntryProject {
   company: string
 }
 
+// no company: a daily log takes the company of its project (the equipment's company is not offered)
 export interface EntryMachine {
   name: string
   equipment_name: string | null
   current_project: string | null
-  company: string
 }
 
 export type ReviewSummary = DailyLogSummary & { company: string }
@@ -58,10 +58,11 @@ export const reviewActions = (name: string) =>
     (answer) => answer.actions,
   )
 
-export const entryProjects = () => get<EntryProject[]>('card.mobile_daily_log.list_entry_projects')
+export const entryProjects = () =>
+  get<Capped<EntryProject>>('card.mobile_daily_log.list_entry_projects')
 
 export const entryEquipment = (params: { project?: string; txt?: string }) =>
-  get<EntryMachine[]>(
+  get<Capped<EntryMachine>>(
     'card.mobile_daily_log.list_entry_equipment',
     Object.fromEntries(Object.entries(params).filter(([, v]) => v)) as Record<string, string>,
   )

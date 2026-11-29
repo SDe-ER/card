@@ -10791,3 +10791,14 @@ msgstr "لا توجد سجلات يومية للمراجعة."
 #: card/daily_log.py
 msgid "You can only log hours for the equipment you operate: {0}"
 msgstr "يمكنك تسجيل ساعات المعدات التي تشغّلها فقط: {0}"
+
+msgid "Choose a project."
+msgstr "اختر مشروعًا."
+
+#: card/daily_log.py
+msgid "Row {0}: choose the equipment."
+msgstr "الصف {0}: اختر المعدة."
+
+#: card/daily_log.py
+msgid "The reason is too long: {0} characters at most."
+msgstr "السبب طويل جدًا: {0} حرفًا كحد أقصى."

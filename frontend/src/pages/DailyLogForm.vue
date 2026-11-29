@@ -52,6 +52,11 @@ const reviewer = ref(false)
 const entryList = ref<EntryProject[]>([])
 const search = ref('')
 const found = ref<LogMachine[]>([])
+// the server cut a list (a very large fleet): say so
+const truncated = ref(false)
+// only the newest project or search reply is used (a slower older one is dropped)
+let projectAsk = 0
+let searchAsk = 0
 const reasons = ref<StopReason[] | null>(null)
 const stored = ref<DailyLog | null>(null)
 const draft = ref<DraftLog>({ project: '', log_date: today(), notes: '', rows: [] })
@@ -69,12 +74,16 @@ async function load() {
     machines.value = portal.machines
     reviewer.value = isReviewer(ctx?.roles)
     if (reviewer.value && !editing.value) {
-      entryList.value = await entryProjects()
+      const projects = await entryProjects()
+      entryList.value = projects.rows
+      truncated.value = projects.truncated
       machines.value = []
     }
     if (editing.value) {
       stored.value = await getLog(String(route.params.name))
       company.value = stored.value.company
+      // a reviewer editing a draft sees its own project selected
+      if (reviewer.value) entryList.value = [{ project: stored.value.project, company: stored.value.company }]
       draft.value = draftFrom(stored.value)
     } else {
       company.value = reviewer.value ? '' : ctx?.employee?.company || ''
@@ -130,12 +139,16 @@ watch(
       return
     }
     error.value = ''
+    const asked = ++projectAsk
     company.value = entryList.value.find((e) => e.project === project)?.company || ''
     try {
-      machines.value = project ? (await entryEquipment({ project })).map(machineOf) : []
+      const answer = project ? await entryEquipment({ project }) : { rows: [], truncated: false }
+      if (asked !== projectAsk || draft.value.project !== project) return
+      machines.value = answer.rows.map(machineOf)
+      truncated.value = answer.truncated
       draft.value.rows = machines.value.map(newRow)
     } catch (e) {
-      error.value = errorText(e)
+      if (asked === projectAsk) error.value = errorText(e)
     }
   },
 )
@@ -148,11 +161,13 @@ watch(search, (txt) => {
     found.value = []
     return
   }
+  const asked = ++searchAsk
   searchTimer = setTimeout(async () => {
     try {
-      found.value = (await entryEquipment({ txt: txt.trim() })).map(machineOf)
+      const answer = await entryEquipment({ txt: txt.trim() })
+      if (asked === searchAsk) found.value = answer.rows.map(machineOf)
     } catch (e) {
-      error.value = errorText(e)
+      if (asked === searchAsk) error.value = errorText(e)
     }
   }, 300)
 })
@@ -185,7 +200,9 @@ async function save() {
   error.value = ''
   stale.value = false
   if (!company.value) {
-    error.value = __('Your account is not linked to an employee of a company.')
+    error.value = reviewer.value
+      ? __('Choose a project.')
+      : __('Your account is not linked to an employee of a company.')
     return
   }
   if (!draft.value.project || !draft.value.log_date) {
@@ -234,7 +251,7 @@ async function save() {
       />
     </div>
     <ErrorMessage
-      v-else-if="!editing && !stored && error && !machines.length"
+      v-else-if="!editing && !stored && !reviewer && error && !machines.length"
       class="m-4"
       :message="error"
     />
@@ -292,6 +309,9 @@ async function save() {
         :placeholder="__('Name or code', [], 'Card Mobile')"
         data-testid="equipment-search"
       />
+      <p v-if="truncated" class="text-sm text-ink-gray-5" data-testid="truncated">
+        {{ __('Only the first rows are shown.', [], 'Card Mobile') }}
+      </p>
       <div v-if="addable.length" class="flex items-end gap-2">
         <FormControl
           v-model="adding"

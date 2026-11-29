@@ -74,6 +74,7 @@ LOADS_SETTING = "daily_log_loads"
 LOAD_FIELDS = ("day_loads", "night_loads")
 
 APPROVER_ROLES = ("Card Manager", "System Manager")
+RETURN_REASON_MAX = 500
 SUPERVISOR_ROLE = "Card Supervisor"
 
 # written by the server only; a client value is never kept
@@ -240,15 +241,20 @@ def check_operator_equipment(doc):
 	"""Issue #359: a user without a review role logs hours for the equipment he operates, on every route
 	(Card Mobile, REST, Desk). The DocPerm ``if_owner`` limits whose log he reads and writes, not which machine
 	he puts on it. Card Supervisor, Card Manager and System Manager (and Administrator) log any equipment of
-	their permitted scope. Rows the log already holds, and rows of the log it amends, are kept as they are, so
-	a draft or a correction survives a later reassignment. The operator's machines are those of the log's month
-	and of today (``get_portal_context`` offers the second set)."""
+	their permitted scope. A draft keeps the rows it already holds only while its project and date are the stored
+	ones, and a correction keeps the rows of the log it amends only when that log has the same company, project and
+	date and the user prepared it, so a log still survives a later reassignment but a changed date or another
+	user's log never lifts the rule. The operator's machines are those of the log's month and of today
+	(``get_portal_context`` offers the second set)."""
 	from card.materials import REVIEW_ROLES, has_any_role, operator_equipment, session_employee
 
 	# the only other role that creates a log is Card Operator; any extra role (Card User, ...) does not lift the rule
 	if has_any_role(REVIEW_ROLES):
 		return
-	kept = _stored_equipment(doc) | _amended_equipment(doc)
+	for row in doc.rows:
+		if not row.equipment:
+			frappe.throw(_("Row {0}: choose the equipment.").format(row.idx))
+	kept = _kept_equipment(doc)
 	employee = session_employee()
 	allowed = set(operator_equipment(employee, doc.log_date)) | set(operator_equipment(employee))
 	foreign = sorted({row.equipment for row in doc.rows} - kept - allowed)
@@ -261,9 +267,26 @@ def check_operator_equipment(doc):
 		)
 
 
-def _amended_equipment(doc):
+def _kept_equipment(doc):
+	"""The equipment an operator may keep on ``doc`` without operating it: the stored rows of a draft whose project and
+	date did not change, or the rows of the amended log when it is the same company, project and date and the user
+	prepared it."""
+	if not doc.is_new():
+		stored = frappe.db.get_value(DOCTYPE, doc.name, ["project", "log_date"], as_dict=True)
+		if stored and stored.project == doc.project and getdate(stored.log_date) == getdate(doc.log_date):
+			return _stored_equipment(doc)
+		return set()
 	original = doc.get("amended_from")
 	if not original:
+		return set()
+	head = frappe.db.get_value(DOCTYPE, original, ["company", "project", "log_date"], as_dict=True)
+	if not head or (head.company, head.project, getdate(head.log_date)) != (
+		doc.company,
+		doc.project,
+		getdate(doc.log_date),
+	):
+		return set()
+	if frappe.session.user not in log_preparers(frappe.get_doc(DOCTYPE, original)):
 		return set()
 	return set(
 		frappe.get_all(ROW_DOCTYPE, filters={"parent": original, "parenttype": DOCTYPE}, pluck="equipment")
@@ -524,6 +547,8 @@ def _return(doc, old, verification, reason):
 		frappe.throw(_("Only Card Manager may approve or return a daily log."), frappe.PermissionError)
 	if not reason:
 		frappe.throw(_("Enter the reason for returning the daily log."))
+	if len(reason) > RETURN_REASON_MAX:
+		frappe.throw(_("The reason is too long: {0} characters at most.").format(RETURN_REASON_MAX))
 	doc.update(
 		{
 			"approval_status": RETURNED,

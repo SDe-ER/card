@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { BottomSheet, Button, ErrorMessage, FormControl } from 'frappe-ui'
 import { errorText, isStale, type DailyLog } from '../data/dailyLog'
 import {
@@ -28,11 +28,20 @@ const visible = computed(
   () => isReviewer(props.roles) && props.log.docstatus === 1 && actions.value.length > 0,
 )
 
-onMounted(async () => {
-  if (!isReviewer(props.roles) || props.log.docstatus !== 1) return
-  // a failed hint only hides the buttons; the Desk link stays
-  actions.value = await reviewActions(props.log.name).catch(() => [])
-})
+// the buttons follow the log: after an approval or a return the log is read again and the offer is asked again
+let asked = 0
+watch(
+  () => [props.log.name, props.log.modified, props.log.approval_status, props.log.docstatus],
+  async () => {
+    const mine = ++asked
+    actions.value = []
+    if (!isReviewer(props.roles) || props.log.docstatus !== 1) return
+    // a failed hint only hides the buttons; the Desk link stays
+    const offered = await reviewActions(props.log.name).catch(() => [])
+    if (mine === asked) actions.value = offered
+  },
+  { immediate: true },
+)
 
 async function run(action: ReviewAction) {
   if (action === 'return' && returnNeedsReason(reason.value)) {
@@ -64,6 +73,7 @@ async function run(action: ReviewAction) {
       class="h-12 w-full"
       size="lg"
       variant="solid"
+      theme="blue"
       icon-left="lucide-check"
       :loading="busy === 'approve'"
       :label="__('Approve', [], 'Card Mobile')"
@@ -75,6 +85,7 @@ async function run(action: ReviewAction) {
       class="h-12 w-full"
       size="lg"
       variant="solid"
+      theme="blue"
       icon-left="lucide-check"
       :loading="busy === 'verify'"
       :label="__('Verify', [], 'Card Mobile')"

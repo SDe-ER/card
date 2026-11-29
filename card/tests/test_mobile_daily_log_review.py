@@ -151,6 +151,63 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 		user = self._user("both", ("Card Operator", "Card Supervisor"), company=self.company)
 		self.assertTrue(self._create(user).name)
 
+	def _cancel(self, user, name):
+		stamp = str(frappe.db.get_value(LOG, name, "modified"))
+		return self._as(user, v1.update_doc, LOG, name, data={"docstatus": 2, "modified": stamp})
+
+	def test_amending_a_foreign_log_does_not_lift_the_rule(self):
+		# a Card User reads every log of the company; amending a log he did not prepare keeps no machine
+		name = self._create(self.supervisor).name
+		self._submit(self.supervisor, name)
+		self._cancel(self.supervisor, name)
+		user = self._user("opuser2", ("Card Operator", "Card User"))
+		self._operate(self._equipment().name, self._employee(user).name)
+		with self.assertRaises(frappe.PermissionError):
+			self._create(user, amended_from=name)
+
+	def test_a_changed_date_or_project_drops_the_kept_rows(self):
+		employee = self._employee(self.operator)
+		self._operate(self.eq.name, employee.name)
+		doc = self._create(self.operator)
+		self._operate(self.eq.name, None)
+		stored = self._stored(doc.name)
+		row = {"name": stored.rows[0].name, "equipment": self.eq.name}
+		earlier = {"log_date": add_days(self.day, -1), "rows": [row], "modified": str(stored.modified)}
+		with self.assertRaises(frappe.PermissionError):
+			self._as(self.operator, v1.update_doc, LOG, doc.name, data=earlier)
+
+	def test_the_returned_correction_keeps_the_reassigned_machine(self):
+		employee = self._employee(self.operator)
+		self._operate(self.eq.name, employee.name)
+		name = self._create(self.operator).name
+		self._submit(self.operator, name)
+		self._review(self.manager, name, approval_status=RETURNED, return_reason="Too high")
+		self._operate(self.eq.name, None)
+		self._cancel(self.operator, name)
+		amended = self._create(self.operator, amended_from=name)
+		self.assertEqual(self._stored(amended.name).rows[0].equipment, self.eq.name)
+
+	def test_an_amendment_with_another_date_is_not_a_correction(self):
+		employee = self._employee(self.operator)
+		self._operate(self.eq.name, employee.name)
+		name = self._create(self.operator).name
+		self._submit(self.operator, name)
+		self._review(self.manager, name, approval_status=RETURNED, return_reason="Too high")
+		self._operate(self.eq.name, None)
+		self._cancel(self.operator, name)
+		with self.assertRaises(frappe.PermissionError):
+			self._create(self.operator, amended_from=name, log_date=add_days(self.day, -1))
+
+	def test_a_row_without_equipment_is_a_validation_error(self):
+		self._employee(self.operator)
+		with self.assertRaises(frappe.ValidationError):
+			self._as(
+				self.operator,
+				v1.create_doc,
+				LOG,
+				data={**self._body(), "rows": [{"equipment": None, "day_hours": 1}]},
+			)
+
 	# ---------- approve and return ----------
 	def _pending_log(self):
 		doc = self._create(self.supervisor)
@@ -169,6 +226,13 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 		seen = self._as(self.operator, v1.read_doc, LOG, name)
 		self.assertEqual((seen.approval_status, seen.return_reason), (RETURNED, "Hours too high"))
 		self.assertEqual(seen.returned_by, self.manager)
+
+	def test_a_return_reason_has_a_length_limit(self):
+		name = self._pending_log()
+		with self.assertRaises(frappe.ValidationError):
+			self._review(self.manager, name, approval_status=RETURNED, return_reason="x" * 501)
+		self._review(self.manager, name, approval_status=RETURNED, return_reason="x" * 500)
+		self.assertEqual(len(self._stored(name).return_reason), 500)
 
 	def test_manager_approves_and_a_supervisor_cannot(self):
 		name = self._pending_log()
@@ -211,17 +275,37 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 
 	def test_entry_reads_list_any_machine_of_the_permitted_company_only(self):
 		projects = self._as(self.supervisor, mobile_daily_log.list_entry_projects)
-		self.assertIn({"project": self.project, "company": self.company}, projects)
-		rows = self._as(self.supervisor, mobile_daily_log.list_entry_equipment, self.project)
-		self.assertIn(self.eq.name, [r.name for r in rows])
+		self.assertEqual(set(projects), {"rows", "truncated"})
+		# the company is the Project's, one row per project
+		self.assertEqual(
+			[r for r in projects["rows"] if r["project"] == self.project],
+			[{"project": self.project, "company": self.company}],
+		)
+		answer = self._as(self.supervisor, mobile_daily_log.list_entry_equipment, self.project)
+		self.assertEqual(set(answer), {"rows", "truncated"})
+		self.assertIn(self.eq.name, [r.name for r in answer["rows"]])
+		# no permlevel 1 field of Card Equipment (its company) for a Card Supervisor
+		self.assertTrue(all("company" not in r for r in answer["rows"]))
 		found = self._as(
 			self.supervisor, mobile_daily_log.list_entry_equipment, None, self.eq.equipment_name[-6:]
 		)
-		self.assertEqual([r.name for r in found], [self.eq.name])
+		self.assertEqual([r.name for r in found["rows"]], [self.eq.name])
 		# the same machine in another company leaves the supervisor's lists
 		frappe.db.set_value("Card Equipment", self.eq.name, "company", self._company_b())
-		rows = self._as(self.supervisor, mobile_daily_log.list_entry_equipment, self.project)
-		self.assertNotIn(self.eq.name, [r.name for r in rows])
+		answer = self._as(self.supervisor, mobile_daily_log.list_entry_equipment, self.project)
+		self.assertNotIn(self.eq.name, [r.name for r in answer["rows"]])
+
+	def test_search_text_is_taken_literally(self):
+		for txt in ("%", "_", "\\"):
+			with self.subTest(txt=txt):
+				answer = self._as(self.supervisor, mobile_daily_log.list_entry_equipment, None, txt)
+				self.assertEqual(answer["rows"], [])
+		answer = self._as(self.supervisor, mobile_daily_log.list_entry_equipment, None, "TEST-CUST-EQ")
+		self.assertIn(self.eq.name, [r.name for r in answer["rows"]])
+
+	def test_review_actions_answer_an_unknown_log_like_a_foreign_one(self):
+		with self.assertRaises(frappe.PermissionError):
+			self._as(self.supervisor, mobile_daily_log.get_review_actions, "CDL-NO-SUCH-LOG")
 
 	def test_logs_to_review_match_the_home_count_and_carry_no_money(self):
 		name = self._pending_log()

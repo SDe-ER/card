@@ -31,8 +31,12 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   runs in `validate` of Card Daily Log, so it covers Card Mobile, REST and Desk. Before, the DocPerm `if_owner`
   limited whose log an operator could read and write, not which machine he could put on it. A user who is only a Card
   Operator is refused (PermissionError) for equipment he does not operate (the machines of the log month and of today);
-  rows already on the log and rows of the log it amends are kept. Users with Card Supervisor, Card Manager or System
-  Manager are not limited. Rollback: revert the pull request.
+  an extra role such as Card User does not lift the rule. The limits of the exceptions: a draft keeps its stored rows
+  only while its project and date are unchanged, and a correction keeps the rows of the log it amends only when that
+  log has the same company, project and date and the user prepared it. A row without equipment is a validation error.
+  Users with Card Supervisor, Card Manager or System Manager are not limited. Rollback: revert the pull request.
+  The entry reads return the company of the Project, never the equipment's company (a Card Equipment field of level 1),
+  and bound their lists with a `truncated` flag; a return reason is limited to 500 characters on the server.
 
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real

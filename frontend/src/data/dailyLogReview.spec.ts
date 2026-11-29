@@ -87,7 +87,7 @@ describe('review calls', () => {
   })
 
   it('reads the entry lists and the review list with GET, and drops empty search terms', async () => {
-    fetchMock.mockImplementation(() => reply({ message: [] }))
+    fetchMock.mockImplementation(() => reply({ message: { rows: [], truncated: false } }))
     await entryProjects()
     await entryEquipment({ project: 'P1', txt: '' })
     await entryEquipment({ txt: 'loader' })
