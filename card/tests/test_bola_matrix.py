@@ -1081,6 +1081,43 @@ CASES = {
 		operator=True,
 		allowed=True,
 	),
+	"card.mobile_notifications.list_notifications": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="has_app_permission (portal role, or catalog-only Card User)",
+		isolation="None: the session user's own Notification Log rows (for_user = session user) about a Card Daily Log; paged on the server; no money",
+		unscoped="reads only the session user's own notifications; takes no record name",
+		operator=True,
+	),
+	"card.mobile_notifications.get_unread_count": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="has_app_permission (portal role, or catalog-only Card User)",
+		isolation="None: counts the session user's own unread Notification Log rows about a Card Daily Log",
+		unscoped="counts only the session user's own notifications; takes no record name",
+		operator=True,
+	),
+	"card.mobile_notifications.mark_read": Case(
+		method=POST,
+		roles=("Card Operator",),
+		gate="has_app_permission; the log must be the session user's own (for_user), else Not permitted (also for an unknown name)",
+		isolation="for_user = session user in the lookup: another user's notification is refused like an unknown one",
+		effects="Sets read = 1 on one of the session user's own Notification Log rows",
+		writes=True,
+		unscoped="changes only the session user's own notification",
+		own=lambda c: {"name": "NL-NOT-HERE"},
+		operator=True,
+	),
+	"card.mobile_notifications.mark_all_read": Case(
+		method=POST,
+		roles=("Card Operator",),
+		gate="has_app_permission (portal role, or catalog-only Card User)",
+		isolation="None: the session user's own unread Notification Log rows about a Card Daily Log; other apps' rows stay unread",
+		effects="Sets read = 1 on the session user's own unread Card notifications",
+		writes=True,
+		unscoped="changes only the session user's own notifications; takes no record name",
+		operator=True,
+	),
 	"card.mobile_management.list_projects": Case(
 		method=GET,
 		roles=("Card Supervisor",),
@@ -1270,6 +1307,10 @@ def _transfer_doc(employee, to_employee, item):
 # (card/, tests and patches excluded), per file and enclosing function: (count, why it is safe). A new site
 # fails test_ignore_permissions_sites_are_allowed until it is reviewed and listed here.
 IGNORE_PERMISSIONS_ALLOWED = {
+	("card/mobile_notifications.py", "make_returned_logs"): (
+		1,
+		"in-app Notification Log (type Alert, which Frappe never emails) addressed to a user who prepared the daily log; made on the save of a return that card.daily_log.check_transition already authorised; recipients come from the log's server-written preparer fields (test_mobile_notifications)",
+	),
 	("card/cash_disbursement.py", "request_replacement"): (
 		1,
 		"replacement payment inserted after the Card Manager role check, the create right on the payment DocType and the write check on the cancelled original (company checked); it is Pending, links the original, and posts nothing",
