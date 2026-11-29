@@ -41,22 +41,21 @@ def seed():
 		)
 		done += 1
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- standalone CI bootstrap run outside a request
-	_check(employee.name)
+	_check()
 	print(f"MY_CARDS_DONE {done}")
 
 
-def _check(employee):
+def _check():
 	"""Print what the operator's own screen would get (the server's answer, no secret), so a failed shot says why."""
 	from card import mobile_my_cards
 
 	# nosemgrep: frappe-setuser -- standalone CI script, demo operator session check
 	frappe.set_user(OPERATOR)
 	try:
-		print("MY_CARDS_USER_PERMISSIONS", sorted(frappe.permissions.get_user_permissions(OPERATOR)))
 		for year in (2026, None):
 			try:
 				page = mobile_my_cards.list_my_cards(year=year)
-				print("MY_CARDS_LIST", year, len(page["rows"]), employee)
+				print("MY_CARDS_LIST", year, len(page["rows"]))
 			except Exception as exc:
 				print("MY_CARDS_LIST_ERROR", year, type(exc).__name__, str(exc)[:200])
 	finally:
