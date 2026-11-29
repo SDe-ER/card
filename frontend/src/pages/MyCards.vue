@@ -29,7 +29,7 @@ const error = ref('')
 const loadingMore = ref(false)
 const lang = pageLang()
 const months = Array.from({ length: 12 }, (_, i) => i + 1)
-const hoursLabel = (hours: number) => `${formatHours(hours)} ${__('Hours', [], 'Card Mobile')}`
+const hoursLabel = (hours: number) => __('{0} hours', [formatHours(hours)], 'Card Mobile')
 
 const load = latestOnly((arg: { year: number; month?: number }) => listMyCards(arg), {
   start: () => {
@@ -146,16 +146,18 @@ reload()
         >
           <div class="min-w-0">
             <p class="truncate font-medium">{{ row.equipment_name || row.equipment }}</p>
+            <!-- each part in its own <bdi>, so the number stays next to its unit in a right-to-left line -->
             <p class="truncate text-sm text-ink-gray-5">
-              {{
-                [
+              <template
+                v-for="(part, n) in [
                   monthName(row.month, lang) + ' ' + row.year,
                   row.project,
                   hoursLabel(row.total_working_hours),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')
-              }}
+                ].filter(Boolean)"
+                :key="n"
+              >
+                <span v-if="n"> · </span><bdi>{{ part }}</bdi>
+              </template>
             </p>
           </div>
           <span class="flex shrink-0 items-center gap-2">

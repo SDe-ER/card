@@ -10854,3 +10854,7 @@ msgstr "الأيام"
 msgctxt "Card Mobile"
 msgid "No days on this card."
 msgstr "لا توجد أيام في هذا الكرت."
+
+msgctxt "Card Mobile"
+msgid "{0} hours"
+msgstr "{0} ساعة"

@@ -23,7 +23,7 @@ const route = useRoute()
 const data = ref<MyCard | null>(null)
 const error = ref('')
 const lang = pageLang()
-const hours = (value: number) => `${formatHours(value)} ${__('Hours', [], 'Card Mobile')}`
+const hours = (value: number) => __('{0} hours', [formatHours(value)], 'Card Mobile')
 
 async function load(name: string) {
   error.value = ''
@@ -90,7 +90,7 @@ watch(
           <div>
             <dt class="text-ink-gray-5">{{ __('Total hours', [], 'Card Mobile') }}</dt>
             <dd class="font-medium tabular-nums" data-testid="total-hours">
-              {{ hours(data.card.total_working_hours) }}
+              <bdi>{{ hours(data.card.total_working_hours) }}</bdi>
             </dd>
           </div>
         </dl>
@@ -121,9 +121,11 @@ watch(
               </p>
             </div>
             <div class="shrink-0 text-end tabular-nums">
-              <p class="font-medium">{{ hours(day.working_hours) }}</p>
+              <p class="font-medium">
+                <bdi>{{ hours(day.working_hours) }}</bdi>
+              </p>
               <p v-if="day.stopped_hours" class="text-sm text-ink-gray-5">
-                {{ __('Stopped', [], 'Card Mobile') }} {{ hours(day.stopped_hours) }}
+                {{ __('Stopped', [], 'Card Mobile') }} <bdi>{{ hours(day.stopped_hours) }}</bdi>
               </p>
             </div>
           </li>
