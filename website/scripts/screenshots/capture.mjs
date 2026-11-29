@@ -459,15 +459,19 @@ async function run() {
           }, s.setSelect);
           await page.waitForTimeout(2500);
         }
-        // selectValue picks an option of the first select of a form with Playwright (real input and change events);
-        // {key} is filled from the resolved names
+        // selectValue opens the first frappe-ui select of a form (a reka-ui combobox, not a native select) and
+        // clicks the option that shows {key}'s name
         if (s.selectValue) {
+          await page.locator("form [role=combobox]").first().click();
           await page
-            .locator("form select")
+            .locator("[role=option]", {
+              hasText: s.selectValue.replace(
+                /\{([^}]+)\}/g,
+                (_, k) => map[k] ?? "",
+              ),
+            })
             .first()
-            .selectOption(
-              s.selectValue.replace(/\{([^}]+)\}/g, (_, k) => map[k] ?? ""),
-            );
+            .click();
           await page.waitForTimeout(2500);
         }
         // setSelect redraws the page body, so a click on what it draws comes after it
