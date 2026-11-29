@@ -1,0 +1,89 @@
+/*
+ * Card Mobile motion. Only transform and opacity are animated, 150-300 ms (see tokens.css).
+ * prefers-reduced-motion zeroes the duration tokens and, below, removes the animations.
+ */
+
+/* page change (Vue Transition name="page"): slide in from the inline end, fade out */
+.page-enter-active {
+  transition:
+    opacity var(--motion-base) var(--motion-ease),
+    transform var(--motion-base) var(--motion-ease);
+}
+.page-leave-active {
+  transition: opacity var(--motion-fast) var(--motion-ease);
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateX(calc(var(--dir-sign) * var(--motion-distance)));
+}
+.page-leave-to {
+  opacity: 0;
+}
+
+/* staggered entrance: set --i (0, 1, 2 ...) on each item; the delay stops growing after 8 */
+.rise {
+  animation: rise var(--motion-slow) var(--motion-ease) both;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--motion-stagger));
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--motion-distance));
+  }
+}
+
+/* content swap (filter or tab change): re-keyed element fades in */
+.fade-in {
+  animation: fade-in var(--motion-base) var(--motion-ease) both;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* loading skeleton: opacity pulse only */
+.skeleton {
+  background: var(--card-section);
+  border-radius: var(--radius-control);
+  animation: skeleton-pulse 1200ms ease-in-out infinite;
+}
+@keyframes skeleton-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* press feedback on buttons and tappable cards */
+.app-column button:not(:disabled),
+.app-column a.press,
+.app-column .press {
+  transition: transform var(--motion-fast) var(--motion-ease);
+}
+.app-column button:not(:disabled):active,
+.app-column a.press:active,
+.app-column .press:active {
+  transform: scale(0.97);
+}
+
+/* bottom nav: the active mark grows from the middle */
+.nav-mark {
+  transform: scaleX(0);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.nav-active .nav-mark {
+  transform: scaleX(1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .fade-in,
+  .skeleton {
+    animation: none;
+  }
+  .app-column button:not(:disabled):active,
+  .app-column a.press:active,
+  .app-column .press:active {
+    transform: none;
+  }
+}

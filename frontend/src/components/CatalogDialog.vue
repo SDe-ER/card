@@ -143,7 +143,7 @@ function pick(item: { item_code: string; item_name: string }, uom = '') {
         data-testid="fits-switch"
       />
       <ErrorMessage :message="error" />
-      <ul class="divide-y divide-outline-gray-1">
+      <ul class="divide-y divide-card-line">
         <li v-for="item in items" :key="item.item_code" class="py-2">
           <component
             :is="readonly ? 'div' : 'button'"
@@ -151,7 +151,12 @@ function pick(item: { item_code: string; item_name: string }, uom = '') {
             class="flex min-h-[3.5rem] w-full items-center gap-3 text-start"
             @click="pick(item, item.stock_uom)"
           >
-            <Avatar :image="item.image || undefined" :label="item.item_name" shape="square" size="xl" />
+            <Avatar
+              :image="item.image || undefined"
+              :label="item.item_name"
+              shape="square"
+              size="xl"
+            />
             <div class="min-w-0">
               <span class="block truncate text-ink-gray-8">{{ item.item_name }}</span>
               <span class="block truncate text-xs text-ink-gray-5"
@@ -169,8 +174,13 @@ function pick(item: { item_code: string; item_name: string }, uom = '') {
               <FitBadge v-if="item.fit" class="mt-1" :fit="item.fit" :model="item.fit_model" />
             </div>
           </component>
-          <div v-if="item.alternatives.length" class="mt-1 flex flex-wrap items-center gap-1 ps-14">
-            <span class="text-xs text-ink-gray-5">{{ __('Alternatives', [], 'Card Mobile') }}:</span>
+          <div
+            v-if="item.alternatives.length"
+            class="mt-1 flex flex-wrap items-center gap-1 ps-14"
+          >
+            <span class="text-xs text-ink-gray-5"
+              >{{ __('Alternatives', [], 'Card Mobile') }}:</span
+            >
             <Button
               v-for="alt in item.alternatives"
               :key="alt.item_code"
@@ -189,7 +199,9 @@ function pick(item: { item_code: string; item_name: string }, uom = '') {
       >
         {{ __('No items found.', [], 'Card Mobile') }}
       </p>
-      <div v-if="loading" class="flex justify-center py-3"><LoadingIndicator class="size-5" /></div>
+      <div v-if="loading" class="flex justify-center py-3">
+        <LoadingIndicator class="size-5" />
+      </div>
       <Button
         v-else-if="hasMore"
         class="w-full"

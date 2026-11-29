@@ -169,7 +169,7 @@ async function save() {
     <div
       v-if="locked"
       data-testid="locked"
-      class="m-4 space-y-3 rounded-lg bg-surface-gray-1 p-4 text-ink-gray-6"
+      class="m-4 space-y-3 rounded-card bg-card-section p-4 text-ink-gray-6"
     >
       <p>{{ __('This daily log was sent to the supervisor; it can no longer be edited.') }}</p>
       <Button
@@ -184,7 +184,7 @@ async function save() {
     />
     <p
       v-else-if="!editing && !machines.length"
-      class="m-4 rounded-lg bg-surface-gray-1 p-4 text-ink-gray-6"
+      class="m-4 rounded-card bg-card-section p-4 text-ink-gray-6"
     >
       {{ __('No equipment is assigned to you this month.') }}
     </p>
@@ -257,7 +257,7 @@ async function save() {
 
       <p
         v-if="reasonsFailed"
-        class="rounded-lg bg-surface-amber-1 p-3 text-sm"
+        class="rounded-control border border-status-warn-line bg-status-warn-bg p-3 text-sm"
         role="status"
         data-testid="reasons-failed"
       >
@@ -265,7 +265,7 @@ async function save() {
       </p>
       <div
         v-if="stale"
-        class="space-y-2 rounded-lg bg-surface-amber-1 p-3 text-sm"
+        class="space-y-2 rounded-control border border-status-warn-line bg-status-warn-bg p-3 text-sm"
         role="alert"
         data-testid="stale"
       >
@@ -288,6 +288,7 @@ async function save() {
         class="h-12 w-full"
         size="lg"
         variant="solid"
+        theme="blue"
         type="submit"
         :loading="saving"
         :label="__('Save draft')"

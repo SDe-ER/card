@@ -11,12 +11,19 @@ const withNav = computed(() => !['Login', 'NoAccess', 'NotFound'].includes(Strin
 <template>
   <FrappeUIProvider>
     <!-- Phone UI only: on a wide screen the same UI sits in a centered 480 px column. -->
-    <div class="min-h-dvh bg-surface-gray-2">
+    <div class="min-h-dvh bg-card-section">
       <div
-        class="app-column relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-surface-base text-ink-gray-8 shadow-sm"
+        class="app-column relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-card-canvas text-card-ink shadow-sm"
       >
         <main class="flex-1" :class="withNav ? 'pb-nav' : ''">
-          <RouterView />
+          <RouterView v-slot="{ Component, route: current }">
+            <!-- one root element per page: the transition slides it in from the inline end -->
+            <Transition name="page" mode="out-in">
+              <div :key="String(current.name)">
+                <component :is="Component" />
+              </div>
+            </Transition>
+          </RouterView>
         </main>
         <BottomNav v-if="withNav" />
       </div>

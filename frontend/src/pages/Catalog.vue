@@ -57,6 +57,7 @@ watch(query, () => {
       class="h-12 w-full"
       size="lg"
       variant="solid"
+      theme="blue"
       icon-left="lucide-book-open"
       :disabled="!machine"
       :label="__('Browse catalog', [], 'Card Mobile')"

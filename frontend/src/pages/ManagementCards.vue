@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { ErrorMessage, LoadingIndicator } from 'frappe-ui'
+import { ErrorMessage } from 'frappe-ui'
+import SkeletonRows from '../components/SkeletonRows.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import TopBar from '../components/TopBar.vue'
 import { __ } from '../i18n'
@@ -34,21 +35,22 @@ listMonthlyCards()
     <ErrorMessage :message="error" />
     <p
       v-if="!available"
-      class="rounded-xl bg-surface-gray-1 p-4 text-ink-gray-6"
+      class="rounded-card bg-card-section p-4 text-ink-gray-6"
       data-testid="no-cards-right"
     >
       {{ __('Monthly cards are not available for your role.', [], 'Card Mobile') }}
     </p>
-    <LoadingIndicator v-else-if="!rows && !error" class="mx-auto size-6" />
-    <p v-else-if="rows && !rows.length" class="rounded-xl bg-surface-gray-1 p-4 text-ink-gray-6">
+    <SkeletonRows v-else-if="!rows && !error" />
+    <p v-else-if="rows && !rows.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
       {{ __('No monthly cards this month.', [], 'Card Mobile') }}
     </p>
-    <ul
-      v-else-if="rows"
-      class="divide-y divide-outline-gray-1 rounded-xl border border-outline-gray-1"
-      data-testid="cards"
-    >
-      <li v-for="row in rows" :key="row.name" class="flex items-center justify-between gap-2 p-3">
+    <ul v-else-if="rows" class="divide-y divide-card-line card-surface" data-testid="cards">
+      <li
+        v-for="(row, i) in rows"
+        :key="row.name"
+        class="rise flex items-center justify-between gap-2 p-3"
+        :style="{ '--i': i }"
+      >
         <div class="min-w-0">
           <p class="truncate font-medium">{{ row.equipment_name || row.equipment }}</p>
           <p class="truncate text-sm text-ink-gray-5">

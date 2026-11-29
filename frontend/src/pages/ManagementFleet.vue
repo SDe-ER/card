@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { ErrorMessage, LoadingIndicator } from 'frappe-ui'
+import { ErrorMessage } from 'frappe-ui'
+import SkeletonRows from '../components/SkeletonRows.vue'
 import TopBar from '../components/TopBar.vue'
 import {
   getManagementContext,
@@ -45,23 +46,28 @@ watch(ownership, (value) => load({ ownership: value }), { immediate: true })
         v-for="option in ['', ...ctx.ownership]"
         :key="option"
         type="button"
-        class="min-h-11 rounded-lg border border-outline-gray-1 px-3 text-sm"
-        :class="ownership === option ? 'bg-surface-gray-3 font-medium' : ''"
+        class="min-h-11 rounded-full border border-card-line bg-card-surface px-4 text-body-md"
+        :class="
+          ownership === option
+            ? '!border-card-accent-strong bg-status-info-bg font-medium text-status-info-fg'
+            : ''
+        "
         @click="ownership = option"
       >
         {{ option || __('All', [], 'Card Mobile') }}
       </button>
     </div>
-    <LoadingIndicator v-if="!rows && !error" class="mx-auto size-6" />
-    <p v-else-if="rows && !rows.length" class="rounded-xl bg-surface-gray-1 p-4 text-ink-gray-6">
+    <SkeletonRows v-if="!rows && !error" />
+    <p v-else-if="rows && !rows.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
       {{ __('No equipment found.', [], 'Card Mobile') }}
     </p>
     <ul
       v-else-if="rows"
-      class="divide-y divide-outline-gray-1 rounded-xl border border-outline-gray-1"
+      :key="ownership"
+      class="fade-in divide-y divide-card-line card-surface"
       data-testid="fleet"
     >
-      <li v-for="row in rows" :key="row.name" class="p-3">
+      <li v-for="(row, i) in rows" :key="row.name" class="rise p-3" :style="{ '--i': i }">
         <p class="truncate font-medium">{{ row.equipment_name || row.name }}</p>
         <p class="truncate text-sm text-ink-gray-5">
           {{ [row.current_project, row.ownership, row.operator_name].filter(Boolean).join(' · ') }}

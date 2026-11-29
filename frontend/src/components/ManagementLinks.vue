@@ -10,10 +10,11 @@ const links = [
 <template>
   <nav class="space-y-2" data-testid="management-links">
     <RouterLink
-      v-for="link in links"
+      v-for="(link, i) in links"
       :key="link.label"
       :to="link.to"
-      class="flex min-h-11 items-center gap-3 rounded-xl border border-outline-gray-1 p-3"
+      class="press rise flex min-h-11 items-center gap-3 card-surface p-3"
+      :style="{ '--i': i }"
     >
       <span :class="link.icon" class="size-5 shrink-0 text-ink-gray-5" aria-hidden="true" />
       <span class="grow">{{ __(link.label, [], 'Card Mobile') }}</span>

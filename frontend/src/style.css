@@ -1,4 +1,7 @@
 @import 'frappe-ui/style.css';
+/* design tokens and motion (tokens.css is the one definition; see tailwind.config.js) */
+@import './tokens.css';
+@import './motion.css';
 
 /* Safe areas (notch, Dynamic Island, home indicator) with viewport-fit=cover. */
 .app-column {
@@ -13,4 +16,11 @@
 
 .bottom-nav {
   padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Cards: a white 12 px container with a 1 px line on the canvas, no shadow. */
+@layer components {
+  .card-surface {
+    @apply rounded-card border border-card-line bg-card-surface;
+  }
 }

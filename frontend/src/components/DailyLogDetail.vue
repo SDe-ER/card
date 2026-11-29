@@ -41,13 +41,13 @@ function hours(value: number | null | undefined) {
   <div class="space-y-4 p-4" data-testid="daily-log-detail">
     <p
       v-if="saved && state === 'Draft'"
-      class="rounded-lg bg-surface-green-1 p-3 text-ink-green-3"
+      class="rounded-control border border-status-ok-line bg-status-ok-bg p-3 text-status-ok-fg"
       role="status"
     >
       {{ __('Draft saved. Send it to the supervisor when it is complete.') }}
     </p>
 
-    <section class="space-y-2 rounded-lg border border-outline-gray-1 p-4">
+    <section class="space-y-2 card-surface p-4">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
           <p class="truncate font-medium">{{ log.project }}</p>
@@ -73,7 +73,7 @@ function hours(value: number | null | undefined) {
       </p>
       <div
         v-else-if="state === 'Returned'"
-        class="space-y-1 rounded bg-surface-red-1 p-3 text-sm text-ink-red-4"
+        class="space-y-1 rounded-control border border-status-bad-line bg-status-bad-bg p-3 text-sm text-status-bad-fg"
         data-testid="state-help"
       >
         <p class="font-medium">{{ __('Returned for correction') }}</p>
@@ -88,7 +88,7 @@ function hours(value: number | null | undefined) {
       </div>
       <div
         v-if="correctionDue"
-        class="space-y-1 rounded bg-surface-red-1 p-3 text-sm text-ink-red-4"
+        class="space-y-1 rounded-control border border-status-bad-line bg-status-bad-bg p-3 text-sm text-status-bad-fg"
         data-testid="correction-due"
       >
         <p>
@@ -115,7 +115,7 @@ function hours(value: number | null | undefined) {
     <section
       v-for="row in log.rows"
       :key="row.name || row.equipment"
-      class="space-y-2 rounded-lg border border-outline-gray-1 p-4"
+      class="space-y-2 card-surface p-4"
       data-testid="log-row"
     >
       <p class="truncate font-medium">{{ row.equipment_name || row.equipment }}</p>
@@ -149,7 +149,7 @@ function hours(value: number | null | undefined) {
 
     <div
       v-if="stale"
-      class="space-y-2 rounded-lg bg-surface-amber-1 p-3 text-sm"
+      class="space-y-2 rounded-control border border-status-warn-line bg-status-warn-bg p-3 text-sm"
       role="alert"
       data-testid="stale"
     >
@@ -169,6 +169,7 @@ function hours(value: number | null | undefined) {
         class="h-12 w-full"
         size="lg"
         variant="solid"
+        theme="blue"
         icon-left="lucide-send"
         :loading="busy"
         :label="__('Send to supervisor')"
@@ -189,6 +190,7 @@ function hours(value: number | null | undefined) {
         class="h-12 w-full"
         size="lg"
         variant="solid"
+        theme="blue"
         icon-left="lucide-pencil"
         :label="__('Correct this daily log')"
         data-action="correct"
@@ -199,6 +201,7 @@ function hours(value: number | null | undefined) {
         class="h-12 w-full"
         size="lg"
         variant="solid"
+        theme="blue"
         icon-left="lucide-file-plus"
         :loading="busy"
         :label="__('Create corrected draft')"
@@ -208,7 +211,7 @@ function hours(value: number | null | undefined) {
       <a
         v-if="actions.includes('desk')"
         :href="deskUrl"
-        class="flex min-h-[3.5rem] items-center justify-between rounded-lg border border-outline-gray-1 p-4"
+        class="flex min-h-[3.5rem] items-center justify-between card-surface p-4"
         data-action="desk"
       >
         <span>{{ __('Open in Card Desk') }}</span>
