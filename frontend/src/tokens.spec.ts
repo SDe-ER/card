@@ -1,9 +1,10 @@
-import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 // Reads src/tokens.css, the one definition of the colours, and checks WCAG AA (4.5:1) for every
 // text and surface pair the screens use.
-const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8')
+const css = Object.values(
+  import.meta.glob('./tokens.css', { query: '?raw', import: 'default', eager: true }),
+)[0] as string
 const lightBlock = css.slice(0, css.indexOf(':root[dir'))
 
 function token(name: string): string {

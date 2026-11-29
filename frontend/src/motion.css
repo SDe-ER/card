@@ -44,7 +44,7 @@
 
 /* loading skeleton: opacity pulse only */
 .skeleton {
-  background: var(--card-section);
+  background: var(--card-line);
   border-radius: var(--radius-control);
   animation: skeleton-pulse 1200ms ease-in-out infinite;
 }
@@ -55,9 +55,7 @@
 }
 
 /* press feedback on buttons and tappable cards */
-.app-column button:not(:disabled),
-.app-column a.press,
-.app-column .press {
+:where(.app-column button:not(:disabled), .app-column .press) {
   transition: transform var(--motion-fast) var(--motion-ease);
 }
 .app-column button:not(:disabled):active,

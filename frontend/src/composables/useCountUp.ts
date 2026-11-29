@@ -19,7 +19,12 @@ export function useCountUp(target: Ref<number>, duration = DURATION_MS): Ref<num
 
   function run(to: number) {
     stop()
-    if (prefersReducedMotion() || typeof requestAnimationFrame !== 'function' || !duration) {
+    if (
+      prefersReducedMotion() ||
+      typeof requestAnimationFrame !== 'function' ||
+      !duration ||
+      !Number.isFinite(to)
+    ) {
       shown.value = to
       return
     }

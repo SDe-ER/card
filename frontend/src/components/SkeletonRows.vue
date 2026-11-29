@@ -4,7 +4,7 @@ withDefaults(defineProps<{ rows?: number }>(), { rows: 3 })
 </script>
 
 <template>
-  <div class="space-y-3" aria-hidden="true">
+  <div class="space-y-3" role="status" aria-busy="true">
     <div v-for="n in rows" :key="n" class="skeleton h-16 w-full" />
   </div>
 </template>

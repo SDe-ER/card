@@ -60,7 +60,8 @@ defineProps<{ home: HomeContext }>()
       <span class="grow">{{
         __('Equipment documents expired or expiring soon', [], 'Card Mobile')
       }}</span>
-      <span class="font-semibold"><CountUp :value="home.kpis.alerts.documents_expiring" /></span>
+      <!-- no count-up inside the alert: a screen reader would read every step -->
+      <span class="font-semibold tabular-nums">{{ home.kpis.alerts.documents_expiring }}</span>
     </section>
 
     <section
