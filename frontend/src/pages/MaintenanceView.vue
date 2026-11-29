@@ -48,8 +48,9 @@ async function step(status: MaintenanceStatus) {
     notes.value = ''
     await load()
   } catch (e) {
-    error.value = errorText(e)
+    const message = errorText(e)
     await load()
+    error.value = message
   } finally {
     busy.value = null
   }

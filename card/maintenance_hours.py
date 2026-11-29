@@ -83,11 +83,12 @@ def latest_reading(equipment):
 	return rows[0] if rows else None
 
 
-def _reset_since(equipment, since_date):
-	"""True when a submitted meter reset exists after ``since_date`` (any, when the date is unknown)."""
+def _reset_since(equipment, moment):
+	"""True when a submitted meter reset exists strictly after ``moment`` (the closing time of the report, or the end
+	of the service day of the machine's own fields); any reset at all when the baseline has no date."""
 	filters = {"equipment": equipment, "docstatus": 1, "is_meter_reset": 1}
-	if since_date:
-		filters["reading_datetime"] = [">=", f"{getdate(since_date)} 00:00:00"]
+	if moment:
+		filters["reading_datetime"] = [">", moment]
 	return bool(frappe.db.exists(READING, filters))
 
 
@@ -116,6 +117,7 @@ def baseline(equipment, machine=None):
 	report = (
 		{
 			"source": "report",
+			"moment": str(closed[0].closed_on),
 			"date": getdate(closed[0].closed_on),
 			"hours": flt(closed[0].hours_at_close) or None,
 		}
@@ -126,6 +128,7 @@ def baseline(equipment, machine=None):
 	if machine and (machine.last_service_date or flt(machine.last_service_meter)):
 		own = {
 			"source": "machine",
+			"moment": f"{getdate(machine.last_service_date)} 23:59:59" if machine.last_service_date else None,
 			"date": getdate(machine.last_service_date) if machine.last_service_date else None,
 			"hours": flt(machine.last_service_meter) or None,
 		}
@@ -181,7 +184,7 @@ def next_service(equipment):
 	)
 	reading = latest_reading(equipment) if start["hours"] else None
 	if reading:
-		if _reset_since(equipment, start["date"]):
+		if _reset_since(equipment, start["moment"]):
 			out["reason"] = "meter_reset"
 			return out
 		extra = card_hours_after(equipment, getdate(reading.reading_datetime))

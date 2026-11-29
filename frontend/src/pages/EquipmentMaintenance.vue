@@ -78,7 +78,8 @@ async function more() {
   try {
     const page = await listMaintenance(name, { type: type.value, start: rows.value.length })
     if (mine !== asked || !rows.value) return
-    rows.value = [...rows.value, ...page.rows]
+    const seen = new Set(rows.value.map((row) => row.name))
+    rows.value = [...rows.value, ...page.rows.filter((row) => !seen.has(row.name))]
     hasMore.value = page.has_more
   } catch (e) {
     if (mine === asked) error.value = errorText(e)

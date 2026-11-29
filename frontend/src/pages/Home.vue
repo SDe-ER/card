@@ -120,7 +120,7 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
       </RouterLink>
 
       <RouterLink
-        v-if="!home?.reviewer"
+        v-if="home && !home.reviewer"
         :to="{ name: 'MaintenanceMachines' }"
         class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
         style="--i: 3"

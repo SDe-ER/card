@@ -144,6 +144,13 @@ class TestMobileMaintenance(MaintenanceBase):
 		)
 		self.assertNotEqual(other["name"], first["name"])
 
+	def test_a_resend_with_another_stopped_flag_is_a_new_report(self):
+		args = {"equipment": self.eq, "maintenance_type": "Corrective", "description": "Engine noise"}
+		first = self._call(self.operator, mm.report_maintenance, **args)
+		second = self._call(self.operator, mm.report_maintenance, machine_stopped=1, **args)
+		self.assertNotEqual(first["name"], second["name"])
+		self.assertEqual(frappe.db.get_value(DOCTYPE, second["name"], "machine_stopped"), 1)
+
 	def test_report_input_is_checked(self):
 		for kwargs in (
 			{"maintenance_type": "Other", "description": "x"},
@@ -366,6 +373,23 @@ class TestNextService(MaintenanceBase):
 		block = self._next()
 		self.assertEqual((block["state"], block["reason"]), (mh.NO_DATA, "meter_reset"))
 		self.assertIsNone(block["remaining_hours"])
+
+	def test_a_reset_before_the_closing_of_the_report_does_not_block(self):
+		self._reading(self.eq, 1250, "2026-03-01 06:00:00")
+		self._reading(self.eq, 40, "2026-03-08 08:00:00", is_meter_reset=1, reset_reason="New meter")
+		self._raw_report(
+			self.A,
+			self.eq,
+			maintenance_type="Preventive",
+			status=CLOSED,
+			closed_on="2026-03-08 15:00:00",
+			hours_at_close=45,
+		)
+		self._reading(self.eq, 60, "2026-03-10 08:00:00")
+		block = self._next()
+		self.assertEqual(
+			(block["state"], block["baseline_source"], block["remaining_hours"]), (mh.OK, "report", 285)
+		)
 
 	def test_a_reading_below_the_baseline_gives_no_number(self):
 		self._reading(self.eq, 900, "2026-02-01 08:00:00")
