@@ -27,6 +27,21 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Affected: `card/mobile_scope.py` (`scoped_rows` takes the company narrowing of `scoped_count`), the Card Mobile
   daily log screens. Pull request #381. Permissions: no role created, no DocPerm or grant changed. No schema, no GL
   entry, no amount on any screen (DEC-20261128-004). Rollback: revert the pull request (code only).
+- **Daily log: a preparer never approves it, and an operator back-fills only assigned days of an open month**
+  (issue #359, Owner decision DEC-20261129-003, stacked on pull request #381). `card.daily_log.self_approval_rule`
+  now always refuses: the creator, editor, submitter and verifier of a Card Daily Log can never approve it, on Desk and
+  on mobile, for any role, whatever `Card Daily Log Settings.self_approval_rule` holds (the field is kept, hidden and
+  read-only; no schema removal) and `self_approved` is never set on a daily log. The monthly card and period run
+  self-approval rules are unchanged. Back-fill is month-level, because no dated operator history exists:
+  `check_operator_equipment` accepts equipment whose Card Monthly Card of the log's month names the operator (draft or
+  submitted); in the current month the equipment's own `operator` link counts too, but only from its
+  `assignment_date` on. A day of a past month is accepted only through that month's card. Residual: an operator on a
+  card, or linked this month, may log any day of that month from his floor on. On every operator save, today
+  included, a submitted Card Monthly Card for that equipment and month refuses the log. A daily log for a future day
+  is refused whatever its hours or loads (a zero-hour future log used to hold the duplicate-guard slot). The project
+  and company error no longer names the other company. Review roles are not restricted by the back-fill rule. Also:
+  the mobile equipment search error and the review error no longer disappear (frontend only), and unused Arabic
+  msgids were removed or reworded. Rollback: revert the pull request (code and one field flag).
 - **Server rule: a Card Operator logs only the equipment he operates** (issue #359). `card.daily_log.check_operator_equipment`
   runs in `validate` of Card Daily Log, so it covers Card Mobile, REST and Desk. Before, the DocPerm `if_owner`
   limited whose log an operator could read and write, not which machine he could put on it. A user who is only a Card

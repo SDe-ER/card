@@ -5,7 +5,7 @@
 Proven here: the row rules shared with the monthly card day rows (advisory shift limits, assignment on the log
 date, equipment status rule, stop reasons of the same company, 24 hours, future day), the duplicate guard (same
 date, project and equipment), the approval transitions on every route (form save, REST, ``frappe.client``), the
-no-self-approval rule per company (Warn by default, Refuse when set, no role exempt), the REST insert with
+no-self-approval rule (always Refuse for a preparer, whatever the stored setting, no role exempt), the REST insert with
 docstatus 1, and the company isolation (rows, project, record, list, amendment). All data is per-test and rolled
 back; no role is widened."""
 
@@ -288,14 +288,31 @@ class TestDailyLog(_CustomerCardsBase):
 			self._set_status(doc, daily_log.RETURNED, self.manager, "late")
 
 	# ---------- no self-approval (FR-121 style, per company) ----------
-	def test_self_approval_warns_by_default(self):
-		self.assertEqual(daily_log.self_approval_rule(self.company), daily_log.RULE_WARN)
+	def test_self_approval_is_refused_by_default(self):
+		self.assertEqual(daily_log.self_approval_rule(self.company), daily_log.RULE_REFUSE)
 		doc = self._log(user=self.manager)
-		doc = self._set_status(doc, "Approved", self.manager)
-		self.assertEqual(doc.approval_status, daily_log.APPROVED)
-		self.assertEqual(doc.self_approved, 1)
-		messages = [m.get("message", m) if isinstance(m, dict) else m for m in frappe.get_message_log()]
-		self.assertTrue(any("approve it yourself" in str(m) for m in messages))
+		with self.assertRaises(frappe.PermissionError):
+			self._set_status(doc, "Approved", self.manager)
+		stored = frappe.db.get_value(LOG, doc.name, ["approval_status", "self_approved"], as_dict=True)
+		self.assertEqual((stored.approval_status, stored.self_approved), (daily_log.PENDING, 0))
+
+	def test_preparer_cannot_approve_even_when_warn_is_stored(self):
+		self._rule(daily_log.RULE_WARN)
+		self.assertEqual(daily_log.self_approval_rule(self.company), daily_log.RULE_REFUSE)
+		both = self._user("sys-mgr", ("Card Manager", "System Manager"))
+		for offset, creator in enumerate((self.manager, both, "Administrator")):
+			with self.subTest(creator=creator):
+				doc = self._log(user=creator, log_date=add_days(self.day, -offset))
+				with self.assertRaises(frappe.PermissionError):
+					self._set_status(doc, "Approved", creator)
+				self.assertEqual(frappe.db.get_value(LOG, doc.name, "self_approved"), 0)
+
+	def test_a_user_who_is_not_a_preparer_approves(self):
+		self._rule(daily_log.RULE_WARN)
+		doc = self._set_status(self._log(), "Approved", self.manager)
+		self.assertEqual(
+			(doc.approval_status, doc.approved_by, doc.self_approved), ("Approved", self.manager, 0)
+		)
 
 	def test_self_approval_refused_when_the_company_says_so(self):
 		self._rule(daily_log.RULE_REFUSE)
@@ -326,12 +343,12 @@ class TestDailyLog(_CustomerCardsBase):
 		with self.assertRaises(frappe.PermissionError):
 			self._set_status(doc, "Approved", "Administrator")
 
-	def test_rule_of_another_company_does_not_apply(self):
+	def test_rule_is_the_same_for_every_company(self):
 		other = self._company_b()
 		frappe.get_doc(
 			{"doctype": SETTINGS, "company": other, "self_approval_rule": daily_log.RULE_REFUSE}
 		).insert(ignore_permissions=True)
-		self.assertEqual(daily_log.self_approval_rule(self.company), daily_log.RULE_WARN)
+		self.assertEqual(daily_log.self_approval_rule(self.company), daily_log.RULE_REFUSE)
 		self.assertEqual(daily_log.self_approval_rule(other), daily_log.RULE_REFUSE)
 
 	def test_approved_log_cancelled_by_an_approver_only(self):
@@ -357,10 +374,11 @@ class TestDailyLog(_CustomerCardsBase):
 			self._log([{"equipment": self.eq.name, "day_hours": -1}])
 		with self.assertRaises(frappe.ValidationError):
 			self._log(log_date=add_days(nowdate(), 1))
-		# a future log without hours is a plan, as a monthly card row without hours
-		self.assertEqual(
-			self._log([{"equipment": self.eq.name}], log_date=add_days(nowdate(), 1)).docstatus, 1
-		)
+		# DEC-20261129-003: a future day is refused with or without hours (it would hold the duplicate-guard slot)
+		with self.assertRaises(frappe.ValidationError):
+			self._log([{"equipment": self.eq.name}], log_date=add_days(nowdate(), 1))
+		with self.assertRaises(frappe.ValidationError):
+			self._doc([{"equipment": self.eq.name}], log_date=add_days(nowdate(), 1)).insert()
 
 	def test_equipment_listed_twice_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
@@ -475,8 +493,10 @@ class TestDailyLog(_CustomerCardsBase):
 		proj_b = self._raw(
 			"Project", "TEST-DL-PB-" + self.token, project_name="PB" + self.token, company=other
 		)
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaises(frappe.ValidationError) as caught:
 			self._log(project=proj_b)
+		# the message does not name the other company
+		self.assertNotIn(other, str(caught.exception))
 
 	def test_cross_company_record_refused_for_a_restricted_user(self):
 		other = self._company_b()

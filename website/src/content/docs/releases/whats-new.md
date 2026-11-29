@@ -25,6 +25,13 @@ per site.
   refuses a log for a machine an operator does not operate, also outside the phone. Card Mobile shows no money. No
   role and no permission was added. See [Card Mobile](/card/features/card-mobile/#supervisors-and-managers).
 
+- **2026-11-29 — Nobody approves a daily log they prepared, and operators back-fill only their own days.** The person
+  who created, edited, submitted or verified a daily log can never approve it, on the desk or on the phone, whatever
+  the role and whatever the company setting says. An operator can save a log only for a machine he operates in that
+  month (the monthly card of that month names him or, in the current month, the machine is linked to him from its
+  assignment date), and only while the monthly card of that machine and month is not yet submitted. A log for a
+  future day is always refused. No role and no permission was added.
+
 ## v4.16.0 — 2026-11-29
 
 Minor release on top of v4.15.0. It changes only how Card Mobile looks and moves. It changes no role, permission or data, and Card posts no accounting entry. Card Mobile shows no money. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.

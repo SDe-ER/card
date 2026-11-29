@@ -22,7 +22,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Label | Field name | Type | Options / link | Required |
 |---|---|---|---|---|
 | Company | `company` | Link | Company | Yes |
-| Daily log self-approval rule | `self_approval_rule` | Select | Warn only (daily log) · Refuse (daily log) | Yes |
+| Daily log self-approval rule <small>(hidden, read only)</small> | `self_approval_rule` | Select | Warn only (daily log) · Refuse (daily log) | Yes |
 | Daily log supervisor verification required | `require_supervisor_verification` | Check |  |  |
 
 
