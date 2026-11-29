@@ -10,8 +10,8 @@ Proven here, with the exact routes the phone uses (``frappe.api.v1`` create, upd
 - a user who is only a Card Operator is refused (PermissionError) for equipment he does not operate, with or
   without an Employee, and keeps the equipment already on his draft after a reassignment;
 - returning a log needs a reason, and the operator reads it; an approval by a Card Supervisor is refused;
-- back-fill (DEC-20261129-003): an operator saves a past day only for equipment he operates in that month (for a past
-  month: the operator of that month's monthly card; the equipment link counts only in the current month), and no
+- back-fill (DEC-20261129-003): an operator saves a past day only for equipment he operates in that month (month level: the
+  operator of that month's monthly card; in the current month the equipment link counts from its assignment date), and no
   operator save (today included) is accepted while a submitted monthly card exists for that equipment and month; a future day stays refused; a review role is
   not limited by that rule;
 - the three mobile reads (entry projects, entry equipment, logs to review, review actions) refuse a non-reviewer,
@@ -41,7 +41,8 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 		super().setUp()
 		# the operator-equipment rule is the subject of this class: it runs for real
 		self.operator_scope_patch.stop()
-		self.day = add_days(nowdate(), -2)
+		# a day of the current month, so the equipment link of the operator applies (month-level back-fill rule)
+		self.day = max(getdate(add_days(nowdate(), -2)), getdate(get_first_day(nowdate())))
 		self.eq = self._equipment()
 		frappe.db.set_value("Card Equipment", self.eq.name, "current_project", self.project)
 		self.supervisor = self._user("rsup", ("Card Supervisor",), company=self.company)
@@ -246,6 +247,17 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 			self._create(self.operator, log_date=last_month)
 		self.assertTrue(self._create(self.operator, log_date=get_first_day(nowdate())).name)
 
+	def test_current_month_link_counts_only_from_the_assignment_date(self):
+		self._operate(self.eq.name, self._employee(self.operator).name)
+		first = get_first_day(nowdate())
+		today = getdate(nowdate())
+		if today == first:
+			self.skipTest("needs a day of the current month before today")
+		frappe.db.set_value("Card Equipment", self.eq.name, "assignment_date", today)
+		with self.assertRaises(frappe.PermissionError):
+			self._create(self.operator, log_date=first)
+		self.assertTrue(self._create(self.operator, log_date=today).name)
+
 	def test_operator_backfill_needs_the_assignment_of_that_month(self):
 		employee = self._employee(self.operator)
 		last_month = add_days(get_first_day(nowdate()), -1)
@@ -280,6 +292,8 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 		self._operate(self.eq.name, self._employee(self.operator).name)
 		with self.assertRaises(frappe.ValidationError):
 			self._create(self.operator, log_date=add_days(nowdate(), 2))
+		with self.assertRaises(frappe.ValidationError):  # no hours either
+			self._create(self.operator, log_date=add_days(nowdate(), 2), rows=[{"equipment": self.eq.name}])
 
 	def test_a_review_role_is_not_limited_by_the_backfill_rule(self):
 		self._month_card(self.eq.name, getdate(self.day), 1)

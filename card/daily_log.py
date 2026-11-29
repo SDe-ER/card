@@ -178,18 +178,19 @@ def validate_log(doc):
 	project_company = frappe.db.get_value("Project", doc.project, "company")
 	if project_company != doc.company:
 		frappe.throw(
-			_("Project {0} belongs to company {1}; the daily log is for company {2}.").format(
-				doc.project, project_company, doc.company
-			),
+			_("Project {0} does not belong to the company of this daily log.").format(doc.project),
 			frappe.ValidationError,
 		)
 	_check_amended_from(doc)
 	if not doc.get("rows"):
 		frappe.throw(_("Add at least one equipment row to the daily log."))
-	check_child_companies(doc, "rows", "equipment")
-	check_operator_equipment(doc)
 	log_date = getdate(doc.log_date)
 	future = log_date > getdate(nowdate())
+	if future:
+		# Owner decision DEC-20261129-003: no daily log for a future day, with or without hours or loads
+		frappe.throw(_("Cannot record a daily log for a future day: {0}").format(doc.log_date))
+	check_child_companies(doc, "rows", "equipment")
+	check_operator_equipment(doc)
 	stored_equipment = _stored_equipment(doc)
 	seen = set()
 	over_limit = []
@@ -207,8 +208,6 @@ def validate_log(doc):
 		day, night, stopped = flt(row.day_hours), flt(row.night_hours), flt(row.stopped_hours)
 		if day < 0 or night < 0 or stopped < 0:
 			frappe.throw(_("Row {0}: hours cannot be negative.").format(row.idx))
-		if future and (day or night or stopped):
-			frappe.throw(_("Cannot record hours for a future day: {0}").format(doc.log_date))
 		if day + night + stopped > 24:
 			frappe.throw(
 				_("Row {0} ({1}): day, night and stopped hours together ({2}) exceed 24 hours.").format(
@@ -248,13 +247,14 @@ def check_operator_equipment(doc):
 	user's log never lifts the rule. The operator's machines are those of the log's month and of today
 	(``get_portal_context`` offers the second set).
 
-	Back-fill (Owner decision DEC-20261129-003): for a day before today the machine must be one he operated in the
-	log's month (not today's set). For a day in a PAST month only the operator named on that month's monthly card
-	counts; the current ``Card Equipment.operator`` link is accepted only for a day of the current month, because it
-	keeps no history (residual: an operator linked this month can still back-fill days of this month). On every
-	operator save, today included, no submitted monthly card may exist for that equipment and month. Review roles
-	are not affected by this part."""
-	from card.materials import REVIEW_ROLES, has_any_role, operator_equipment, session_employee
+	Assignment is month-level: no dated operator history exists. The machine must be one whose monthly card of the
+	log's month names him as operator (draft or submitted). In the CURRENT month the equipment's own
+	``operator`` link counts too, but only for days on or after its ``assignment_date`` (the date floor; the first day
+	of the month is the floor when it is empty). A day of a PAST month is accepted only through that month's card.
+	Residual: an operator named on a card, or linked this month, may log any day of that month from his floor on.
+	On every operator save, today included, no submitted monthly card may exist for that equipment and month. Review
+	roles are not affected by this part."""
+	from card.materials import REVIEW_ROLES, has_any_role, session_employee
 
 	# the only other role that creates a log is Card Operator; any extra role (Card User, ...) does not lift the rule
 	if has_any_role(REVIEW_ROLES):
@@ -264,13 +264,7 @@ def check_operator_equipment(doc):
 			frappe.throw(_("Row {0}: choose the equipment.").format(row.idx))
 	kept = _kept_equipment(doc)
 	employee = session_employee()
-	log_date, today = getdate(doc.log_date), getdate(nowdate())
-	if (log_date.year, log_date.month) < (today.year, today.month):
-		allowed = _month_card_equipment(employee, log_date)
-	elif log_date < today:
-		allowed = set(operator_equipment(employee, log_date))
-	else:
-		allowed = set(operator_equipment(employee, log_date)) | set(operator_equipment(employee))
+	allowed = _operator_equipment_on(employee, getdate(doc.log_date))
 	foreign = sorted({row.equipment for row in doc.rows} - kept - allowed)
 	if foreign:
 		frappe.throw(
@@ -282,11 +276,15 @@ def check_operator_equipment(doc):
 	_check_open_month(doc)
 
 
-def _month_card_equipment(employee, day):
-	"""The equipment whose monthly card of ``day``'s month names the employee as operator (draft or submitted)."""
+def _operator_equipment_on(employee, day):
+	"""The equipment the employee operates on ``day``, at month level: the monthly cards of that month that name
+	him (draft or submitted) and, for a day of the current month, the equipment he is linked to from its
+	assignment date on."""
+	from card.materials import ENDED_STATUS
+
 	if not employee:
 		return set()
-	return {
+	names = {
 		card.equipment
 		for card in frappe.get_all(
 			"Card Monthly Card",
@@ -295,6 +293,16 @@ def _month_card_equipment(employee, day):
 		)
 		if card.equipment and cint(card.month) == day.month
 	}
+	today = getdate(nowdate())
+	if (day.year, day.month) == (today.year, today.month):
+		for eq in frappe.get_all(
+			"Card Equipment",
+			filters={"operator": employee, "status": ["!=", ENDED_STATUS]},
+			fields=["name", "assignment_date"],
+		):
+			if not eq.assignment_date or getdate(eq.assignment_date) <= day:
+				names.add(eq.name)
+	return names
 
 
 def _check_open_month(doc):

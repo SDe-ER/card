@@ -32,14 +32,16 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   now always refuses: the creator, editor, submitter and verifier of a Card Daily Log can never approve it, on Desk and
   on mobile, for any role, whatever `Card Daily Log Settings.self_approval_rule` holds (the field is kept, hidden and
   read-only; no schema removal) and `self_approved` is never set on a daily log. The monthly card and period run
-  self-approval rules are unchanged. For a day before today, `check_operator_equipment` accepts only equipment the
-  operator operates in the log's month (today's set no longer applies); for a day of a past month only the operator
-  named on that month's monthly card counts. The current `Card Equipment.operator` link is accepted only for a day of
-  the current month, because it keeps no history (residual: an operator linked this month can still back-fill days of
-  this month). On every operator save, today included, a submitted Card Monthly Card for that equipment and month
-  refuses the log. Future days stay refused; review roles are not restricted by the new back-fill rule. Also: the
-  mobile equipment search error and the review error no longer disappear (frontend only), and two unused Arabic
-  msgids were removed. No role, DocPerm or GL change. Rollback: revert the pull request (code and one field flag).
+  self-approval rules are unchanged. Back-fill is month-level, because no dated operator history exists:
+  `check_operator_equipment` accepts equipment whose Card Monthly Card of the log's month names the operator (draft or
+  submitted); in the current month the equipment's own `operator` link counts too, but only from its
+  `assignment_date` on. A day of a past month is accepted only through that month's card. Residual: an operator on a
+  card, or linked this month, may log any day of that month from his floor on. On every operator save, today
+  included, a submitted Card Monthly Card for that equipment and month refuses the log. A daily log for a future day
+  is refused whatever its hours or loads (a zero-hour future log used to hold the duplicate-guard slot). The project
+  and company error no longer names the other company. Review roles are not restricted by the back-fill rule. Also:
+  the mobile equipment search error and the review error no longer disappear (frontend only), and unused Arabic
+  msgids were removed or reworded. Rollback: revert the pull request (code and one field flag).
 - **Server rule: a Card Operator logs only the equipment he operates** (issue #359). `card.daily_log.check_operator_equipment`
   runs in `validate` of Card Daily Log, so it covers Card Mobile, REST and Desk. Before, the DocPerm `if_owner`
   limited whose log an operator could read and write, not which machine he could put on it. A user who is only a Card

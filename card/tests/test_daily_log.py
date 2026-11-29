@@ -374,10 +374,11 @@ class TestDailyLog(_CustomerCardsBase):
 			self._log([{"equipment": self.eq.name, "day_hours": -1}])
 		with self.assertRaises(frappe.ValidationError):
 			self._log(log_date=add_days(nowdate(), 1))
-		# a future log without hours is a plan, as a monthly card row without hours
-		self.assertEqual(
-			self._log([{"equipment": self.eq.name}], log_date=add_days(nowdate(), 1)).docstatus, 1
-		)
+		# DEC-20261129-003: a future day is refused with or without hours (it would hold the duplicate-guard slot)
+		with self.assertRaises(frappe.ValidationError):
+			self._log([{"equipment": self.eq.name}], log_date=add_days(nowdate(), 1))
+		with self.assertRaises(frappe.ValidationError):
+			self._doc([{"equipment": self.eq.name}], log_date=add_days(nowdate(), 1)).insert()
 
 	def test_equipment_listed_twice_is_refused(self):
 		with self.assertRaises(frappe.ValidationError):
@@ -492,8 +493,10 @@ class TestDailyLog(_CustomerCardsBase):
 		proj_b = self._raw(
 			"Project", "TEST-DL-PB-" + self.token, project_name="PB" + self.token, company=other
 		)
-		with self.assertRaises(frappe.ValidationError):
+		with self.assertRaises(frappe.ValidationError) as caught:
 			self._log(project=proj_b)
+		# the message does not name the other company
+		self.assertNotIn(other, str(caught.exception))
 
 	def test_cross_company_record_refused_for_a_restricted_user(self):
 		other = self._company_b()
