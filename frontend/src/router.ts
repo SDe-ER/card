@@ -9,25 +9,29 @@ export const router = createRouter({
     { path: '/', name: 'Home', component: () => import('./pages/Home.vue') },
     { path: '/new', name: 'NewRequest', component: () => import('./pages/NewRequest.vue') },
     { path: '/requests', name: 'Requests', component: () => import('./pages/Requests.vue') },
-    // FR-150: Card Daily Log
+    // FR-150: Card Daily Log. `reviewerOk`: a reviewer without an Employee record enters too (issue #359)
     {
       path: '/daily-logs',
       name: 'DailyLogs',
+      meta: { reviewerOk: true },
       component: () => import('./pages/DailyLogList.vue'),
     },
     {
       path: '/daily-logs/new',
       name: 'DailyLogNew',
+      meta: { reviewerOk: true },
       component: () => import('./pages/DailyLogForm.vue'),
     },
     {
       path: '/daily-logs/:name',
       name: 'DailyLogView',
+      meta: { reviewerOk: true },
       component: () => import('./pages/DailyLogView.vue'),
     },
     {
       path: '/daily-logs/:name/edit',
       name: 'DailyLogEdit',
+      meta: { reviewerOk: true },
       component: () => import('./pages/DailyLogForm.vue'),
     },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
@@ -75,7 +79,8 @@ router.beforeEach(async (to) => {
   // an expired session: Frappe answers as Guest and resets the user_id cookie
   if (!ctx && !sessionUser()) return { name: 'Login' }
   if (ctx?.catalog_only) return CATALOG_ONLY_PAGES.includes(String(to.name)) || { name: 'Catalog' }
-  if (!ctx || !canEnter(ctx, !!to.meta.reviewer)) return { name: 'NoAccess' }
+  if (!ctx || !canEnter(ctx, !!to.meta.reviewer || !!to.meta.reviewerOk))
+    return { name: 'NoAccess' }
   if (to.name === 'Login') return { name: 'Home' }
   // the management view is for reviewers only; the server refuses everyone else as well
   if (to.meta.reviewer && !isReviewer(ctx.roles)) return { name: 'Home' }

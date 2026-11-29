@@ -125,6 +125,16 @@ async function resolve(ctx) {
       equipment: e.name,
     });
   }
+  // the project and the two daily logs of the Card Mobile review shots (seed_demo.py, ci_daily_logs.py)
+  map["prj:valley"] = await latest(ctx, "Project", {
+    project_name: "Valley Road Upgrade",
+  });
+  map["cdl:pending"] = await latest(ctx, "Card Daily Log", {
+    notes: "Card demo - pending review",
+  });
+  map["cdl:returned"] = await latest(ctx, "Card Daily Log", {
+    notes: "Card demo - returned",
+  });
   // the two fictitious invoices of ci_link_invoices.py (the Desk-button shots)
   map["si:unlinked"] = await latest(ctx, "Sales Invoice", {
     remarks: "Card demo - unlinked invoice",
@@ -447,6 +457,21 @@ async function run() {
               sel.dispatchEvent(new Event("change", { bubbles: true }));
             }
           }, s.setSelect);
+          await page.waitForTimeout(2500);
+        }
+        // selectValue opens the first frappe-ui select of a form (a reka-ui combobox, not a native select) and
+        // clicks the option that shows {key}'s name
+        if (s.selectValue) {
+          await page.locator("form [role=combobox]").first().click();
+          await page
+            .locator("[role=option]", {
+              hasText: s.selectValue.replace(
+                /\{([^}]+)\}/g,
+                (_, k) => map[k] ?? "",
+              ),
+            })
+            .first()
+            .click();
           await page.waitForTimeout(2500);
         }
         // setSelect redraws the page body, so a click on what it draws comes after it

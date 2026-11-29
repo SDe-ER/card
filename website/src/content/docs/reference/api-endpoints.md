@@ -37,6 +37,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.governance_workflows`](#card-governance-workflows) | 1 |
 | [`card.materials`](#card-materials) | 8 |
 | [`card.mobile`](#card-mobile) | 4 |
+| [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
@@ -375,6 +376,21 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_home_context` — What the home screen shows, by role. Operators get no KPI values at all; review roles get operational counts. No role gets money (DEC-20261128-004): nothing here computes revenue or cost, so there is nothing to leave out. The client is never the authority. Reads only.
 
 
+<h2 id="card-mobile-daily-log"><code>card.mobile_daily_log</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_daily_log.list_entry_projects` | GET | none |
+| `card.mobile_daily_log.list_entry_equipment` | GET | `project: str \| None = None`<br/>`txt: str \| None = None` |
+| `card.mobile_daily_log.list_logs_to_review` | GET | none |
+| `card.mobile_daily_log.get_review_actions` | GET | `name: str` |
+
+- `list_entry_projects` — The projects a reviewer can register a daily log for: those with equipment on them, in his permitted companies and projects, each with its company (a log takes the project's company).
+- `list_entry_equipment` — Machines a reviewer may put on a daily log: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it; ``txt`` searches name and code (at most SEARCH_LIMIT rows).
+- `list_logs_to_review` — The submitted daily logs waiting for the signed-in reviewer's own action, newest first: the same sets as the home count (``card.mobile.daily_log_review_scopes``). The hours are not listed; the log opens on its own.
+- `get_review_actions` — What the signed-in user may offer on one daily log: a subset of ``verify``, ``approve``, ``return``. A hint for the buttons only: the same rules run again when the approval is saved (``card.daily_log.check_transition``).
+
+
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>
 
 | Method path | HTTP methods | Arguments |
@@ -385,8 +401,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile_management.list_projects` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
 
 - `get_management_context` — The ownership and status choices of the fleet filters. The ownership choices are empty for a user who does not read the permlevel 1 ownership field.
-- `list_all_equipment` — Every machine in the user's permitted companies and projects, with its filters. No money. Returns `rows` and `truncated` (true when the list stops at the row limit).
-- `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted. No amount for any role (DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003). Returns `rows` and `truncated` (true when the list stops at the row limit).
+- `list_all_equipment` — Every machine that is not ended (stopped and in-maintenance machines stay in the fleet) in the user's permitted companies and projects, whoever operates it, with optional filters, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS machines matched). No money. ``ownership`` (permlevel 1) is returned, offered and accepted only for a user who reads that level.
+- `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS cards matched). No amount for any role (DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003).
 - `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. No revenue, cost or result for any role (DEC-20261128-004).
 
 

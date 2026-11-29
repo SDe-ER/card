@@ -8,6 +8,8 @@ submit. CARD stores no customer balances — the official Sales Invoice is
 created in S3; here only the classification, the mirror and the accrued
 customer amount are proven. All data is per-test and rolled back."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import flt
@@ -50,6 +52,11 @@ class _CustomerCardsBase(IntegrationTestCase):
 	def setUp(self):
 		self.token = frappe.generate_hash(length=8)
 		self.company = self._m["company"]
+		# Issue #359: most daily log tests use Card Operator users that operate no machine. The operator-equipment
+		# rule has its own tests (test_mobile_daily_log_review), which stop this patch.
+		self.operator_scope_patch = patch("card.daily_log.check_operator_equipment")
+		self.operator_scope_patch.start()
+		self.addCleanup(self.operator_scope_patch.stop)
 		frappe.db.set_single_value("Card Settings", "period_lock_date", None)
 		proj = frappe.new_doc("Project")
 		proj.project_name = "TEST-CUST-PRJ-" + self.token

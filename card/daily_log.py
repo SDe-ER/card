@@ -19,9 +19,9 @@ Approval (FR-121 style separation of duties): the approval fields are written by
 is checked in ``before_update_after_submit``; a cancel, through any route, reads the stored approval in
 ``before_cancel``. Only Card Manager or System Manager approves; a return needs a reason; an approved or returned
 log is final (cancel and amend). A user who created, edited or submitted the log, or any log it amends, is its
-preparer; when a preparer approves, the company's ``self_approval_rule`` (Card Daily Log Settings) decides:
-"Warn only" (the default, also with no settings record) approves with a warning and marks the log
-``self_approved``; "Refuse" refuses. No role is exempt.
+preparer; a preparer never approves the log (Owner decision DEC-20261129-003): the approval is always refused, on
+Desk and on mobile, for every role, whatever ``self_approval_rule`` (Card Daily Log Settings) holds. The stored
+field is kept but ignored, so ``self_approved`` is never set on a daily log.
 
 Supervisor step (opt-in per company, ``require_supervisor_verification``, default off = the two-step flow above):
 a submitted log is first "Verified by supervisor" by a Card Supervisor who is not its preparer, and only then
@@ -74,6 +74,7 @@ LOADS_SETTING = "daily_log_loads"
 LOAD_FIELDS = ("day_loads", "night_loads")
 
 APPROVER_ROLES = ("Card Manager", "System Manager")
+RETURN_REASON_MAX = 500
 SUPERVISOR_ROLE = "Card Supervisor"
 
 # written by the server only; a client value is never kept
@@ -99,15 +100,16 @@ def _company_rules(company):
 	row = company and frappe.db.get_value(
 		SETTINGS_DOCTYPE,
 		{"company": company},
-		["self_approval_rule", "require_supervisor_verification"],
+		["require_supervisor_verification"],
 		as_dict=True,
 	)
 	return row or frappe._dict()
 
 
 def self_approval_rule(company):
-	"""The company's rule for an approval by the log's own preparer: Refuse, or Warn only (default)."""
-	return RULE_REFUSE if _company_rules(company).get("self_approval_rule") == RULE_REFUSE else RULE_WARN
+	"""The rule for an approval by the log's own preparer: always Refuse. The company's stored
+	``self_approval_rule`` (Card Daily Log Settings) is ignored; ``company`` stays for the callers."""
+	return RULE_REFUSE
 
 
 def requires_supervisor_verification(company):
@@ -176,17 +178,19 @@ def validate_log(doc):
 	project_company = frappe.db.get_value("Project", doc.project, "company")
 	if project_company != doc.company:
 		frappe.throw(
-			_("Project {0} belongs to company {1}; the daily log is for company {2}.").format(
-				doc.project, project_company, doc.company
-			),
+			_("Project {0} does not belong to the company of this daily log.").format(doc.project),
 			frappe.ValidationError,
 		)
 	_check_amended_from(doc)
 	if not doc.get("rows"):
 		frappe.throw(_("Add at least one equipment row to the daily log."))
-	check_child_companies(doc, "rows", "equipment")
 	log_date = getdate(doc.log_date)
 	future = log_date > getdate(nowdate())
+	if future:
+		# Owner decision DEC-20261129-003: no daily log for a future day, with or without hours or loads
+		frappe.throw(_("Cannot record a daily log for a future day: {0}").format(doc.log_date))
+	check_child_companies(doc, "rows", "equipment")
+	check_operator_equipment(doc)
 	stored_equipment = _stored_equipment(doc)
 	seen = set()
 	over_limit = []
@@ -204,8 +208,6 @@ def validate_log(doc):
 		day, night, stopped = flt(row.day_hours), flt(row.night_hours), flt(row.stopped_hours)
 		if day < 0 or night < 0 or stopped < 0:
 			frappe.throw(_("Row {0}: hours cannot be negative.").format(row.idx))
-		if future and (day or night or stopped):
-			frappe.throw(_("Cannot record hours for a future day: {0}").format(doc.log_date))
 		if day + night + stopped > 24:
 			frappe.throw(
 				_("Row {0} ({1}): day, night and stopped hours together ({2}) exceed 24 hours.").format(
@@ -233,6 +235,118 @@ def validate_log(doc):
 			indicator="orange",
 		)
 	_check_duplicates(doc)
+
+
+def check_operator_equipment(doc):
+	"""Issue #359: a user without a review role logs hours for the equipment he operates, on every route
+	(Card Mobile, REST, Desk). The DocPerm ``if_owner`` limits whose log he reads and writes, not which machine
+	he puts on it. Card Supervisor, Card Manager and System Manager (and Administrator) log any equipment of
+	their permitted scope. A draft keeps the rows it already holds only while its project and date are the stored
+	ones, and a correction keeps the rows of the log it amends only when that log has the same company, project and
+	date and the user prepared it, so a log still survives a later reassignment but a changed date or another
+	user's log never lifts the rule. The operator's machines are those of the log's month and of today
+	(``get_portal_context`` offers the second set).
+
+	Assignment is month-level: no dated operator history exists. The machine must be one whose monthly card of the
+	log's month names him as operator (draft or submitted). In the CURRENT month the equipment's own
+	``operator`` link counts too, but only for days on or after its ``assignment_date`` (the date floor; the first day
+	of the month is the floor when it is empty). A day of a PAST month is accepted only through that month's card.
+	Residual: an operator named on a card, or linked this month, may log any day of that month from his floor on.
+	On every operator save, today included, no submitted monthly card may exist for that equipment and month. Review
+	roles are not affected by this part."""
+	from card.materials import REVIEW_ROLES, has_any_role, session_employee
+
+	# the only other role that creates a log is Card Operator; any extra role (Card User, ...) does not lift the rule
+	if has_any_role(REVIEW_ROLES):
+		return
+	for row in doc.rows:
+		if not row.equipment:
+			frappe.throw(_("Row {0}: choose the equipment.").format(row.idx))
+	kept = _kept_equipment(doc)
+	employee = session_employee()
+	allowed = _operator_equipment_on(employee, getdate(doc.log_date))
+	foreign = sorted({row.equipment for row in doc.rows} - kept - allowed)
+	if foreign:
+		frappe.throw(
+			_("You can only log hours for the equipment you operate: {0}").format(
+				_(", ", context="Card").join(foreign)
+			),
+			frappe.PermissionError,
+		)
+	_check_open_month(doc)
+
+
+def _operator_equipment_on(employee, day):
+	"""The equipment the employee operates on ``day``, at month level: the monthly cards of that month that name
+	him (draft or submitted) and, for a day of the current month, the equipment he is linked to from its
+	assignment date on."""
+	from card.materials import ENDED_STATUS
+
+	if not employee:
+		return set()
+	names = {
+		card.equipment
+		for card in frappe.get_all(
+			"Card Monthly Card",
+			filters={"operator": employee, "docstatus": ["<", 2], "year": day.year},
+			fields=["equipment", "month"],
+		)
+		if card.equipment and cint(card.month) == day.month
+	}
+	today = getdate(nowdate())
+	if (day.year, day.month) == (today.year, today.month):
+		for eq in frappe.get_all(
+			"Card Equipment",
+			filters={"operator": employee, "status": ["!=", ENDED_STATUS]},
+			fields=["name", "assignment_date"],
+		):
+			if not eq.assignment_date or getdate(eq.assignment_date) <= day:
+				names.add(eq.name)
+	return names
+
+
+def _check_open_month(doc):
+	"""An operator saves no day of a month whose monthly card for one of the rows' equipment is submitted."""
+	log_date = getdate(doc.log_date)
+	for equipment in sorted({row.equipment for row in doc.rows}):
+		for card in frappe.get_all(
+			"Card Monthly Card",
+			filters={"equipment": equipment, "docstatus": 1, "year": log_date.year},
+			fields=["month"],
+		):
+			if cint(card.month) == log_date.month:
+				frappe.throw(
+					_(
+						"The monthly card of equipment {0} for {1}-{2} is already submitted; hours can no longer be added to that month."
+					).format(equipment, log_date.year, f"{log_date.month:02d}"),
+					frappe.ValidationError,
+				)
+
+
+def _kept_equipment(doc):
+	"""The equipment an operator may keep on ``doc`` without operating it: the stored rows of a draft whose project and
+	date did not change, or the rows of the amended log when it is the same company, project and date and the user
+	prepared it."""
+	if not doc.is_new():
+		stored = frappe.db.get_value(DOCTYPE, doc.name, ["project", "log_date"], as_dict=True)
+		if stored and stored.project == doc.project and getdate(stored.log_date) == getdate(doc.log_date):
+			return _stored_equipment(doc)
+		return set()
+	original = doc.get("amended_from")
+	if not original:
+		return set()
+	head = frappe.db.get_value(DOCTYPE, original, ["company", "project", "log_date"], as_dict=True)
+	if not head or (head.company, head.project, getdate(head.log_date)) != (
+		doc.company,
+		doc.project,
+		getdate(doc.log_date),
+	):
+		return set()
+	if frappe.session.user not in log_preparers(frappe.get_doc(DOCTYPE, original)):
+		return set()
+	return set(
+		frappe.get_all(ROW_DOCTYPE, filters={"parent": original, "parenttype": DOCTYPE}, pluck="equipment")
+	)
 
 
 def _load_baselines(doc):
@@ -457,28 +571,17 @@ def _approve(doc, old, verification):
 	if verification and old != VERIFIED:
 		frappe.throw(_("A supervisor must verify this daily log before it is approved."))
 	user = frappe.session.user
-	self_approved = user in log_preparers(doc) or user == doc.get("verified_by")
-	if self_approved:
-		if self_approval_rule(doc.company) == RULE_REFUSE:
-			frappe.throw(
-				_(
-					"You created, edited or submitted this daily log; another approver must approve it (company rule: Refuse)."
-				),
-				frappe.PermissionError,
-			)
-		frappe.msgprint(
-			_(
-				"You created, edited or submitted this daily log and approve it yourself; it is marked for review (company rule: Warn)."
-			),
-			title=_("Daily log self-approval"),
-			indicator="orange",
+	if user in log_preparers(doc) or user == doc.get("verified_by"):
+		frappe.throw(
+			_("You created, edited or submitted this daily log; another approver must approve it."),
+			frappe.PermissionError,
 		)
 	doc.update(
 		{
 			"approval_status": APPROVED,
 			"approved_by": user,
 			"approved_on": now_datetime(),
-			"self_approved": 1 if self_approved else 0,
+			"self_approved": 0,
 		}
 	)
 
@@ -489,6 +592,8 @@ def _return(doc, old, verification, reason):
 		frappe.throw(_("Only Card Manager may approve or return a daily log."), frappe.PermissionError)
 	if not reason:
 		frappe.throw(_("Enter the reason for returning the daily log."))
+	if len(reason) > RETURN_REASON_MAX:
+		frappe.throw(_("The reason is too long: {0} characters at most.").format(RETURN_REASON_MAX))
 	doc.update(
 		{
 			"approval_status": RETURNED,

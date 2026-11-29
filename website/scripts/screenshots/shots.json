@@ -235,6 +235,40 @@
       "waitSel": "[data-testid='kpis']"
     },
     {
+      "name": "card-mobile-daily-log-new-reviewer",
+      "path": "/cdms/daily-logs/new",
+      "mobile": true,
+      "selectValue": "{prj:valley}",
+      "waitSel": "[data-testid='log-row']"
+    },
+    {
+      "name": "card-mobile-daily-logs-review",
+      "path": "/cdms/daily-logs",
+      "mobile": true,
+      "click": "[data-tab='review']",
+      "waitSel": "[data-testid='daily-log']"
+    },
+    {
+      "name": "card-mobile-daily-log-review-actions",
+      "path": "/cdms/daily-logs/{cdl:pending}",
+      "mobile": true,
+      "waitSel": "[data-action='approve']"
+    },
+    {
+      "name": "card-mobile-daily-log-return-sheet",
+      "path": "/cdms/daily-logs/{cdl:pending}",
+      "mobile": true,
+      "click": "[data-action='return']",
+      "waitSel": "[data-testid='return-sheet']"
+    },
+    {
+      "name": "card-mobile-daily-log-returned",
+      "path": "/cdms/daily-logs/{cdl:returned}",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='return-reason']"
+    },
+    {
       "name": "card-mobile-profile",
       "path": "/cdms/profile",
       "mobile": true,

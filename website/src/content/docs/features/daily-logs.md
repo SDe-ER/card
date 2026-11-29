@@ -50,7 +50,7 @@ The header identifies the log and shows its approval trail.
 - **Site supervisor** – optional link to a user.
 - **Daily log approval** – the approval status (read only).
 - **Daily log submitted by**, **Daily log verified by / on**, **Daily log approved by / on** – written by the server.
-- **Approved by its own preparer** – ticked when a preparer approved the log under the "Warn only" rule.
+- **Approved by its own preparer** – no longer set: a preparer can never approve the log (see No self-approval).
 - **Daily log return reason**, **returned by / on** – shown when the log was returned for correction.
 - **Notes** – free text.
 
@@ -106,11 +106,9 @@ are discarded.
 ### No self-approval
 
 A preparer is anyone who created, edited as a draft, submitted or verified the log, or any log it amends. When a
-preparer approves, the company's **Daily log self-approval rule** decides:
-
-- **Warn only (daily log)** – the default, also when the company has no settings record: the log is approved, a
-  warning is shown and **Approved by its own preparer** is ticked so the log can be reviewed later.
-- **Refuse (daily log)** – the approval is refused; another approver must approve.
+preparer tries to approve it, the approval is always refused and another approver must approve. This holds on the
+desk and on the phone, whatever the stored **Daily log self-approval rule** of the company says: that field is hidden
+and no longer used.
 
 No role is exempt, not even System Manager or Administrator. A verifier counts as a preparer for the approval.
 
@@ -127,7 +125,7 @@ One record per company (named after the company). A company without a record use
 | Field | Options | Default |
 |---|---|---|
 | Company | – | required |
-| Daily log self-approval rule | Warn only (daily log) / Refuse (daily log) | Warn only (daily log) |
+| Daily log self-approval rule | hidden, read only, ignored (always refuses) | – |
 | Daily log supervisor verification required | on / off | off (two-step flow: submit → approve) |
 
 Only System Manager can create or change these records; Card Manager can read them. A user restricted to some
@@ -209,6 +207,11 @@ When the switch is off, a daily log with loads is refused and the generation doe
 | Card Manager | Full use except delete; approve and return | Read |
 | System Manager | Full use including delete; approve and return | Create, change, delete |
 | Card User | Read, print, report | – |
+
+A user who is only a Card Operator can put on a log only the machines he operates (the machines of the log month and of
+today); the server refuses any other machine, on every route. A draft keeps the rows it already holds
+only while its project and date stay the same. A corrected log keeps the rows of the log it amends only when that log
+has the same company, project and date and the same user prepared it. Review roles are not limited by this rule.
 
 Company User Permissions apply: a restricted user sees and changes only the logs of their companies. Generating cards
 needs the right to create a monthly card of that company and project and to read its daily logs.

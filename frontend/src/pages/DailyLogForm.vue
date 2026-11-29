@@ -23,12 +23,21 @@ import {
   type LogMachine,
   type StopReason,
 } from '../data/dailyLog'
+import {
+  entryEquipment,
+  entryProjects,
+  isReviewer,
+  machineOf,
+  type EntryProject,
+} from '../data/dailyLogReview'
 import { getPortal } from '../data/needs'
 import { getSessionContext } from '../data/session'
 import { __ } from '../i18n'
 
 // FR-150: create a daily log, or edit a draft one. Only the operator's entries are sent; the
 // server checks the company, the project, each equipment's assignment that day and the hours.
+// Issue #359: a reviewer picks any project and any equipment of his scope; the machines come from
+// the server per project and by search, and the company is the project's.
 const route = useRoute()
 const router = useRouter()
 // fixed when the page opens: the global route changes before this page has left the screen
@@ -39,6 +48,17 @@ const error = ref('')
 const saving = ref(false)
 const company = ref('')
 const machines = ref<LogMachine[]>([])
+const reviewer = ref(false)
+const entryList = ref<EntryProject[]>([])
+const search = ref('')
+// a failed search has its own message: the next search clears it, the form error is not touched
+const searchError = ref('')
+const found = ref<LogMachine[]>([])
+// the server cut a list (a very large fleet): say so
+const truncated = ref(false)
+// only the newest project or search reply is used (a slower older one is dropped)
+let projectAsk = 0
+let searchAsk = 0
 const reasons = ref<StopReason[] | null>(null)
 const stored = ref<DailyLog | null>(null)
 const draft = ref<DraftLog>({ project: '', log_date: today(), notes: '', rows: [] })
@@ -54,13 +74,22 @@ async function load() {
   try {
     const [ctx, portal] = await Promise.all([getSessionContext(), getPortal()])
     machines.value = portal.machines
+    reviewer.value = isReviewer(ctx?.roles)
+    if (reviewer.value && !editing.value) {
+      const projects = await entryProjects()
+      entryList.value = projects.rows
+      truncated.value = projects.truncated
+      machines.value = []
+    }
     if (editing.value) {
       stored.value = await getLog(String(route.params.name))
       company.value = stored.value.company
+      // a reviewer editing a draft sees its own project selected
+      if (reviewer.value) entryList.value = [{ project: stored.value.project, company: stored.value.company }]
       draft.value = draftFrom(stored.value)
     } else {
-      company.value = ctx?.employee?.company || ''
-      const projects = projectOptions(portal.machines)
+      company.value = reviewer.value ? '' : ctx?.employee?.company || ''
+      const projects = reviewer.value ? entryOptions() : projectOptions(portal.machines)
       if (projects.length === 1) draft.value.project = projects[0].value
     }
     await loadReasons()
@@ -98,25 +127,72 @@ async function reload() {
   }
 }
 
+function entryOptions() {
+  return entryList.value.map((e) => ({ label: e.project, value: e.project }))
+}
+
 // a new log lists every machine of the chosen project; the operator removes the ones that did not work
 watch(
   () => draft.value.project,
-  (project, previous) => {
+  async (project, previous) => {
     if (editing.value || project === previous) return
-    draft.value.rows = project ? machinesOn(project, machines.value).map(newRow) : []
+    if (!reviewer.value) {
+      draft.value.rows = project ? machinesOn(project, machines.value).map(newRow) : []
+      return
+    }
+    error.value = ''
+    const asked = ++projectAsk
+    company.value = entryList.value.find((e) => e.project === project)?.company || ''
+    try {
+      const answer = project ? await entryEquipment({ project }) : { rows: [], truncated: false }
+      if (asked !== projectAsk || draft.value.project !== project) return
+      machines.value = answer.rows.map(machineOf)
+      truncated.value = answer.truncated
+      draft.value.rows = machines.value.map(newRow)
+    } catch (e) {
+      if (asked === projectAsk) error.value = errorText(e)
+    }
   },
 )
 
-const projects = computed(() => projectOptions(machines.value, stored.value?.project))
+// a reviewer finds any machine of his scope by name or code (server-side search)
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+watch(search, (txt) => {
+  clearTimeout(searchTimer)
+  searchError.value = ''
+  if (!reviewer.value || !txt.trim()) {
+    found.value = []
+    return
+  }
+  const asked = ++searchAsk
+  searchTimer = setTimeout(async () => {
+    try {
+      const answer = await entryEquipment({ txt: txt.trim() })
+      if (asked === searchAsk) {
+        found.value = answer.rows.map(machineOf)
+        searchError.value = ''
+      }
+    } catch (e) {
+      if (asked === searchAsk) searchError.value = errorText(e)
+    }
+  }, 300)
+})
+
+const projects = computed(() =>
+  reviewer.value
+    ? entryOptions()
+    : projectOptions(machines.value, stored.value?.project),
+)
 const addable = computed(() => {
   const listed = new Set(draft.value.rows.map((r) => r.equipment))
-  return machinesOn(draft.value.project, machines.value)
+  const pool = reviewer.value ? found.value : machinesOn(draft.value.project, machines.value)
+  return pool
     .filter((m) => !listed.has(m.name))
     .map((m) => ({ label: m.equipment_name || m.name, value: m.name }))
 })
 
 function addMachine() {
-  const machine = machines.value.find((m) => m.name === adding.value)
+  const machine = [...machines.value, ...found.value].find((m) => m.name === adding.value)
   if (machine) draft.value.rows.push(newRow(machine))
   adding.value = ''
 }
@@ -130,7 +206,9 @@ async function save() {
   error.value = ''
   stale.value = false
   if (!company.value) {
-    error.value = __('Your account is not linked to an employee of a company.')
+    error.value = reviewer.value
+      ? __('Choose a project.')
+      : __('Your account is not linked to an employee of a company.')
     return
   }
   if (!draft.value.project || !draft.value.log_date) {
@@ -179,12 +257,12 @@ async function save() {
       />
     </div>
     <ErrorMessage
-      v-else-if="!editing && !stored && error && !machines.length"
+      v-else-if="!editing && !stored && !reviewer && error && !machines.length"
       class="m-4"
       :message="error"
     />
     <p
-      v-else-if="!editing && !machines.length"
+      v-else-if="!editing && !reviewer && !machines.length"
       class="m-4 rounded-card bg-card-section p-4 text-ink-gray-6"
     >
       {{ __('No equipment is assigned to you this month.') }}
@@ -228,6 +306,19 @@ async function save() {
         @remove="draft.rows.splice(i, 1)"
       />
 
+      <FormControl
+        v-if="reviewer && draft.project"
+        v-model="search"
+        type="text"
+        size="lg"
+        :label="__('Find equipment')"
+        :placeholder="__('Name or code', [], 'Card Mobile')"
+        data-testid="equipment-search"
+      />
+      <ErrorMessage :message="searchError" data-testid="search-error" />
+      <p v-if="truncated" class="text-sm text-ink-gray-5" data-testid="truncated">
+        {{ __('Only the first rows are shown.', [], 'Card Mobile') }}
+      </p>
       <div v-if="addable.length" class="flex items-end gap-2">
         <FormControl
           v-model="adding"
