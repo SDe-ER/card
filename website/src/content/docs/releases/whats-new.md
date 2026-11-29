@@ -18,7 +18,13 @@ per site.
 
 ## Next release (merged, not yet released)
 
-- **Card Mobile looks cleaner and moves more smoothly.** Colours, text sizes and spacing are now the same on every
+_Nothing yet._
+
+## v4.16.0 — 2026-11-29
+
+Minor release on top of v4.15.0. It changes only how Card Mobile looks and moves. It changes no role, permission or data, and Card posts no accounting entry. Card Mobile shows no money. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
+- **2026-11-29 — Card Mobile looks cleaner and moves more smoothly.** Colours, text sizes and spacing are now the same on every
   screen. A status has the same colour everywhere: pending and draft are amber, approved is green, rejected is red,
   cancelled is grey. Pages slide in, cards appear one after another, numbers count up, and grey placeholders show
   while data loads. If your phone is set to reduce motion, none of this moves. Arabic and English both read in the
