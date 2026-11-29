@@ -140,6 +140,13 @@ class TestMobileDailyLogReview(_CustomerCardsBase):
 		self._as(self.operator, v1.update_doc, LOG, doc.name, data=body)
 		self.assertEqual(self._stored(doc.name).notes, "kept")
 
+	def test_an_extra_read_role_does_not_lift_the_operator_rule(self):
+		user = self._user("opuser", ("Card Operator", "Card User"))
+		self._operate(self.eq.name, self._employee(user).name)
+		with self.assertRaises(frappe.PermissionError):
+			self._create(user, equipment=self._equipment().name)
+		self.assertTrue(self._create(user).name)
+
 	def test_a_review_role_that_is_also_an_operator_is_not_limited(self):
 		user = self._user("both", ("Card Operator", "Card Supervisor"), company=self.company)
 		self.assertTrue(self._create(user).name)

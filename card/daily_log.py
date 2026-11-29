@@ -237,15 +237,16 @@ def validate_log(doc):
 
 
 def check_operator_equipment(doc):
-	"""Issue #359: a user who is only a Card Operator logs hours for the equipment he operates, on every route
+	"""Issue #359: a user without a review role logs hours for the equipment he operates, on every route
 	(Card Mobile, REST, Desk). The DocPerm ``if_owner`` limits whose log he reads and writes, not which machine
 	he puts on it. Card Supervisor, Card Manager and System Manager (and Administrator) log any equipment of
 	their permitted scope. Rows the log already holds, and rows of the log it amends, are kept as they are, so
 	a draft or a correction survives a later reassignment. The operator's machines are those of the log's month
 	and of today (``get_portal_context`` offers the second set)."""
-	from card.materials import _operator_only, operator_equipment, session_employee
+	from card.materials import REVIEW_ROLES, has_any_role, operator_equipment, session_employee
 
-	if not _operator_only(frappe.session.user):
+	# the only other role that creates a log is Card Operator; any extra role (Card User, ...) does not lift the rule
+	if has_any_role(REVIEW_ROLES):
 		return
 	kept = _stored_equipment(doc) | _amended_equipment(doc)
 	employee = session_employee()
