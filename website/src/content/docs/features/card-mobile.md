@@ -178,6 +178,33 @@ A return needs a reason. The operator sees the log as **Returned for correction*
 as described above. The server checks every action again when it is saved, including the company's rule for a user
 who prepared the log and approves it too (see [Daily logs](/card/features/daily-logs/)). Card Mobile shows no amount.
 
+### Diesel of one machine
+
+Open a machine from **Fleet** (review roles) or from your own machine list on the home screen to see its **Diesel**
+screen. Choose the last 7, 30 or 90 days.
+
+| Item | Meaning |
+|---|---|
+| Machine tank | The tank capacity of the machine |
+| Actual burn | Litres of submitted direct fills divided by the operating hours of the submitted monthly cards (card hours, an estimate of engine hours) |
+| Standard burn, difference, warning | Card Manager and System Manager only: the standard litres per hour of the machine, the difference in percent and the warning state when it is beyond the company threshold |
+| Fill log | Date, litres, project and **Draft** or **Submitted**. A draft is waiting for approval in Desk and does not count in the actual burn |
+
+A fill that goes to a project tank is never split across machines, so it is not part of any machine's burn. When the
+period has fewer than 20 operating hours or no direct fill, the screen says there is not enough data instead of
+showing a difference.
+
+The warning uses the company threshold of **Card Settings > Diesel variance anomaly thresholds**. A company with no row
+there uses the default of **10 %**, in the Diesel Variance Anomaly report as well. Only a System Manager can change
+that table.
+
+A Card Manager or System Manager can **Record a fill**: litres and date (not in the future). The fill is saved as a
+**draft** Project Diesel Fill for the machine's project, with the diesel supplier and the price that Card sets. It is
+never submitted from the phone: the operations review and the submit stay in Card Desk. The diesel supplier must be
+set in Card Settings. A Card Supervisor sees the log and the measured figures of any machine of his scope, and a Card
+Operator only those of a machine he operates, without the standard, the difference or the warning. No role sees a
+price, an amount or a supplier here.
+
 ### Planned screens
 
 Planned, not implemented:
@@ -188,7 +215,7 @@ Planned, not implemented:
 | Manager approvals | Managers |
 | My tools in custody | Operators |
 | Equipment, projects, assignment and transport views | By role |
-| Monthly cards and diesel | By role |
+| Monthly cards | By role |
 | Suppliers, costs, reports and notifications | By role |
 
 :::note[Operator web page]

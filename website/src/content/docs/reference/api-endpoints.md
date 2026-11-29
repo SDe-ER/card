@@ -38,6 +38,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.materials`](#card-materials) | 8 |
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
+| [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
@@ -385,10 +386,23 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile_daily_log.list_logs_to_review` | GET | none |
 | `card.mobile_daily_log.get_review_actions` | GET | `name: str` |
 
-- `list_entry_projects` — The projects a reviewer can register a daily log for: those with equipment on them, in his permitted companies and projects, each with its company (a log takes the project's company).
-- `list_entry_equipment` — Machines a reviewer may put on a daily log: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it; ``txt`` searches name and code (at most SEARCH_LIMIT rows).
+- `list_entry_projects` — The projects a reviewer can register a daily log for, as ``{"rows", "truncated"}``: those with equipment on them, in his permitted companies and projects, each with the company of the Project (a log takes the project's company). ``truncated`` is true when the read of the equipment was cut at MAX_ROWS.
+- `list_entry_equipment` — Machines a reviewer may put on a daily log, as ``{"rows", "truncated"}``: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it (at most MAX_ROWS); ``txt`` searches name and code; without a project at most SEARCH_LIMIT rows come back.
 - `list_logs_to_review` — The submitted daily logs waiting for the signed-in reviewer's own action, newest first: the same sets as the home count (``card.mobile.daily_log_review_scopes``). The hours are not listed; the log opens on its own.
 - `get_review_actions` — What the signed-in user may offer on one daily log: a subset of ``verify``, ``approve``, ``return``. A hint for the buttons only: the same rules run again when the approval is saved (``card.daily_log.check_transition``).
+
+
+<h2 id="card-mobile-diesel"><code>card.mobile_diesel</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_diesel.get_equipment_diesel` | GET | `equipment: str`<br/>`days: int = diesel_burn.DEFAULT_DAYS` |
+| `card.mobile_diesel.list_equipment_fills` | GET | `equipment: str`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_diesel.register_diesel_fill` | POST | `equipment: str`<br/>`litres: float`<br/>`date: str \| None = None`<br/>`remarks: str \| None = None` |
+
+- `get_equipment_diesel` — The diesel figures of one machine over a rolling window of 7 to 90 days. Everyone gets ``BASE_KEYS``; only a Card Manager or System Manager also gets the standard rate, the deviation and the threshold (``MANAGER_KEYS``) and the warning state. A role without them gets ``state`` ``measured`` or ``not_enough_data`` only. No money.
+- `list_equipment_fills` — The fill log of one machine, newest first, as ``{"rows", "has_more"}``: ``name``, ``date``, ``litres``, ``docstatus`` (0 is a draft waiting for approval in Desk, 1 is submitted) and ``project``. Cancelled fills are left out. Never a price, an amount, a supplier or an invoice.
+- `register_diesel_fill` — Record a diesel fill of one machine as a DRAFT Project Diesel Fill, for a Card Manager or System Manager only. Nothing is submitted or approved: the operations review and the submit stay in CARD Desk. The draft is saved with the normal permissions and rules of the Desk form (company, project and equipment checks); the price is set by the server from the company price and never returned. The same user, machine, date and litres inside ten minutes return the draft already made. Answers ``{"name", "status"}``.
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>

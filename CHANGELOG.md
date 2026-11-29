@@ -39,6 +39,35 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   7); whether an estimate may ever reach them is not decided.
 
 
+### Added
+- **Card Mobile: diesel of one machine** (issue #361, FR-201; Owner decisions DEC-20261129-003 item 5). A new screen
+  per machine, reachable from the fleet list (review roles) and from the operator's machine list, shows the machine
+  tank, the measured litres, the hours and the actual litres per hour over a rolling window of 7, 30 or 90 days,
+  and the fill log (date, litres, draft or submitted, project). Only a Card Manager or System Manager also sees the
+  standard litres per hour, the deviation and the warning state, and only they record a fill: a DRAFT
+  `Project Diesel Fill`, never submitted (submit and approval stay in Desk). A Card Supervisor sees any machine of his
+  permitted scope, a Card Operator only a machine he operates, without the standard, the deviation or the warning.
+  No role gets a price, amount, supplier or invoice. New: `card/diesel_burn.py` (the calculation, reusing the readers
+  of the Diesel Variance Anomaly report), `card/mobile_diesel.py` with `get_equipment_diesel` (GET),
+  `list_equipment_fills` (GET, paged) and `register_diesel_fill` (POST; litres above zero, date not in the future,
+  the Settings diesel supplier set, the machine in the user's company scope; saved with `doc.insert()` under the
+  user's own permissions, no `ignore_permissions`; a retry of the same entry within ten minutes returns the same
+  draft). `card/mobile_scope.py`: a mobile-only read grant of Project Diesel Fill for Card Supervisor with a fixed
+  list of level-0, non-money fields; no DocPerm is added (it would expose price and amount through REST and export).
+  Frontend: `frontend/src/pages/EquipmentDiesel.vue`, `frontend/src/data/diesel.ts`, route `/equipment/:name/diesel`.
+  Permissions: no role created, no DocPerm changed; the Card Settings threshold table already has level 2, where only
+  System Manager writes (now covered by a test). No schema, no GL entry, no patch. Rollback: revert the pull request
+  (code only; the draft fills already saved stay as ordinary drafts).
+
+### Changed
+- **Diesel variance threshold default: 10 %** (issue #361, DEC-20261129-003 item 5). The Diesel Variance Anomaly
+  report and the mobile diesel screen now share one rule, `card.diesel_burn.variance_threshold`: the company's row in
+  Card Settings `diesel_variance_thresholds`, or, when the company has no row, a default variance threshold of 10 %
+  (no litre minimum; the fill-without-hours and hours-without-fill flags stay off). Before, a company with no row had
+  no anomaly flag at all, so the report now marks a month whose variance reaches 10 % for such a company. A row with
+  every value off still flags nothing. The report message says when the default is used. No schema and no permission
+  change. Rollback: revert the pull request.
+
 ## [4.17.0] — 2026-11-29
 
 > **Prepared 2026-11-29** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).

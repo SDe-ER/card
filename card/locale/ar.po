@@ -10802,3 +10802,141 @@ msgstr "الصف {0}: اختر المعدة."
 #: card/daily_log.py
 msgid "The reason is too long: {0} characters at most."
 msgstr "السبب طويل جدًا: {0} حرفًا كحد أقصى."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Diesel"
+msgstr "السولار"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "{0} days"
+msgstr "{0} يوم"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Machine tank"
+msgstr "خزان المعدة"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "L"
+msgstr "لتر"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Actual burn"
+msgstr "الاستهلاك الفعلي"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "L/h"
+msgstr "لتر/ساعة"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Standard burn"
+msgstr "الاستهلاك القياسي"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "No standard rate"
+msgstr "لا يوجد معدل قياسي"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Burn is beyond the allowed range"
+msgstr "الاستهلاك خارج النطاق المسموح"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Difference from the standard"
+msgstr "الفرق عن القياسي"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Not enough hours or fills in this period to compare."
+msgstr "لا توجد ساعات أو تعبئات كافية في هذه الفترة للمقارنة."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "h"
+msgstr "ساعة"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Record a fill"
+msgstr "تسجيل تعبئة"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Fill log"
+msgstr "سجل التعبئة"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "No fills recorded."
+msgstr "لا توجد تعبئات مسجلة."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Show more"
+msgstr "عرض المزيد"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Litres"
+msgstr "اللترات"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Date"
+msgstr "التاريخ"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Save as draft"
+msgstr "حفظ كمسودة"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Enter the litres."
+msgstr "أدخل عدد اللترات."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "The date cannot be in the future."
+msgstr "لا يمكن أن يكون التاريخ في المستقبل."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "Fill saved as a draft. It waits for approval."
+msgstr "تم حفظ التعبئة كمسودة وهي في انتظار الاعتماد."
+
+#: card/mobile_diesel.py
+msgid "Choose a period of {0} to {1} days."
+msgstr "اختر فترة من {0} إلى {1} يومًا."
+
+#: card/mobile_diesel.py
+msgid "Invalid page"
+msgstr "رقم الصفحة أو حجمها غير صحيح"
+
+#: card/mobile_diesel.py
+msgid "Litres must be more than zero."
+msgstr "يجب أن تكون اللترات أكبر من صفر."
+
+#: card/mobile_diesel.py
+msgid "The fill date cannot be in the future."
+msgstr "لا يمكن أن يكون تاريخ التعبئة في المستقبل."
+
+#: card/mobile_diesel.py
+msgid "The diesel supplier is not set in Card Settings."
+msgstr "مورد السولار غير محدد في إعدادات Card."
+
+#: card/mobile_diesel.py
+msgid "The equipment is not on a project."
+msgstr "المعدة ليست على مشروع."
+
+#: card/mobile_diesel.py
+msgid "This company has no variance threshold in Card Settings: the default of {0} % is used."
+msgstr "لا يوجد حد للانحراف لهذه الشركة في إعدادات Card: يُستخدم الحد الافتراضي {0} %."

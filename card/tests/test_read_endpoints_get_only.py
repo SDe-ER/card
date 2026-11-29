@@ -27,6 +27,8 @@ READ_ONLY = (
 	"card.mobile_daily_log.list_entry_equipment",
 	"card.mobile_daily_log.list_logs_to_review",
 	"card.mobile_daily_log.get_review_actions",
+	"card.mobile_diesel.get_equipment_diesel",
+	"card.mobile_diesel.list_equipment_fills",
 )
 
 
