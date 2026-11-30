@@ -444,7 +444,9 @@
       "lang": "ar",
       "initScript": "pwa-install",
       "waitSel": "button:has-text('ثبّت التطبيق')",
-      "mobile": true
+      "mobile": true,
+      "scrollSel": "main section.card-surface:last-of-type",
+      "scrollBlock": "center"
     },
     {
       "name": "pr-p0-update-phone",
