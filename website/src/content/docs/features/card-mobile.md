@@ -180,7 +180,7 @@ who prepared the log and approves it too (see [Daily logs](/card/features/daily-
 
 ### My monthly cards
 
-Added after release v4.16.0. An operator opens **My monthly cards** from the home screen (`/cdms/my-cards`):
+Added after release v4.17.0. An operator opens **My monthly cards** from the home screen (`/cdms/my-cards`):
 
 | Screen | What it does |
 |---|---|

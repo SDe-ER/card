@@ -13,6 +13,8 @@ CODES = ("EX-01", "WL-02")
 
 
 def seed():
+	"""Print MY_CARDS_DONE only when the operator's own list returns the seeded cards; otherwise print
+	MY_CARDS_FAILED and the reason, and the workflow step fails on its grep."""
 	employee = frappe.db.get_value(
 		"Employee",
 		{"first_name": EMPLOYEE_NAME[0], "last_name": EMPLOYEE_NAME[1]},
@@ -20,11 +22,13 @@ def seed():
 		as_dict=True,
 	)
 	if not employee:
-		print("MY_CARDS_SKIPPED no demo operator")
+		print("MY_CARDS_FAILED no demo operator")
 		return
 	done = 0
 	for code in CODES:
 		equipment = frappe.db.get_value("Card Equipment", {"equipment_name": ["like", f"%({code})%"]}, "name")
+		if not equipment:
+			continue
 		card = frappe.db.get_value(
 			"Card Monthly Card",
 			{"equipment": equipment, "docstatus": ["<", 2]},
@@ -41,23 +45,28 @@ def seed():
 		)
 		done += 1
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- standalone CI bootstrap run outside a request
-	_check()
+	if not done:
+		print("MY_CARDS_FAILED no demo card was named for the operator")
+		return
+	listed = _listed()
+	if listed < done:
+		print(f"MY_CARDS_FAILED the operator's list returned {listed} of {done} cards")
+		return
 	print(f"MY_CARDS_DONE {done}")
 
 
-def _check():
-	"""Print what the operator's own screen would get (the server's answer, no secret), so a failed shot says why."""
+def _listed():
+	"""How many cards the operator's own screen gets for the current year (the server's answer; nothing secret is
+	printed), so a failed shot says why."""
 	from card import mobile_my_cards
 
 	# nosemgrep: frappe-setuser -- standalone CI script, demo operator session check
 	frappe.set_user(OPERATOR)
 	try:
-		for year in (2026, None):
-			try:
-				page = mobile_my_cards.list_my_cards(year=year)
-				print("MY_CARDS_LIST", year, len(page["rows"]))
-			except Exception as exc:
-				print("MY_CARDS_LIST_ERROR", year, type(exc).__name__, str(exc)[:200])
+		return len(mobile_my_cards.list_my_cards()["rows"])
+	except Exception as exc:
+		print("MY_CARDS_LIST_ERROR", type(exc).__name__, str(exc)[:200])
+		return 0
 	finally:
 		# nosemgrep: frappe-setuser -- standalone CI script
 		frappe.set_user("Administrator")

@@ -386,8 +386,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile_daily_log.list_logs_to_review` | GET | none |
 | `card.mobile_daily_log.get_review_actions` | GET | `name: str` |
 
-- `list_entry_projects` — The projects a reviewer can register a daily log for, as ``{"rows", "truncated"}``: those with equipment on them, in his permitted companies and projects, each with the company of the Project (a log takes the project's company). ``truncated`` is true when the read of the equipment was cut at MAX_ROWS.
-- `list_entry_equipment` — Machines a reviewer may put on a daily log, as ``{"rows", "truncated"}``: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it (at most MAX_ROWS); ``txt`` searches name and code; without a project at most SEARCH_LIMIT rows come back.
+- `list_entry_projects` — The projects a reviewer can register a daily log for: those with equipment on them, in his permitted companies and projects, each with its company (a log takes the project's company).
+- `list_entry_equipment` — Machines a reviewer may put on a daily log: any machine of his permitted scope that is not ended, whoever operates it. ``project`` lists the machines now on it; ``txt`` searches name and code (at most SEARCH_LIMIT rows).
 - `list_logs_to_review` — The submitted daily logs waiting for the signed-in reviewer's own action, newest first: the same sets as the home count (``card.mobile.daily_log_review_scopes``). The hours are not listed; the log opens on its own.
 - `get_review_actions` — What the signed-in user may offer on one daily log: a subset of ``verify``, ``approve``, ``return``. A hint for the buttons only: the same rules run again when the approval is saved (``card.daily_log.check_transition``).
 
