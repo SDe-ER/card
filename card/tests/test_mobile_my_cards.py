@@ -48,6 +48,9 @@ class TestMobileMyCards(IntegrationTestCase):
 		self.company = self._m["company"]
 		today = getdate(nowdate())
 		self.year, self.month = today.year, today.month
+		# the cards record days 1-5 of the current month: the clock stays on the 15th of it, so those days are never
+		# in the future (on the 1st-4th, or when the site date is ahead of the runner's, they would be)
+		self.enterContext(self.freeze_time(f"{today.year:04d}-{today.month:02d}-15 10:00:00.123456"))
 		self.other_month = add_months(today, 1).month  # a month no test card uses
 		self.op_user = self._user("op", ["Card Operator"])
 		self.op = self._employee(self.op_user, "Own")
