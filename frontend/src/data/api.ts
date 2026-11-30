@@ -13,6 +13,23 @@ export class ApiError extends Error {
   }
 }
 
+// The request never got an answer (no network, a dropped connection): `fetch` itself rejected. A page shows
+// this as "offline"; any other failure, including a bug in our own code, is not offline.
+export class NetworkError extends Error {
+  constructor(cause: unknown) {
+    super(cause instanceof Error ? cause.message : 'Network request failed')
+    this.name = 'NetworkError'
+  }
+}
+
+async function request(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (e) {
+    throw new NetworkError(e)
+  }
+}
+
 // Frappe returns user-facing messages in `_server_messages` (a JSON list of JSON objects).
 export function serverMessage(body: Record<string, unknown> | null): string {
   try {
@@ -64,14 +81,14 @@ async function handle<T>(method: string, res: Response): Promise<T> {
 
 export async function get<T>(method: string, params: Record<string, string> = {}): Promise<T> {
   const query = new URLSearchParams(params).toString()
-  const res = await fetch(`/api/method/${method}${query ? `?${query}` : ''}`, {
+  const res = await request(`/api/method/${method}${query ? `?${query}` : ''}`, {
     headers: { Accept: 'application/json' },
   })
   return handle<T>(method, res)
 }
 
 export async function post<T>(method: string, params: Record<string, unknown> = {}): Promise<T> {
-  const res = await fetch(`/api/method/${method}`, {
+  const res = await request(`/api/method/${method}`, {
     method: 'POST',
     headers: {
       Accept: 'application/json',
@@ -119,14 +136,16 @@ export async function listResource<T>(
   })
   if (params.filters) query.set('filters', JSON.stringify(params.filters))
   if (params.order_by) query.set('order_by', params.order_by)
-  const res = await fetch(`${resourceUrl(doctype)}?${query}`, {
+  const res = await request(`${resourceUrl(doctype)}?${query}`, {
     headers: { Accept: 'application/json' },
   })
   return handleResource<T[]>(res)
 }
 
 export async function getResource<T>(doctype: string, name: string): Promise<T> {
-  const res = await fetch(resourceUrl(doctype, name), { headers: { Accept: 'application/json' } })
+  const res = await request(resourceUrl(doctype, name), {
+    headers: { Accept: 'application/json' },
+  })
   return handleResource<T>(res)
 }
 
@@ -134,7 +153,7 @@ export async function insertResource<T>(
   doctype: string,
   data: Record<string, unknown>,
 ): Promise<T> {
-  const res = await fetch(resourceUrl(doctype), {
+  const res = await request(resourceUrl(doctype), {
     method: 'POST',
     headers: writeHeaders(),
     body: JSON.stringify(data),
@@ -147,7 +166,7 @@ export async function updateResource<T>(
   name: string,
   data: Record<string, unknown>,
 ): Promise<T> {
-  const res = await fetch(resourceUrl(doctype, name), {
+  const res = await request(resourceUrl(doctype, name), {
     method: 'PUT',
     headers: writeHeaders(),
     body: JSON.stringify(data),

@@ -34,6 +34,13 @@ export const router = createRouter({
       meta: { reviewerOk: true },
       component: () => import('./pages/DailyLogForm.vue'),
     },
+    // issue #359: the operator's own monthly cards, hours only (card/mobile_my_cards.py)
+    { path: '/my-cards', name: 'MyCards', component: () => import('./pages/MyCards.vue') },
+    {
+      path: '/my-cards/:name',
+      name: 'MyCardView',
+      component: () => import('./pages/MyCardView.vue'),
+    },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
     // issue #358: management view, reviewers only (the server refuses everyone else too)
     {
@@ -41,6 +48,14 @@ export const router = createRouter({
       name: 'ManagementFleet',
       meta: { reviewer: true },
       component: () => import('./pages/ManagementFleet.vue'),
+    },
+    // issue #361: diesel of one machine. A reviewer sees any machine of his scope, an operator only his own
+    // (`reviewerOk`: a reviewer without an Employee record enters; the server checks every call)
+    {
+      path: '/equipment/:name/diesel',
+      name: 'EquipmentDiesel',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/EquipmentDiesel.vue'),
     },
     {
       path: '/projects',
@@ -53,6 +68,12 @@ export const router = createRouter({
       name: 'ManagementCards',
       meta: { reviewer: true },
       component: () => import('./pages/ManagementCards.vue'),
+    },
+    // issue #360: the in-app notifications inbox (the server lists only the user's own)
+    {
+      path: '/notifications',
+      name: 'Notifications',
+      component: () => import('./pages/Notifications.vue'),
     },
     { path: '/profile', name: 'Profile', component: () => import('./pages/Profile.vue') },
     { path: '/login', name: 'Login', component: () => import('./pages/Login.vue') },

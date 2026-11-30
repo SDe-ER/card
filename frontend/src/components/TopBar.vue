@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import NotificationBell from './NotificationBell.vue'
+
 defineProps<{ title: string; back?: boolean }>()
 </script>
 
@@ -16,6 +18,9 @@ defineProps<{ title: string; back?: boolean }>()
       <span class="lucide-chevron-left size-5 rtl:rotate-180" aria-hidden="true" />
     </button>
     <h1 class="truncate text-headline-md font-semibold">{{ title }}</h1>
-    <div class="ms-auto"><slot /></div>
+    <div class="ms-auto flex items-center gap-1">
+      <slot />
+      <NotificationBell />
+    </div>
   </header>
 </template>

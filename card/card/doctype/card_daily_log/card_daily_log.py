@@ -6,7 +6,7 @@ generic FR-131 scope (card.company_scope, registered in hooks.py for this DocTyp
 from frappe.model.document import Document
 from frappe.utils import cint
 
-from card import daily_log
+from card import daily_log, mobile_notifications
 
 
 class CardDailyLog(Document):
@@ -23,6 +23,10 @@ class CardDailyLog(Document):
 
 	def before_update_after_submit(self):
 		daily_log.check_transition(self)
+
+	def on_update_after_submit(self):
+		# issue #360: a return tells the preparers in the app (in-app only, never an email)
+		mobile_notifications.notify_returned(self)
 
 	def before_cancel(self):
 		daily_log.check_cancel(self)

@@ -1,19 +1,26 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRoute } from 'vue-router'
-import { ErrorMessage } from 'frappe-ui'
 import SkeletonRows from '../components/SkeletonRows.vue'
+import StateView from '../components/StateView.vue'
 import TopBar from '../components/TopBar.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import { getPortal, type PortalContext } from '../data/needs'
+import { errorText } from '../data/dailyLog'
+import { errorKind, type StateKind } from '../data/states'
 
 const route = useRoute()
 const portal = ref<PortalContext | null>(null)
 const error = ref('')
+const kind = ref<StateKind>('error')
 
 getPortal()
   .then((p) => (portal.value = p))
-  .catch((e: Error) => (error.value = e.message))
+  .catch((e: unknown) => {
+    error.value = errorText(e)
+    kind.value = errorKind(e)
+  })
+const reload = () => window.location.reload()
 </script>
 
 <template>
@@ -27,13 +34,12 @@ getPortal()
       {{ __('Your request was sent to the supervisor.') }}
     </p>
     <SkeletonRows v-if="!portal && !error" />
-    <ErrorMessage :message="error" />
-    <p
-      v-if="portal && !portal.requests.length"
-      class="rounded-card bg-card-section p-4 text-ink-gray-6"
-    >
-      {{ __('No requests yet.') }}
-    </p>
+    <StateView v-if="error" :kind="kind" :message="error" retry @retry="reload" />
+    <StateView
+      v-else-if="portal && !portal.requests.length"
+      kind="empty"
+      :title="__('No requests yet.')"
+    />
     <article
       v-for="(r, n) in portal?.requests ?? []"
       :key="r.name"

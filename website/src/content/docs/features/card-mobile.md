@@ -15,7 +15,7 @@ The current release covers the operator side of [equipment needs](/card/features
 sees his machines, asks for parts, consumables and tools, and follows his requests. Card Users can also open a
 read-only parts catalog. Operators can also record their [daily logs](/card/features/daily-logs/) on the phone
 (see [Daily logs on the phone](#daily-logs-on-the-phone)). Supervisor and manager approvals, custody and
-notifications on the phone are planned (see [Planned screens](#planned-screens)).
+notifications arrive in the app (see [Notifications and system states](#notifications-and-system-states)).
 
 :::caution[Device support]
 Installation on real iPhone and Android phones has not been tested yet. Device support will be stated only after
@@ -178,6 +178,78 @@ A return needs a reason. The operator sees the log as **Returned for correction*
 as described above. The server checks every action again when it is saved, including the company's rule for a user
 who prepared the log and approves it too (see [Daily logs](/card/features/daily-logs/)). Card Mobile shows no amount.
 
+### Notifications and system states
+
+Added in release v4.18.0. A bell with the number of unread notifications sits on the top bar of every screen
+(a Card User who can only open the catalog has no bell). It opens **Notifications** (`/cdms/notifications`), the
+user's own notifications, newest first:
+
+| Element | What it does |
+|---|---|
+| **All** / **Unread** | Filters the list; the server pages it, **Load more** asks for the next page |
+| A notification | Shows what happened, the project and date, and the reason; tapping it marks it read on the server and opens the daily log |
+| **Mark all as read** | Marks every unread Card notification of the user as read |
+
+Today one event makes a notification: a daily log is **returned for correction**. Every user who prepared the log
+(created, saved, submitted or verified it) gets one, except the user who returned it. It is written in the user's own
+language, and a second return of the same log makes no second notification. Only a user who may read the log is told. Notifications are in the app only: Card
+sends **no email** for them, whatever the user's notification settings say. A user reads and marks only their own
+notifications; the server refuses any other. Card Mobile shows no amount.
+
+Every list page shows the same messages for the same situation: **Nothing here yet** (empty), **You are offline**
+(no connection, with **Try again**), **Something went wrong** (the server refused or failed, with the server's own
+words) and **This period is locked** (a closed accounting period; ready as a component, no page shows it yet).
+Grey placeholders show while a list loads. They follow the reduced-motion setting of the phone.
+
+Not built: notifications for approval requests (a reviewer opens the **To review** tab), push notifications to the
+phone, and the optional period-lock alerts of Card Settings.
+
+### My monthly cards
+
+Added after release v4.17.0. An operator opens **My monthly cards** from the home screen (`/cdms/my-cards`):
+
+| Screen | What it does |
+|---|---|
+| My monthly cards | The operator's own cards of a year (the current year by default), newest month first; a year and a month filter; **Show more** loads the next page |
+| Monthly card | The period, machine, project, shift, working days, total hours and the hours of each day |
+
+- Read only and hours only. The screens show no rate, amount, invoice, customer or supplier.
+- The operator sees only the cards that name him as the operator, in his own company and projects. Another
+  operator's card is refused by the server.
+- No permission was added on the Card Monthly Card itself: a Card Operator still cannot open it in Desk, in reports or
+  through the REST API.
+- A card holds one shift and one total of working hours. The split into day and night hours exists only on the
+  [daily log](/card/features/daily-logs/).
+
+### Diesel of one machine
+
+Open a machine from **Fleet** (review roles) or from your own machine list on the home screen to see its **Diesel**
+screen. Choose the last 7, 30 or 90 days.
+
+| Item | Meaning |
+|---|---|
+| Machine tank | The tank capacity of the machine |
+| Actual burn | Litres of submitted direct fills divided by the operating hours: the engine hours of the meter readings when they cover the period, otherwise the hours of the submitted monthly cards (card hours, an estimate). The screen names the basis. This is the basis of the Diesel Variance Anomaly report |
+| Standard burn, difference, warning | Card Manager and System Manager only: the standard litres per hour of the machine, the difference in percent and the warning state when it is beyond the company threshold |
+| Fill log | Date, litres, project and **Draft** or **Submitted**. A draft is waiting for approval in Desk and does not count in the actual burn |
+
+A fill that goes to a project tank is never split across machines, so it is not part of any machine's burn. When the
+period has fewer than 20 operating hours or no direct fill, the screen says there is not enough data instead of
+showing a difference.
+
+The warning uses the company threshold of **Card Settings > Diesel variance anomaly thresholds**. A company with no row
+there uses the default of **10 %**, in the Diesel Variance Anomaly report as well. Only a System Manager can change
+that table.
+
+A Card Manager or System Manager can **Record a fill**: litres and date (not in the future). The fill is saved as a
+**draft** Project Diesel Fill for the machine's project, with the diesel supplier and the price that Card sets. It is
+never submitted from the phone: the operations review and the submit stay in Card Desk. The diesel supplier must be
+set in Card Settings. A Card Supervisor sees the log and the measured figures of any machine of his scope, and a Card
+Operator only those of a machine he operates, without the standard, the difference or the warning. No role sees a
+price, an amount or a supplier here.
+
+Every figure and every fill in the log respects the user's Project User Permissions. An operator sees a machine from the day he was put on it (the assignment date of the machine, or the first day of the earliest month whose monthly card names him), never its earlier history. Each time the form opens it makes a key, so a double tap or a retry saves one draft and says it was already saved (a retry with other litres or another date is refused), while a second fill of the same litres from a new form is saved. One fill is at most 5000 litres. A fill dated in the past goes to the project the machine was on that day, and a notice appears when the machine had no assignment on that project.
+
 ### Planned screens
 
 Planned, not implemented:
@@ -188,7 +260,7 @@ Planned, not implemented:
 | Manager approvals | Managers |
 | My tools in custody | Operators |
 | Equipment, projects, assignment and transport views | By role |
-| Monthly cards and diesel | By role |
+| Monthly cards for reviewers, and diesel | By role |
 | Suppliers, costs, reports and notifications | By role |
 
 :::note[Operator web page]
