@@ -787,7 +787,9 @@ def _message(show_rates, threshold):
 	]
 	if not threshold:
 		parts.append(
-			_("The anomaly thresholds of this company in Card Settings are all switched off: nothing is flagged.")
+			_(
+				"The anomaly thresholds of this company in Card Settings are all switched off: nothing is flagged."
+			)
 		)
 	elif threshold.get("is_default"):
 		parts.append(

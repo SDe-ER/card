@@ -188,7 +188,9 @@ def list_equipment_fills(equipment: str, start: int = 0, page_length: int = 20):
 	order_by = "date desc, name desc"
 	limit = start + page_length + 1
 	if kind == "reviewer":
-		rows = scoped_rows(FILL, FILL_FIELDS, filters, project_field="project", order_by=order_by, limit=limit)
+		rows = scoped_rows(
+			FILL, FILL_FIELDS, filters, project_field="project", order_by=order_by, limit=limit
+		)
 	else:
 		scope = _scope(FILL)
 		or_filters = None
