@@ -137,6 +137,14 @@ async function resolve(ctx) {
   map["cdl:returned"] = await latest(ctx, "Card Daily Log", {
     notes: "Card demo - returned",
   });
+  // a monthly card of the demo operator (ci_my_cards.py): the Card Mobile "My monthly cards" shots
+  const ali = await latest(ctx, "Employee", {
+    first_name: "Ali",
+    last_name: "Example",
+  });
+  map["cmc:mine"] = ali
+    ? await latest(ctx, "Card Monthly Card", { operator: ali })
+    : undefined;
   // the two fictitious invoices of ci_link_invoices.py (the Desk-button shots)
   map["si:unlinked"] = await latest(ctx, "Sales Invoice", {
     remarks: "Card demo - unlinked invoice",

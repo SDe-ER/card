@@ -38,8 +38,11 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.materials`](#card-materials) | 8 |
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
+| [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
+| [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
+| [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -392,6 +395,19 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_review_actions` — What the signed-in user may offer on one daily log: a subset of ``verify``, ``approve``, ``return``. A hint for the buttons only: the same rules run again when the approval is saved (``card.daily_log.check_transition``).
 
 
+<h2 id="card-mobile-diesel"><code>card.mobile_diesel</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_diesel.get_equipment_diesel` | GET | `equipment: str`<br/>`days: int = diesel_burn.DEFAULT_DAYS` |
+| `card.mobile_diesel.list_equipment_fills` | GET | `equipment: str`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_diesel.register_diesel_fill` | POST | `equipment: str`<br/>`litres: float`<br/>`date: str \| None = None`<br/>`remarks: str \| None = None`<br/>`request_id: str \| None = None` |
+
+- `get_equipment_diesel` — The diesel figures of one machine over a rolling window of 7 to 90 days. Everyone gets ``BASE_KEYS``; only a Card Manager or System Manager also gets the standard rate, the deviation and the threshold (``MANAGER_KEYS``) and the warning state. A role without them gets ``state`` ``measured`` or ``not_enough_data`` only. No money. ``today`` is the server date (the form's latest date) and ``max_litres`` the limit of one fill.
+- `list_equipment_fills` — The fill log of one machine, newest first, as ``{"rows", "has_more"}``: ``name``, ``date``, ``litres``, ``docstatus`` (0 is a draft waiting for approval in Desk, 1 is submitted) and ``project``. Cancelled fills are left out, and the user's Project User Permissions apply. Never a price, an amount, a supplier or an invoice.
+- `register_diesel_fill` — Record a diesel fill of one machine as a DRAFT Project Diesel Fill, for a Card Manager or System Manager only. Nothing is submitted or approved: the operations review and the submit stay in CARD Desk. The draft is saved with the normal permissions and rules of the Desk form; the price is set by the server from the company price and never returned. The fill goes to the project the machine was on that day, which must be one of the user's permitted projects. ``request_id`` is the key the form made when it opened: the same key for the same machine returns the draft already made (``status`` ``existing``) when litres and date are the same, and is refused when they differ, checked with locking reads under a lock on the machine; a second fill with the same litres but another key is a new fill. Answers ``{"name", "status", "warnings"}``, ``warnings`` being the project-assignment notices of the save.
+
+
 <h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
 
 | Method path | HTTP methods | Arguments |
@@ -424,6 +440,32 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `list_all_equipment` — Every machine that is not ended (stopped and in-maintenance machines stay in the fleet) in the user's permitted companies and projects, whoever operates it, with optional filters, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS machines matched). No money. ``ownership`` (permlevel 1) is returned, offered and accepted only for a user who reads that level.
 - `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS cards matched). No amount for any role (DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003).
 - `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. No revenue, cost or result for any role (DEC-20261128-004).
+
+
+<h2 id="card-mobile-my-cards"><code>card.mobile_my_cards</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_my_cards.list_my_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_my_cards.get_my_card` | GET | `name: str` |
+
+- `list_my_cards` — The signed-in operator's own monthly cards (draft and submitted, never cancelled) of one year (default: the current year), optionally of one month, newest month first, as ``{"rows", "start", "page_length", "has_more"}``. Hours only; the exact keys are ``CARD_FIELDS``. Reads only.
+- `get_my_card` — One of the signed-in operator's own monthly cards with its day rows, as ``{"card", "days"}``: hours only, keys ``CARD_FIELDS`` and ``DAY_FIELDS``. A card that does not exist, that names another operator or that lies outside the user's companies or projects is refused with the same PermissionError. Reads only.
+
+
+<h2 id="card-mobile-notifications"><code>card.mobile_notifications</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_notifications.list_notifications` | GET | `page_length: int = PAGE_DEFAULT`<br/>`unread_only: int = 0`<br/>`after_creation: str \| None = None`<br/>`after_name: str \| None = None` |
+| `card.mobile_notifications.get_unread_count` | GET | none |
+| `card.mobile_notifications.mark_read` | POST | `name: str` |
+| `card.mobile_notifications.mark_all_read` | POST | none |
+
+- `list_notifications` — The signed-in user's own notifications about CARD daily logs, newest first, as ``{"rows", "has_more", "unread"}``. A page is at most PAGE_MAX rows. The next page starts after a cursor, the ``creation`` and ``name`` of the last row the client has (``after_creation``, ``after_name``): a notification that arrives or changes between two requests never makes a row repeat or vanish, as an offset would. Reads only: nothing is marked read here.
+- `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
+- `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
+- `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

@@ -27,8 +27,9 @@ One row per equipment and calendar month (clipped to the selected dates) of ONE 
 - Variance = filled − expected (litres, %, and cost at the month's average direct-fill price). A variance is an
   analytical signal, NOT a loss; this report makes no loss claim (loss comes only from tank dips, a later WP).
   Amounts are the fills' recorded amount (VAT basis as entered on the fill row); the report never infers VAT.
-- Anomaly flags come only from the company's row in Card Settings ``diesel_variance_thresholds``; with no row (the
-  default) nothing is flagged as an anomaly. Data notes about the proxy or the meter readings are always shown;
+- Anomaly flags come from the company's row in Card Settings ``diesel_variance_thresholds``; with no row the default
+  variance threshold of 10 % applies (``card.diesel_burn.variance_threshold``, shared with the mobile diesel screen,
+  #361); a row with every value off flags nothing. Data notes about the proxy or the meter readings are always shown;
   notes about rates are hidden when the rate columns are hidden (same user).
 
 Access: the report roles of Equipment Diesel Analysis; one company the user may see for the doctypes read
@@ -46,6 +47,7 @@ from frappe import _
 from frappe.query_builder.functions import Max, Min, Sum
 from frappe.utils import add_days, cint, date_diff, flt, get_first_day, get_last_day, getdate, nowdate
 
+from card.diesel_burn import DEFAULT_VARIANCE_PCT, variance_exceeds, variance_threshold
 from card.report_access import readable_links, resolve_company
 from card.report_currency import company_currency, label_currency
 
@@ -53,8 +55,6 @@ DOCTYPES = ("Card Monthly Card", "Project Diesel Fill", "Equipment Meter Reading
 FILL = "Project Diesel Fill"
 EQUIPMENT = "Card Equipment"
 READING = "Equipment Meter Reading"
-THRESHOLD_TABLE = "diesel_variance_thresholds"
-THRESHOLD_DOCTYPE = "Card Diesel Variance Threshold"
 MAX_DAYS = 366
 
 RATE_FIELDS = (
@@ -214,6 +214,7 @@ def _direct_fills(filters, start, end):
 	rows = frappe.get_all(
 		FILL,
 		filters=conditions,
+		or_filters=_project_or_filters(filters.get("fill_scope")),
 		fields=["card_equipment", "date", "litres", "amount", "project"],
 		limit_page_length=0,
 	)
@@ -233,6 +234,18 @@ def _direct_fills(filters, start, end):
 		if r.project:
 			month["projects"].add(r.project)
 	return out, tank
+
+
+def _project_or_filters(scope):
+	"""The ``or_filters`` of a Project User Permission scope ``(project names, allow an empty project)`` as the
+	mobile diesel screen passes it (``filters.fill_scope``), or None for no limit. The report itself passes none."""
+	if not scope:
+		return None
+	names, allow_empty = scope
+	out = [["project", "in", list(names)]]
+	if allow_empty:
+		out.append(["project", "is", "not set"])
+	return out
 
 
 def _card_hours(filters, start, end):
@@ -259,6 +272,12 @@ def _card_hours(filters, start, end):
 	)
 	if filters.get("project"):
 		query = query.where(card.project == filters.project)
+	if filters.get("card_scope"):
+		names, allow_empty = filters.card_scope
+		allowed = card.project.isin(list(names))
+		if allow_empty:
+			allowed = allowed | card.project.isnull() | (card.project == "")
+		query = query.where(allowed)
 	if filters.get("equipment"):
 		query = query.where(card.equipment == filters.equipment)
 	out = defaultdict(dict)
@@ -353,34 +372,9 @@ def _equipment_info(names, filters):
 
 
 def _threshold(company):
-	"""The company's anomaly thresholds, or None (no row = no anomaly flags). Server read of the setting."""
-	rows = frappe.get_all(
-		THRESHOLD_DOCTYPE,
-		filters={
-			"parent": "Card Settings",
-			"parenttype": "Card Settings",
-			"parentfield": THRESHOLD_TABLE,
-			"company": company,
-		},
-		fields=[
-			"variance_pct_threshold",
-			"min_variance_litres",
-			"flag_fill_without_hours",
-			"flag_hours_without_fill",
-		],
-		limit=1,
-	)
-	if not rows:
-		return None
-	row = rows[0]
-	if not (
-		flt(row.variance_pct_threshold)
-		or flt(row.min_variance_litres)
-		or cint(row.flag_fill_without_hours)
-		or cint(row.flag_hours_without_fill)
-	):
-		return None
-	return row
+	"""The company's anomaly thresholds: its row in Card Settings, the 10 percent default when it has none, or None
+	when its row is all off. One rule with the mobile diesel screen (``card.diesel_burn.variance_threshold``)."""
+	return variance_threshold(company)
 
 
 # ---------- consumption rates (batched FR-144 resolution) ----------
@@ -648,20 +642,20 @@ def _row(
 
 
 def _flag(row, threshold, show_rates=True):
-	"""Anomaly flags from the company's thresholds only (none without a row). The variance flag is derived from
-	the rates, so a user who may not read them does not get it either."""
+	"""Anomaly flags from the company's thresholds (the default variance threshold when it has no row). The variance
+	flag is derived from the rates, so a user who may not read them does not get it either."""
 	if not threshold:
 		return
 	flags = []
-	pct = flt(threshold.variance_pct_threshold)
-	litres = flt(threshold.min_variance_litres)
-	variance = row.get("variance_litres")
 	# a month with no hours or no fill gets its own flag below, not a variance percentage as well
-	if show_rates and (pct or litres) and variance and row.get("expected_litres") and row["filled_litres"]:
-		pct_hit = not pct or abs(flt(row.get("variance_pct"))) >= pct
-		litres_hit = not litres or abs(variance) >= litres
-		if pct_hit and litres_hit:
-			flags.append(_("Variance above the company threshold"))
+	if show_rates and variance_exceeds(
+		threshold,
+		row.get("variance_litres"),
+		row.get("expected_litres"),
+		row["filled_litres"],
+		row.get("variance_pct"),
+	):
+		flags.append(_("Variance above the company threshold"))
 	if cint(threshold.flag_fill_without_hours) and row["filled_litres"] and not row["hours"]:
 		flags.append(_("Diesel fill without operating hours"))
 	if cint(threshold.flag_hours_without_fill) and row["hours"] and not row["filled_litres"]:
@@ -793,7 +787,15 @@ def _message(show_rates, threshold):
 	]
 	if not threshold:
 		parts.append(
-			_("No anomaly thresholds are set for this company in Card Settings: nothing is flagged.")
+			_(
+				"The anomaly thresholds of this company in Card Settings are all switched off: nothing is flagged."
+			)
+		)
+	elif threshold.get("is_default"):
+		parts.append(
+			_(
+				"This company has no variance threshold in Card Settings: the default of {0} % is used."
+			).format(DEFAULT_VARIANCE_PCT)
 		)
 	if not show_rates:
 		parts.append(_("Consumption rates and the figures derived from them are hidden for your role."))

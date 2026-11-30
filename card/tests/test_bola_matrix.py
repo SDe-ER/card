@@ -34,7 +34,7 @@ from frappe.client import save as rest_save
 from frappe.client import submit as rest_submit
 from frappe.model.rename_doc import rename_doc
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
 
 from card.cash_disbursement import SERVICE_ROLE
 from card.constants import DIR_SUBRENTAL
@@ -89,6 +89,7 @@ class Case:
 	role_refusal  what a refused role gets
 	denied_result result -> True for an endpoint that answers a user without the role with an empty value
 	operator the test user is linked to an active Employee of company A (portal endpoints)
+	own_cards the monthly cards of both companies name that Employee as operator (the operator's own-card endpoints)
 	hole     a reported cross-company gap: the cross test is an expected failure
 	allowed  positive control: the same company-A user succeeds with ``own`` (test_allowed_on_own_company__*)
 	"""
@@ -109,6 +110,7 @@ class Case:
 	role_refusal: tuple = PERMISSION
 	denied_result: Callable | None = None
 	operator: bool = False
+	own_cards: bool = False
 	hole: str = ""
 	allowed: bool = False
 
@@ -1081,6 +1083,66 @@ CASES = {
 		operator=True,
 		allowed=True,
 	),
+	"card.mobile_notifications.list_notifications": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="has_app_permission (portal role, or catalog-only Card User)",
+		isolation="None: the session user's own Notification Log rows (for_user = session user) about a Card Daily Log; paged on the server; no money",
+		unscoped="reads only the session user's own notifications; takes no record name",
+		operator=True,
+	),
+	"card.mobile_notifications.get_unread_count": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="has_app_permission (portal role, or catalog-only Card User)",
+		isolation="None: counts the session user's own unread Notification Log rows about a Card Daily Log",
+		unscoped="counts only the session user's own notifications; takes no record name",
+		operator=True,
+	),
+	"card.mobile_notifications.mark_read": Case(
+		method=POST,
+		roles=("Card Operator",),
+		gate="has_app_permission; the log must be the session user's own (for_user), else Not permitted (also for an unknown name)",
+		isolation="for_user = session user in the lookup: another user's notification is refused like an unknown one",
+		effects="Sets read = 1 on one of the session user's own Notification Log rows",
+		writes=True,
+		unscoped="changes only the session user's own notification",
+		own=lambda c: {"name": "NL-NOT-HERE"},
+		operator=True,
+	),
+	"card.mobile_notifications.mark_all_read": Case(
+		method=POST,
+		roles=("Card Operator",),
+		gate="has_app_permission (portal role, or catalog-only Card User)",
+		isolation="None: the session user's own unread Notification Log rows about a Card Daily Log; other apps' rows stay unread",
+		effects="Sets read = 1 on the session user's own unread Card notifications",
+		writes=True,
+		unscoped="changes only the session user's own notifications; takes no record name",
+		operator=True,
+	),
+	"card.mobile_my_cards.list_my_cards": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="a Card portal role and an Active Employee linked to the user",
+		isolation="frappe.get_all on Card Monthly Card with the user's own Employee as operator, permitted companies and Project User Permissions in the query; fixed hours-only field allowlist; no money",
+		cross=lambda c: {},
+		expect="no_leak",
+		denied=((), ("Card User",)),
+		operator=True,
+		own_cards=True,
+	),
+	"card.mobile_my_cards.get_my_card": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="a Card portal role and an Active Employee linked to the user",
+		isolation="frappe.get_all on Card Monthly Card filtered by name, the user's own Employee as operator, permitted companies and Project User Permissions; a card of another operator or company answers like an unknown name; fixed hours-only field allowlist; no money",
+		cross=lambda c: {"name": c.card_b},
+		own=lambda c: {"name": c.card_a},
+		denied=((), ("Card User",)),
+		operator=True,
+		own_cards=True,
+		allowed=True,
+	),
 	"card.mobile_management.list_projects": Case(
 		method=GET,
 		roles=("Card Supervisor",),
@@ -1091,7 +1153,40 @@ CASES = {
 		denied=((), ("Card Operator",), ("Card User",)),
 		operator=True,
 	),
-	# ---------- maintenance reports (issue #362, FR-202) ----------
+	"card.mobile_diesel.get_equipment_diesel": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; or a Card Operator for a machine he operates; read on Card Equipment; the standard rate, the deviation and the warning only for Card Manager and System Manager; no money for any role (DEC-20261128-004)",
+		isolation="card.mobile_scope.scoped_rows (reviewers: read right, permitted companies, Project User Permissions) or card.materials.operator_equipment (operator: own machine from the day he was put on it, permitted company); Project User Permissions limit the figures and the fill log for every role; another company's machine and an unknown name are refused alike",
+		cross=lambda c: {"equipment": c.eq_b},
+		own=lambda c: {"equipment": c.eq_a},
+		denied=((), ("Card User",)),
+		operator=True,
+		allowed=True,
+	),
+	"card.mobile_diesel.list_equipment_fills": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; or a Card Operator for a machine he operates; Card Supervisor reads the fill log through the mobile-only read grant of card.mobile_scope (no DocPerm on Project Diesel Fill, a fixed list of non-money fields); no price, amount or supplier for any role (DEC-20261128-004)",
+		isolation="card.mobile_scope.scoped_rows (reviewers: read right, permitted companies, Project User Permissions) or card.materials.operator_equipment (operator: own machine from the day he was put on it, permitted company); Project User Permissions limit the figures and the fill log for every role; another company's machine and an unknown name are refused alike",
+		cross=lambda c: {"equipment": c.eq_b},
+		own=lambda c: {"equipment": c.eq_a},
+		denied=((), ("Card User",)),
+		operator=True,
+		allowed=True,
+	),
+	"card.mobile_diesel.register_diesel_fill": Case(
+		method=POST,
+		roles=("Card Manager",),
+		gate="Card Manager or System Manager only (create on Project Diesel Fill, checked by doc.insert); no other role records a fill on mobile (Owner decision DEC-20261129-003 item 5)",
+		isolation="card.mobile_scope.scoped_rows on Card Equipment (permitted companies and Project User Permissions); the draft takes the company of the machine and the company checks of the Desk save",
+		effects="Creates one draft Project Diesel Fill (never submitted, no ledger or stock document); a repeat of the same request key returns the same draft (status existing); the answer carries the project notices of the save and no price or amount",
+		writes=True,
+		cross=lambda c: {"equipment": c.eq_b, "litres": 10},
+		denied=((), ("Card Supervisor",), ("Card Operator",), ("Card User",)),
+		operator=True,
+	),
+	# ---------- maintenance reports (issue #362, FR-203) ----------
 	"card.mobile_maintenance.list_maintenance_equipment": Case(
 		method=GET,
 		roles=("Card Supervisor",),
@@ -1148,8 +1243,8 @@ CASES = {
 	"card.mobile_maintenance.set_maintenance_status": Case(
 		method=POST,
 		roles=("Card Supervisor",),
-		gate="Card Supervisor, Card Manager or System Manager (a Card Operator is refused); write on the report; Under repair by a Card Supervisor or Card Manager, Closed by a Card Manager only (checked again in the controller)",
-		isolation="doc.check_permission(read and write): Company User Permission and the report's company scope",
+		gate="Card Supervisor, Card Manager or System Manager (a Card Operator is refused); write on the report; Under repair by a Card Supervisor or Card Manager, Closed by a Card Manager only and never by the person who reported it (checked again in the controller)",
+		isolation="doc.check_permission(read and write): Company User Permission, the report's company scope and the Project User Permission on the stored project",
 		effects="Moves one Card Maintenance Report one step and stamps who and when; never writes an Asset Repair",
 		writes=True,
 		cross=lambda c: {"name": c.mnt_b, "status": "Under repair"},
@@ -1337,6 +1432,10 @@ def _transfer_doc(employee, to_employee, item):
 # (card/, tests and patches excluded), per file and enclosing function: (count, why it is safe). A new site
 # fails test_ignore_permissions_sites_are_allowed until it is reviewed and listed here.
 IGNORE_PERMISSIONS_ALLOWED = {
+	("card/mobile_notifications.py", "make_returned_logs"): (
+		1,
+		"in-app Notification Log (type Alert, which Frappe never emails) addressed to a user who prepared the daily log; made on the save of a return that card.daily_log.check_transition already authorised; recipients come from the log's server-written preparer fields (test_mobile_notifications)",
+	),
 	("card/cash_disbursement.py", "request_replacement"): (
 		1,
 		"replacement payment inserted after the Card Manager role check, the create right on the payment DocType and the write check on the cancelled original (company checked); it is Pending, links the original, and posts nothing",
@@ -1939,7 +2038,7 @@ class TestBolaMatrix(IntegrationTestCase):
 		item.insert(ignore_permissions=True)
 		return item.name
 
-	def _user(self, roles, restrict=None, operator=False):
+	def _user(self, roles, restrict=None, operator=False, own_cards=False):
 		email = f"bola-{frappe.generate_hash(length=8)}@example.com"
 		frappe.get_doc(
 			{
@@ -1961,15 +2060,23 @@ class TestBolaMatrix(IntegrationTestCase):
 				}
 			).insert(ignore_permissions=True)
 		if operator:
+			employee = "EMP-OP-" + frappe.generate_hash(length=8)
 			self._raw(
 				"Employee",
-				"EMP-OP-" + frappe.generate_hash(length=8),
+				employee,
 				first_name="Operator",
 				employee_name="Operator",
 				company=self.ctx.A,
 				status="Active",
 				user_id=email,
 			)
+			if own_cards:
+				# the monthly cards of both companies name this operator: the company filter alone keeps company
+				# B's card out (set for the own-card endpoints only, so no other case sees a changed fixture)
+				for card in (self.ctx.card_a, self.ctx.card_b):
+					frappe.db.set_value(
+						"Card Monthly Card", card, {"operator": employee, "year": getdate(nowdate()).year}
+					)
 		frappe.clear_cache(user=email)
 		return email
 
@@ -2011,7 +2118,9 @@ class TestBolaMatrix(IntegrationTestCase):
 			kwargs = case.own(c) if case.own else {}
 		else:
 			kwargs = case.cross(c)
-		frappe.set_user(self._user(case.roles, restrict=c.A, operator=case.operator))
+		frappe.set_user(
+			self._user(case.roles, restrict=c.A, operator=case.operator, own_cards=case.own_cards)
+		)
 		before, writes = self._snapshot(), frappe.db.transaction_writes
 		exc, result = self._call(path, kwargs)
 		if case.expect == "refused" and case.cross is not None:
@@ -2050,7 +2159,9 @@ class TestBolaMatrix(IntegrationTestCase):
 	def _check_read(self, path, case):
 		c = self.ctx
 		kwargs = (case.own or case.cross or (lambda _c: {}))(c)
-		frappe.set_user(self._user(case.roles, restrict=c.A, operator=case.operator))
+		frappe.set_user(
+			self._user(case.roles, restrict=c.A, operator=case.operator, own_cards=case.own_cards)
+		)
 		before, writes = self._snapshot(), frappe.db.transaction_writes
 		exc, _result = self._call(path, kwargs)
 		self.assertIsNone(exc, f"{path}: the allowed read failed ({exc!r})")
@@ -2090,7 +2201,9 @@ class TestBolaMatrix(IntegrationTestCase):
 
 	def _check_allowed(self, path, case):
 		c = self.ctx
-		frappe.set_user(self._user(case.roles, restrict=c.A, operator=case.operator))
+		frappe.set_user(
+			self._user(case.roles, restrict=c.A, operator=case.operator, own_cards=case.own_cards)
+		)
 		exc, _result = self._call(path, case.own(c))
 		frappe.set_user("Administrator")
 		self.assertIsNone(exc, f"{path}: the company-A call failed ({exc!r})")

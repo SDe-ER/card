@@ -5,7 +5,7 @@
 Expected litres = hours x the FR-144 rate valid on each day; hours come from meter readings (engine basis) when
 they cover the month, else from the cards' day rows (billable-hours proxy, an estimate). Filled litres = direct
 fills only (project-tank fills are never split, owner decision 2026-11-10). Variance is labelled as variance, never
-loss. Anomaly flags come only from the company's Card Settings threshold row. Source documents are written as raw
+loss. Anomaly flags come from the company's Card Settings threshold row, or the 10 % default without one. Source documents are written as raw
 submitted rows (the report reads only submitted rows; their own rules are tested elsewhere). Everything is rolled
 back after each test."""
 
@@ -429,16 +429,40 @@ class TestDieselVariance(IntegrationTestCase):
 
 	# ---------- thresholds and labels ----------
 
-	def test_no_threshold_row_flags_nothing(self):
+	def test_no_threshold_row_uses_the_default_ten_percent(self):
+		"""Issue #361: with no row the company gets the default variance threshold (10 %), the same rule as the
+		mobile diesel screen; a fill without hours is not flagged (that flag stays off by default)."""
 		eq = self._equipment(rates=[("2026-01-01", 5)])
 		self._card(eq, {"2026-09-01": 10})
 		self._fill(eq, 500)  # 900 % over expected
 		eq2 = self._equipment(rates=[("2026-01-01", 5)])
 		self._fill(eq2, 50)  # a fill without any hours
+		eq3 = self._equipment(rates=[("2026-01-01", 5)])
+		self._card(eq3, {"2026-09-01": 10})
+		self._fill(eq3, 54)  # +8 %: below the default
+		_columns, rows, message, _summary = self._run()
+		by_eq = {r["equipment"]: r["anomaly"] for r in rows}
+		self.assertIn(frappe._("Variance above the company threshold"), by_eq[eq])
+		self.assertEqual(by_eq[eq2], "")
+		self.assertEqual(by_eq[eq3], "")
+		self.assertIn(
+			frappe._(
+				"This company has no variance threshold in Card Settings: the default of {0} % is used."
+			).format(10),
+			message,
+		)
+
+	def test_an_all_off_threshold_row_flags_nothing(self):
+		self._threshold(self.a)
+		eq = self._equipment(rates=[("2026-01-01", 5)])
+		self._card(eq, {"2026-09-01": 10})
+		self._fill(eq, 500)
 		_columns, rows, message, _summary = self._run()
 		self.assertFalse([r for r in rows if r["anomaly"]])
 		self.assertIn(
-			frappe._("No anomaly thresholds are set for this company in Card Settings: nothing is flagged."),
+			frappe._(
+				"The anomaly thresholds of this company in Card Settings are all switched off: nothing is flagged."
+			),
 			message,
 		)
 
@@ -471,7 +495,9 @@ class TestDieselVariance(IntegrationTestCase):
 				frappe._("Operating hours without a diesel fill"),
 			],
 		)
-		self.assertEqual(rows[self.b], ["", "", "", "", ""])
+		# company B has no row: the default 10 % threshold flags the +20 % machine only (issue #361); the +8 %
+		# machines and the two flags that stay off by default are not flagged
+		self.assertEqual(rows[self.b], [frappe._("Variance above the company threshold"), "", "", "", ""])
 
 	def test_variance_is_labelled_as_variance_never_as_loss(self):
 		self._threshold(self.a, pct=1)

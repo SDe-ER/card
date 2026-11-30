@@ -61,6 +61,9 @@ def seed():
 	if returned.approval_status != "Returned for correction":
 		frappe.db.set_value("Card Daily Log", returned.name, "owner", OPERATOR, update_modified=False)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- standalone CI bootstrap run outside a request
+		# the return notification is written in the recipient's language: Arabic for the review shots, then restored
+		language = frappe.db.get_value("User", OPERATOR, "language")
+		frappe.db.set_value("User", OPERATOR, "language", "ar", update_modified=False)
 		_as_user(MANAGER)
 		try:
 			doc = frappe.get_doc("Card Daily Log", returned.name)
@@ -69,6 +72,7 @@ def seed():
 			doc.save()
 		finally:
 			_as_user("Administrator")
+			frappe.db.set_value("User", OPERATOR, "language", language, update_modified=False)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- standalone CI bootstrap run outside a request
 	print("DAILY_LOGS_DONE")
 

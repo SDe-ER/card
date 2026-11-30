@@ -160,10 +160,13 @@ def prepare(doc):
 	stored = (
 		None
 		if doc.is_new()
-		else frappe.db.get_value(DOCTYPE, doc.name, ["submitted_by", "edited_by", "amended_from"])
+		else frappe.db.get_value(DOCTYPE, doc.name, ["submitted_by", "edited_by", "amended_from", "owner"])
 	)
 	doc.submitted_by = stored[0] if stored else None
 	if stored:
+		# ``owner`` is a standard column, not a field Frappe protects on a save: a body that sets it would change
+		# who counts as a preparer (and who is notified of a return)
+		doc.owner = stored[3]
 		# Frappe checks amended_from on insert only: a save may not clear or change it, so the amendment chain
 		# (and its preparers) stays the one the log was created with
 		doc.amended_from = stored[2]
@@ -523,8 +526,10 @@ def check_transition(doc):
 	"""before_update_after_submit: the only change allowed on a submitted log is the approval, by the server's
 	rules (module docstring). Every approval field is taken from the database, then set for the transition."""
 	stored = frappe.db.get_value(
-		DOCTYPE, doc.name, ["approval_status", *APPROVAL_FIELDS], as_dict=True, for_update=True
+		DOCTYPE, doc.name, ["approval_status", "owner", *APPROVAL_FIELDS], as_dict=True, for_update=True
 	)
+	# the creator is kept as stored, whatever the body sends (see ``prepare``)
+	doc.owner = stored.owner
 	old = stored.approval_status or PENDING
 	new = doc.approval_status or PENDING
 	reason = (doc.get("return_reason") or "").strip()

@@ -28,6 +28,31 @@ per site.
   permission changed, and Card creates or changes nothing in the ERPNext Asset or repair documents.
   See [Card Mobile](/card/features/card-mobile/#maintenance-reports).
 
+## v4.18.0 — 2026-11-30
+
+Minor release on top of v4.17.0. It adds a notifications inbox, a diesel screen for each machine and a read-only view of an operator's own monthly cards to Card Mobile. It adds no role and no permission, Card posts no accounting entry, and Card Mobile shows no money. `Project Diesel Fill` gets one new hidden field, `client_request_id`; `bench migrate` adds it. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
+- **2026-11-29 — Card Mobile has a notifications inbox.** When a supervisor or manager returns a daily log for
+  correction, the people who prepared it get a notification in Card Mobile: the log, the project, the date and the
+  reason. A bell with the number of unread notifications is on every screen, and its page lists them with **All** and
+  **Unread**, **Mark all as read** and **Load more**. Each user sees only their own notifications. Card sends no email
+  for this. The empty, offline, error and locked-period messages now look the same on every list. No role and no
+  permission was added, and Card Mobile shows no money. See
+  [Card Mobile](/card/features/card-mobile/#notifications-and-system-states).
+- **2026-11-29 — Operators can read their own monthly cards on the phone.** In Card Mobile an operator opens
+  **My monthly cards** from the home screen. The list shows his cards of the year (a month filter narrows it), and a
+  card shows its period, machine, project, working days, total hours and the hours of each day. It is read only and
+  shows hours only: no rate, no amount and no invoice. An operator sees only the cards that name him, and no
+  permission was added on the monthly card itself. See [Card Mobile](/card/features/card-mobile/#my-monthly-cards).
+- **2026-11-29 — Diesel of one machine on the phone.** Card Mobile has a new Diesel screen for each machine, opened
+  from the fleet list or from your own machines. It shows the machine tank, the litres filled, the operating hours
+  and the actual litres per hour over the last 7, 30 or 90 days, and the list of fills. A Card Manager or System
+  Manager also sees the standard litres per hour, the difference and a warning when the burn is beyond the allowed
+  range, and can record a fill: it is saved as a draft that you approve in Card Desk. A Card Supervisor sees the
+  machines of his scope, and an operator sees only his own machine, both without the standard and the warning. The
+  screen shows no price or amount. The Diesel Variance Anomaly report now uses a default threshold of 10 % for a
+  company that has not set one in Card Settings. See [Card Mobile](/card/features/card-mobile/#diesel-of-one-machine).
+
 ## v4.17.0 — 2026-11-29
 
 Minor release on top of v4.16.0. It brings daily log review to Card Mobile and tightens the daily log rules. It adds no role and no permission, and Card posts no accounting entry. Card Mobile shows no money. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.

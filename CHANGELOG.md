@@ -16,7 +16,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ## [Unreleased]
 
 ### Added
-- **Card Mobile: maintenance reports per machine** (issue #362, FR-202; Owner decision DEC-20261129-003 item 6, schema
+- **Card Mobile: maintenance reports per machine** (issue #362, FR-203; Owner decision DEC-20261129-003 item 6, schema
   addition approved). New DocType `Card Maintenance Report` (module Card, `CMR-.#####`, not submittable, no Workflow):
   an operator reports a problem on a machine he operates, a Card Supervisor sets it **Under repair**, only a Card
   Manager (or System Manager) **closes** it. The controller enforces the order (`Reported` to `Under repair` to
@@ -70,6 +70,97 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+
+## [4.18.0] — 2026-11-30
+
+> **Prepared 2026-11-30** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.17.0. Card Mobile gets a notifications inbox (PR #386, issue #360, FR-200), a diesel screen
+> for one machine (PR #388, issue #361, FR-201) and a read-only view of an operator's own monthly cards (PR #385,
+> issue #359, FR-202). Card Mobile shows no money (DEC-20261128-004). No new role, no DocPerm change, no accounting
+> entry, no patch. **Schema: `Project Diesel Fill` gets one new hidden field, `client_request_id`; `bench migrate` adds
+> the column, no patch is needed.** The Arabic locale file changes. Card Mobile must be rebuilt for the change to
+> show: run `bench build --app card`.
+
+### Added
+- **Card Mobile phase 4: notifications inbox and system states** (issue #360, FR-200). The store is Frappe's own
+  `Notification Log`; no DocType, field or schema was added. When a Card Daily Log is returned for correction, each
+  user who prepared it (creator, submitter, editors, verifier; never the returner) gets one in-app notification with
+  the daily log, project, date and the return reason (at most 500 characters, stored escaped, in the user's language).
+  A retry makes no second one. **No email is sent or queued**: every log has the type `Alert`, which Frappe's hook
+  `notification_skip_email_types` excludes from email (frappe `version-16`: `notification_log.py:60-67`,
+  `notification_settings.py:84`, `hooks.py:104`), and `test_mobile_notifications` proves it with an empty
+  Email Queue, also for a user whose email notifications are on. New `card/mobile_notifications.py`: GET
+  `list_notifications` (own logs only, paged on the server, at most 50 rows) and `get_unread_count`, POST `mark_read`
+  and `mark_all_read` (only the session user's own logs about a Card Daily Log; another user's name is refused like an
+  unknown one). Card Mobile: a bell with an unread badge on every top bar, an inbox page (`/cdms/notifications`, All
+  and Unread, mark all as read, load more) and the shared states `StateView` (empty, offline, error, locked period)
+  used by My daily logs, My requests, Fleet, Projects and Monthly cards. Not built: notifications for approval requests
+  (reviewers use the To review tab), push notifications, and the period-lock alerts of Card Settings. Affected:
+  `card/card/doctype/card_daily_log/card_daily_log.py` (`on_update_after_submit`). Pull request: stacked on #381.
+  Permissions: no role created, no DocPerm or grant changed. No GL entry, no amount on any screen (DEC-20261128-004).
+  Review fixes: the inbox pages by a cursor (creation and name of the last row), not an offset; each insert runs in
+  a savepoint and a database error (deadlock, timeout) is raised, not swallowed; only a user who may read the log is
+  told; the inbox lists, counts and marks only CARD return notifications (type `Alert`, CARD link), never a Desk
+  mention, assignment or share. **`card/daily_log.py`**: `prepare`, and `check_transition` keep `owner`
+  as stored, so a REST body that sets `owner` can no longer change who prepared a log (before, it could also choose
+  who is notified of a return).
+  Rollback: revert the pull request (code only); existing Notification Log rows stay and are harmless.
+- **Card Mobile: an operator reads his own monthly cards, hours only** (issue #359, FR-202, Owner decision
+  DEC-20261129-003 item 2a, Stitch reference "card_8"). A new screen **My monthly cards** lists the operator's own
+  cards of a year (the current year by default, a month filter, paged on the server) and opens one card with its period,
+  machine, project, shift, working days, total hours and the hours of each day. Read only: no hour can be changed. New
+  read-only GET methods in `card/mobile_my_cards.py`: `list_my_cards` and `get_my_card`. They read with a FIXED
+  allowlist of permlevel 0 fields (card name, equipment, equipment name, project, year, month, from and to date, shift,
+  document status, working days, total working hours; per day: date, day status, working hours, stopped hours) and
+  return no rate, amount, invoice, customer, supplier, cost or stop-responsibility field. An operator sees only the
+  cards that name his own Employee as operator, inside his permitted companies and projects; another operator's card, a
+  card of another company and an unknown name all answer with the same PermissionError. Pull request #385 (stacked on
+  #381). Permissions: **no DocPerm and no role grant was added on Card Monthly Card** (a read right would open the
+  amounts through REST, reports and exports); Card Operator still cannot read the DocType anywhere else. No schema,
+  no GL entry, no amount on any screen (DEC-20261128-004). Rollback: revert the pull request (code only).
+- **Card Mobile: diesel of one machine** (issue #361, FR-201; Owner decisions DEC-20261129-003 item 5). A new screen
+  per machine, reachable from the fleet list (review roles) and from the operator's machine list, shows the machine
+  tank, the measured litres, the hours and the actual litres per hour over a rolling window of 7, 30 or 90 days,
+  and the fill log (date, litres, draft or submitted, project). Only a Card Manager or System Manager also sees the
+  standard litres per hour, the deviation and the warning state, and only they record a fill: a DRAFT
+  `Project Diesel Fill`, never submitted (submit and approval stay in Desk). A Card Supervisor sees any machine of his
+  permitted scope, a Card Operator only a machine he operates, without the standard, the deviation or the warning.
+  No role gets a price, amount, supplier or invoice. New: `card/diesel_burn.py` (the calculation, reusing the readers
+  of the Diesel Variance Anomaly report), `card/mobile_diesel.py` with `get_equipment_diesel` (GET),
+  `list_equipment_fills` (GET, paged) and `register_diesel_fill` (POST; litres above zero, finite and at most 5000 per fill, date
+  not in the future, the Settings diesel supplier set, the machine in the user's company scope; saved with
+  `doc.insert()` under the user's own permissions, no `ignore_permissions`, and only for the roles that see the
+  standard rate, the same rule as `can_register`). The fill goes to the project the machine was on that day (its
+  assignments), which must be one of the user's permitted projects, and the Desk notice "equipment not assigned to the project on that date" is returned to the manager
+  as `warnings`. The form sends a key made when it opens (`request_id`, stored in the new hidden field
+  `client_request_id` of Project Diesel Fill); the same key for the same machine and user returns the draft already
+  made (`status` `existing`) when litres and date are the same (otherwise the call is refused, never silently dropped), checked with locking reads under a row lock on the machine, and a second fill with the same litres but
+  another key is saved as a new fill. The figures and the fill log respect the user's Project User Permissions for
+  every role, use the report's hours basis (engine hours from the meter readings when they cover the period and the
+  user may read them, otherwise card hours), and an operator sees a machine only from the day he was put on it (its
+  assignment date, or the first day of the earliest month whose monthly card names him). `card/mobile_scope.py`: a mobile-only read grant of Project Diesel Fill for Card Supervisor with a fixed
+  list of level-0, non-money fields; no DocPerm is added (it would expose price and amount through REST and export).
+  Frontend: `frontend/src/pages/EquipmentDiesel.vue`, `frontend/src/data/diesel.ts`, route `/equipment/:name/diesel`.
+  Permissions: no role created, no DocPerm changed; the Card Settings threshold table already has level 2, where only
+  System Manager writes (now covered by a test). Schema: one new hidden, read-only Data field `client_request_id`
+  (indexed) on Project Diesel Fill; `bench migrate` adds the column, no patch, no stored value changes. No GL entry.
+  Rollback: revert the pull request (the column stays, unused; the draft fills already saved stay as ordinary
+  drafts).
+
+### Changed
+- **Diesel variance threshold default: 10 %** (issue #361, DEC-20261129-003 item 5). The Diesel Variance Anomaly
+  report and the mobile diesel screen now share one rule, `card.diesel_burn.variance_threshold`: the company's row in
+  Card Settings `diesel_variance_thresholds`, or, when the company has no row, a default variance threshold of 10 %
+  (no litre minimum; the fill-without-hours and hours-without-fill flags stay off). Before, a company with no row had
+  no anomaly flag at all, so the report now marks a month whose variance reaches 10 % for such a company. A row with
+  every value off still flags nothing. The report message says when the default is used, and says that the thresholds are switched off for a
+  row with every value off. No permission change. Rollback: revert the pull request.
+
+### Migration
+No patch (`card/patches.txt` is unchanged). `bench migrate` syncs one DocType JSON: `Project Diesel Fill` gets a new
+hidden field `client_request_id` (the migrate adds the column; no patch, no stored value changes). Run
+`bench build --app card`, `bench --site <site> clear-cache` and restart so the new Card Mobile files are served.
+Rollback: run the previous image (v4.17.0); the extra column is unused and harmless.
 
 ## [4.17.0] — 2026-11-29
 

@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Shams Dubai Contracting Est. (SDCE) and contributors
 # For license information, please see LICENSE
-"""CARD Mobile maintenance reports (issue #362, FR-202; Owner decision DEC-20261129-003 item 6).
+"""CARD Mobile maintenance reports (issue #362, FR-203; Owner decision DEC-20261129-003 item 6).
 
 A Card Operator reports a problem on a machine he operates and reads that machine's history. A Card Supervisor
 sets a report under repair, a Card Manager (or System Manager) closes it; reviewers reach the machines of their

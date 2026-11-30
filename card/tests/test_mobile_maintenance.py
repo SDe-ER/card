@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Shams Dubai Contracting Est. (SDCE) and contributors
 # For license information, please see LICENSE
-"""Issue #362 (FR-202): the CARD Mobile maintenance endpoints and the next-service hours.
+"""Issue #362 (FR-203): the CARD Mobile maintenance endpoints and the next-service hours.
 
 Role gates, the equipment scope (own machines for an operator, permitted companies for a reviewer, a foreign or
 unknown machine refused alike), the status actions per role, paging and filters, the idempotent report, no money

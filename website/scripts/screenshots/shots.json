@@ -269,6 +269,53 @@
       "waitSel": "[data-testid='return-reason']"
     },
     {
+      "name": "card-mobile-notifications",
+      "path": "/cdms/notifications",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='notification']"
+    },
+    {
+      "name": "card-mobile-notifications-empty",
+      "path": "/cdms/notifications",
+      "mobile": true,
+      "waitSel": "[data-state-kind='empty']"
+    },
+    {
+      "name": "card-mobile-my-cards",
+      "path": "/cdms/my-cards",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='my-card']"
+    },
+    {
+      "name": "card-mobile-my-card-detail",
+      "path": "/cdms/my-cards/{cmc:mine}",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='day']"
+    },
+    {
+      "name": "card-mobile-diesel-manager",
+      "path": "/cdms/equipment/{eq:EX-01}/diesel",
+      "mobile": true,
+      "waitSel": "[data-testid='deviation-warning']"
+    },
+    {
+      "name": "card-mobile-diesel-record",
+      "path": "/cdms/equipment/{eq:EX-01}/diesel",
+      "mobile": true,
+      "click": "[data-testid='register']",
+      "waitSel": "[data-testid='litres']"
+    },
+    {
+      "name": "card-mobile-diesel-operator",
+      "path": "/cdms/equipment/{eq:EX-01}/diesel",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='fills']"
+    },
+    {
       "name": "card-mobile-maintenance-machine",
       "path": "/cdms/maintenance/machine/{eq:EX-01}",
       "mobile": true,

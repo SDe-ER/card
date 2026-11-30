@@ -66,7 +66,15 @@ MOBILE_ROLE_GRANTS = {
 				"total_working_hours",
 			}
 		),
-	}
+	},
+	# Owner decision 2026-11-29 (DEC-20261129-003 item 5, issue #361): a Card Supervisor reads the diesel fill log of a
+	# machine on mobile only. No DocPerm on Project Diesel Fill is added: it would open price and amount through REST
+	# and export. Level-0 fields only (``review_status`` is level 1 and stays out); no unit_price, amount or supplier.
+	"Project Diesel Fill": {
+		"doctype": "Project Diesel Fill",
+		"role": "Card Supervisor",
+		"fields": frozenset({"name", "card_equipment", "project", "company", "docstatus", "date", "litres"}),
+	},
 }
 
 

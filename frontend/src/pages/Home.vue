@@ -80,10 +80,14 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
                 <span class="lucide-truck size-5 text-ink-gray-5" aria-hidden="true" />
               </ListCell>
               <ListCell>
-                <div class="min-w-0">
+                <RouterLink
+                  :to="{ name: 'EquipmentDiesel', params: { name: m.name } }"
+                  class="block min-w-0"
+                  data-testid="diesel-link"
+                >
                   <p class="truncate font-medium">{{ m.equipment_name || m.name }}</p>
                   <p v-if="m.project" class="truncate text-sm text-ink-gray-5">{{ m.project }}</p>
-                </div>
+                </RouterLink>
               </ListCell>
             </ListRow>
           </ListRows>
@@ -120,10 +124,23 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
       </RouterLink>
 
       <RouterLink
+        :to="{ name: 'MyCards' }"
+        class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
+        style="--i: 3"
+        data-testid="my-cards-link"
+      >
+        <span>{{ __('My monthly cards', [], 'Card Mobile') }}</span>
+        <span
+          class="lucide-chevron-right size-4 text-ink-gray-5 rtl:rotate-180"
+          aria-hidden="true"
+        />
+      </RouterLink>
+
+      <RouterLink
         v-if="home && !home.reviewer"
         :to="{ name: 'MaintenanceMachines' }"
         class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
-        style="--i: 3"
+        style="--i: 4"
         data-testid="maintenance-link"
       >
         <span>{{ __('Maintenance', [], 'Card Mobile') }}</span>
@@ -137,7 +154,7 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
         v-if="reviewer"
         href="/app/equipment-needs-review"
         class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
-        style="--i: 3"
+        style="--i: 4"
       >
         <span>{{ __('Equipment Needs Review') }}</span>
         <span class="lucide-external-link size-4 text-ink-gray-5" aria-hidden="true" />
