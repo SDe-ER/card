@@ -6184,6 +6184,15 @@ msgstr ""
 msgid "Install the app"
 msgstr ""
 
+#: frontend/src/components/UpdateBanner.vue:12
+msgid "A new version of Card is available."
+msgstr ""
+
+#: frontend/src/components/UpdateBanner.vue:13
+msgctxt "Card Mobile"
+msgid "Update"
+msgstr ""
+
 #. Option for the 'Source' (Select) field in DocType 'Card Equipment Part'
 #: card/card/doctype/card_equipment_part/card_equipment_part.json:256
 msgid "Installation"

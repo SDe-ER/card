@@ -137,7 +137,8 @@ never stores a server answer: amounts, personal data and every other record alwa
 the app does not work offline. The sign-in is the normal Frappe session; installing adds no other way to sign in.
 
 When a new version of Card Mobile is ready, a banner says *A new version of Card is available* with an **Update**
-button. The app reloads once after the user taps it; nothing changes under a form that is being filled.
+button. Only the tab where **Update** is pressed reloads, once. Other open tabs keep working, nothing changes under a form that is
+being filled, and they keep showing the banner until the user presses **Update** there too.
 
 ### Amounts on Card Mobile
 

@@ -118,4 +118,7 @@ jobs:
           grep -q '"sizes":"144x144"' card/public/frontend/manifest.webmanifest
           grep -q '"sizes":"384x384"' card/public/frontend/manifest.webmanifest
           # the worker precaches built files only: no API url in it (its source has no runtime route: pwa.spec.ts)
-          ! grep -q 'api/method\|api/v2\|/api/' card/public/frontend/sw.js
+          if grep -q 'api/method\|api/v2\|/api/' card/public/frontend/sw.js; then
+            echo "the built service worker mentions an API url"
+            exit 1
+          fi

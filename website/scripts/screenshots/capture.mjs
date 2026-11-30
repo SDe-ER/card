@@ -421,7 +421,13 @@ async function run() {
           : ctx
       ).newPage();
       if (s.viewport) await page.setViewportSize(s.viewport);
-      if (s.initScript) await page.addInitScript(INIT_SCRIPTS[s.initScript]);
+      if (s.initScript) {
+        if (!INIT_SCRIPTS[s.initScript])
+          throw new Error(
+            `unknown initScript "${s.initScript}" in shot ${s.name}`,
+          );
+        await page.addInitScript(INIT_SCRIPTS[s.initScript]);
+      }
       const reportRuns = isReport(s.path) ? watchReportRuns(page) : null;
       try {
         if (s.lang && s.lang !== lang)

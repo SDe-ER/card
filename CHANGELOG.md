@@ -22,8 +22,9 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   start page and scope `/cdms/`, `lang` ar and `dir` rtl by default (the page still sets English left to right at run
   time), colours from the Card Mobile tokens. The service worker still precaches built files only; it now waits for the
   user (`SKIP_WAITING` message) instead of taking over at once, and a new "A new version of Card is available" banner
-  with an Update button reloads the app once. The build-output check in CI now also asserts the manifest name and sizes
-  and that the worker holds no API url and no runtime route. Install button on the Profile screen: unchanged (it
+  with an Update button; only the tab where Update is pressed reloads (once), other tabs keep working and keep the banner,
+  and the first visit never reloads. The button reads the waiting worker at click time. The build-output check in CI now also asserts the manifest name and sizes
+  and that the built worker holds no API url (its source has no runtime route: tested). Install button on the Profile screen: unchanged (it
   already existed and hides when installed or unsupported). Files: `frontend/src/pwaManifest.ts`, `update.ts`,
   `components/UpdateBanner.vue`, `public/sw.js`, `vite.config.ts`, tests `pwa.spec.ts` and `update.spec.ts`.
   Permissions: none changed. API: none changed. Data: none; the worker stores no server answer. Accounting: none.
