@@ -33,7 +33,8 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   use a table and a side panel; phones keep one column. Impact: permissions: none widened (no DocPerm, role or
   permlevel change); the Card Mobile entry gate (`card.mobile.has_app_permission`) now also admits a user who reads
   Card Monthly Card by DocPerm, so an Accounts Manager can open the app (the session context gets `monthly_cards`).
-  Accounting: none (the controller rules decide; Card still posts nothing). Data: none, no patch. API: 10 new
+  A save of an existing card, a submit and a workflow action must carry the `modified` the user saw and are refused
+  (TimestampMismatchError) when it is missing or old; a repeated child row name is refused. Accounting: none (the controller rules decide; Card still posts nothing). Data: none, no patch. API: 10 new
   whitelisted methods (matrix rows added). Rollback: revert the pull request and rebuild Card Mobile; no data
   change to undo. Not in this phase: cash payment actions (phase f), the loads column of a per-m3 card, changing the
   equipment or month of a saved draft, the card image, comments, sharing and history.

@@ -268,7 +268,8 @@ def _actions(doc):
 		docstatus == 2 and frappe.db.exists(DOCTYPE, {"amended_from": doc.name, "docstatus": ["<", 2]})
 	)
 	return {
-		"edit": state is not None and _has("write", doc),
+		# what Frappe will accept: an update after submit (an open-month card) also needs the submit right
+		"edit": state is not None and _has("write", doc) and (state == "draft" or _has("submit", doc)),
 		"edit_state": state,
 		# without an active Workflow the form's Submit; with one the Workflow actions replace it
 		"submit": docstatus == 0 and not workflow["active"] and info["eligible"] and _has("submit", doc),
@@ -383,11 +384,14 @@ def get_card(name: str):
 	_require_full()
 	doc = _load(name)
 	doc.check_permission("read")
+	# the flags are computed on the document as stored (a Workflow condition may read an amount); the payload then
+	# strips what the user may not read, in place
+	actions = _actions(doc)
 	payload = _doc_payload(doc)
 	company = doc.get("company")
 	return {
 		"doc": payload,
-		"actions": _actions(doc),
+		"actions": actions,
 		"adjustment_types": configured_adjustment_types(company),
 		"stop_reasons": _stop_reasons(company),
 	}
@@ -525,10 +529,15 @@ def _merged_rows(doc, table, rows, fields, allow_money):
 	arrived; a cash row (adjustments) is kept exactly as stored; a new row carries only the allowed fields."""
 	stored = {row.name: row for row in doc.get(table) or []}
 	merged = []
+	seen = set()
 	for sent in rows:
 		name = sent.get("name")
 		if name is not None and not isinstance(name, str):
 			frappe.throw(_("Invalid data"), frappe.ValidationError)
+		if name is not None:
+			if name in seen:
+				frappe.throw(_("Invalid data"), frappe.ValidationError)
+			seen.add(name)
 		row = stored.get(name)
 		values = {k: _scalar(sent[k]) for k in fields if k in sent and (k != "amount" or allow_money)}
 		if row is not None:
@@ -575,8 +584,9 @@ def _apply(doc, payload, state):
 
 
 def _check_modified(doc, modified):
-	"""A save over a newer stored version is refused, as Desk's form does (``TimestampMismatchError``)."""
-	if modified and cstr(modified) != cstr(doc.modified):
+	"""The version the user saw is required, and must still be the stored one, as Desk's form does
+	(``TimestampMismatchError``): a request without it could overwrite or approve a newer version unseen."""
+	if not modified or cstr(modified) != cstr(doc.modified):
 		frappe.throw(
 			_("Document has been modified after you have opened it. Please refresh and try again."),
 			frappe.TimestampMismatchError,

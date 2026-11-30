@@ -62,6 +62,10 @@ class TestMobileMonthlyCards(_CustomerCardsBase):
 		super().tearDown()
 
 	# ---------- builders ----------
+	def _stamp(self, name):
+		"""The version of a card as the app returns it (``modified``)."""
+		return str(frappe.db.get_value(CARD, name, "modified"))
+
 	def _user(self, role, restrict=None):
 		email = f"mmc-{role.lower().replace(' ', '')}-{frappe.generate_hash(length=6)}@example.com"
 		frappe.get_doc(
@@ -374,7 +378,7 @@ class TestMobileMonthlyCards(_CustomerCardsBase):
 		)
 		doc.insert(ignore_permissions=True)
 		with self.assertRaises(frappe.ValidationError):
-			_as(self.users["Card Manager"], mc.submit_card, doc.name)
+			_as(self.users["Card Manager"], mc.submit_card, doc.name, self._stamp(doc.name))
 
 	def test_creator_never_approves_when_the_company_refuses(self):
 		"""FR-143 / DEC-20261129-003 2e: the company rule Refuse stops the preparer's own approval."""
@@ -390,10 +394,10 @@ class TestMobileMonthlyCards(_CustomerCardsBase):
 		manager = self.users["Card Manager"]
 		created = _as(manager, mc.save_card, self._payload())
 		with self.assertRaises(frappe.PermissionError):
-			_as(manager, mc.submit_card, created["name"])
+			_as(manager, mc.submit_card, created["name"], self._stamp(created["name"]))
 		self.assertEqual(frappe.db.get_value(CARD, created["name"], "docstatus"), 0)
 		# another Card Manager approves
-		_as(self._user("Card Manager"), mc.submit_card, created["name"])
+		_as(self._user("Card Manager"), mc.submit_card, created["name"], self._stamp(created["name"]))
 		self.assertEqual(frappe.db.get_value(CARD, created["name"], "docstatus"), 1)
 
 	def test_cancel_and_amend(self):
@@ -432,7 +436,14 @@ class TestMobileMonthlyCards(_CustomerCardsBase):
 		if frappe.model.workflow.get_workflow_name(CARD):
 			self.skipTest("a workflow is active on this site")
 		with self.assertRaises(frappe.ValidationError):
-			_as(self.users["Card Manager"], mc.run_workflow_action, self.draft.name, "Approve")
+			_as(
+				self.users["Card Manager"],
+				mc.run_workflow_action,
+				self.draft.name,
+				"Approve",
+				None,
+				self._stamp(self.draft.name),
+			)
 
 	# ---------- the app gate and the link search ----------
 	def test_the_app_gate_admits_the_roles_that_read_cards_in_desk(self):
@@ -457,3 +468,85 @@ class TestMobileMonthlyCards(_CustomerCardsBase):
 				_as(self.users["Card Manager"], mc.search_options, doctype, "")
 		with self.assertRaises(frappe.PermissionError):
 			_as(self.users["Card Operator"], mc.search_options, "Card Equipment", "")
+
+	# ---------- review fixes (Fable review of PR #394) ----------
+	def test_the_version_is_required_to_save_submit_or_act(self):
+		"""F1: a request without ``modified``, or with an old one, never overwrites or approves a newer card."""
+		manager = self.users["Card Manager"]
+		stamp = self._stamp(self.draft.name)
+		for modified in (None, "", "2000-01-01 00:00:00"):
+			with self.subTest(modified=modified):
+				with self.assertRaises(frappe.TimestampMismatchError):
+					_as(
+						manager,
+						mc.save_card,
+						json.dumps({"name": self.draft.name, "modified": modified, "days": []}),
+					)
+				with self.assertRaises(frappe.TimestampMismatchError):
+					_as(manager, mc.submit_card, self.draft.name, modified)
+				if not frappe.model.workflow.get_workflow_name(CARD):
+					# the version is checked before the workflow is looked at
+					with self.assertRaises(frappe.TimestampMismatchError):
+						_as(manager, mc.run_workflow_action, self.draft.name, "Approve", None, modified)
+		self.assertEqual(self._stamp(self.draft.name), stamp)
+		self.assertEqual(len(frappe.get_doc(CARD, self.draft.name).days), 3, "nothing was replaced")
+
+	def test_a_repeated_row_name_is_refused(self):
+		"""F3: the same stored row sent twice would be counted twice in the totals."""
+		row = self.draft.adjustments[0]
+		payload = {
+			"name": self.draft.name,
+			"modified": self._stamp(self.draft.name),
+			"adjustments": [{"name": row.name}, {"name": row.name}],
+		}
+		with self.assertRaises(frappe.ValidationError):
+			_as(self.users["Card Manager"], mc.save_card, json.dumps(payload))
+		self.assertEqual(frappe.db.get_value(CARD, self.draft.name, "total_deductions"), 50)
+
+	def test_a_level_zero_reader_gets_no_amount(self):
+		"""F4: a role that reads the card at level 0 only (a Custom DocPerm) gets no amount on the card, on its
+		adjustment rows or in the list: the strip code, not the shipped DocPerm, is what holds here."""
+		role = "FR205 Level Zero Reader"
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
+		frappe.get_doc(
+			{
+				"doctype": "Custom DocPerm",
+				"parent": CARD,
+				"parenttype": "DocType",
+				"parentfield": "permissions",
+				"role": role,
+				"permlevel": 0,
+				"read": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(doctype=CARD)
+		frappe.local.role_permissions = {}
+		user = self._user(role)
+		self.addCleanup(frappe.clear_cache, doctype=CARD)
+		access = _as(user, mc.get_card_access)
+		self.assertEqual(access["mode"], "full")
+		self.assertFalse(access["view_money"])
+		self.assertFalse(access["write_money"])
+		shown = _as(user, mc.get_card, self.draft.name)
+		for field in CARD_MONEY_FIELDS:
+			self.assertNotIn(field, shown["doc"], field)
+		self.assertTrue(shown["doc"]["adjustments"])
+		for row in shown["doc"]["adjustments"]:
+			self.assertNotIn("amount", row)
+		rows = _as(user, mc.list_cards, year=2026, month="09")["rows"]
+		self.assertIn(self.draft.name, {r["name"] for r in rows})
+		for row in rows:
+			self.assertNotIn("net_amount", row)
+			self.assertNotIn("customer_net_amount", row)
+
+	def test_the_edit_flag_of_an_open_month_card_needs_the_submit_right(self):
+		"""The edit button is shown only when Frappe will accept the save: an update after submit needs submit."""
+		from card.open_month import STATE_OPEN_MONTH
+
+		frappe.db.set_value(CARD, self.submitted.name, "workflow_state", STATE_OPEN_MONTH)
+		manager = _as(self.users["Card Manager"], mc.get_card, self.submitted.name)["actions"]
+		user = _as(self.users["Card User"], mc.get_card, self.submitted.name)["actions"]
+		self.assertEqual(manager["edit_state"], "open_month")
+		self.assertTrue(manager["edit"])
+		self.assertFalse(user["edit"], "a Card User cannot save an open-month card")
