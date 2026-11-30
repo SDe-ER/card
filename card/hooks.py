@@ -323,6 +323,8 @@ doc_events = {
 		"validate": [
 			"card.card.doctype.project_diesel_fill.project_diesel_fill.deny_cross_company_share",
 			"card.company_scope.deny_cross_company_share",
+			# FR-202: a maintenance report follows its company and the operator's machines
+			"card.card.doctype.card_maintenance_report.card_maintenance_report.deny_share",
 			# FR-142: Card Daily Log Settings, scoped by the Card Daily Log company permissions
 			"card.daily_log.deny_cross_company_settings_share",
 		]

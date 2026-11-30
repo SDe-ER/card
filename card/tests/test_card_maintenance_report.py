@@ -59,14 +59,14 @@ class TestCardMaintenanceReport(MaintenanceBase):
 					"maintenance_type": "Preventive",
 					"description": "Oil change due",
 					"company": self.B,
-					"project": "x",
+					"project": self._m["project"],
 					"reported_by": self.operator,
 					"closed_by": self.operator,
 					"closed_on": "2026-01-01 00:00:00",
 					"hours_at_report": 999,
 					"hours_at_close": 999,
 					"closing_notes": "forged",
-					"asset_repair": "ACC-ASR-FORGED",
+					"asset_repair": self._asset_repair(self.A, "AST-FORGED-" + self.token),
 				}
 			)
 		finally:
@@ -137,7 +137,7 @@ class TestCardMaintenanceReport(MaintenanceBase):
 		doc = self._report()
 		stored = frappe.get_doc(DOCTYPE, doc.name)
 		forged = {
-			"project": "forged",
+			"project": self._m["project"],
 			"equipment": self.eq2,
 			"maintenance_type": "Preventive",
 			"description": "changed",
@@ -287,14 +287,19 @@ class TestCardMaintenanceReport(MaintenanceBase):
 			frappe.set_user("Administrator")
 
 	def test_no_share_reopens_a_denied_record(self):
-		"""Frappe falls back to a DocShare after a hook denied; the share needs the share right nobody has, and a
-		direct share row of another company's report does not open it to a user of company A either way for write."""
+		"""A share would list the report whatever the row rules say, so the share itself is refused: another
+		company's report, everyone, and an operator who does not operate the machine."""
 		foreign = self._raw_report(self.B, self.eq_b)
-		frappe.share.add(DOCTYPE, foreign, self.operator, read=1)  # Administrator may share
+		other = self._report(self.supervisor, equipment=self.eq2).name
+		for name, user in ((foreign, self.operator), (foreign, self.supervisor), (other, self.operator)):
+			with self.subTest(name=name, user=user), self.assertRaises(frappe.PermissionError):
+				frappe.share.add(DOCTYPE, name, user, read=1)
+		with self.assertRaises(frappe.PermissionError):
+			frappe.share.add(DOCTYPE, other, everyone=1, read=1)
+		own = self._report().name
+		frappe.share.add(DOCTYPE, own, self.supervisor, read=1)  # a share inside the rules still works
 		frappe.set_user(self.operator)
 		try:
-			frappe.clear_cache(user=self.operator)
-			self.assertFalse(frappe.has_permission(DOCTYPE, "write", doc=foreign))
 			self.assertNotIn(foreign, frappe.get_list(DOCTYPE, pluck="name"))
 		finally:
 			frappe.set_user("Administrator")

@@ -109,6 +109,22 @@ def report_query_conditions(user=None, doctype=None):
 	return " and ".join(part for part in parts if part)
 
 
+def deny_share(doc, method=None):
+	"""DocShare validate: Frappe lists a shared document whatever the row rules say, so a share of a report is refused
+	for everyone, for a user outside the report's company and for an operator who does not operate its machine."""
+	if doc.share_doctype != DOCTYPE:
+		return
+	if doc.get("everyone") or not doc.user:
+		frappe.throw(_("A maintenance report cannot be shared with everyone."), frappe.PermissionError)
+	from card.company_scope import _restricted, stored_companies
+
+	companies = _restricted(doc.user, DOCTYPE)
+	outside = companies is not None and stored_companies(DOCTYPE, doc.share_name) - set(companies)
+	equipment = frappe.db.get_value(DOCTYPE, doc.share_name, "equipment")
+	if outside or (operator_only(doc.user) and equipment not in operator_machines(doc.user)):
+		frappe.throw(_("This maintenance report cannot be shared with that user."), frappe.PermissionError)
+
+
 class CardMaintenanceReport(Document):
 	def validate(self):
 		if self.is_new():
