@@ -15,7 +15,7 @@ The current release covers the operator side of [equipment needs](/card/features
 sees his machines, asks for parts, consumables and tools, and follows his requests. Card Users can also open a
 read-only parts catalog. Operators can also record their [daily logs](/card/features/daily-logs/) on the phone
 (see [Daily logs on the phone](#daily-logs-on-the-phone)). Supervisor and manager approvals, custody and
-notifications on the phone are planned (see [Planned screens](#planned-screens)).
+notifications arrive in the app (see [Notifications and system states](#notifications-and-system-states)).
 
 :::caution[Device support]
 Installation on real iPhone and Android phones has not been tested yet. Device support will be stated only after
@@ -177,6 +177,32 @@ action. Open a log to see the buttons the server offers for it:
 A return needs a reason. The operator sees the log as **Returned for correction** with the reason, and corrects it
 as described above. The server checks every action again when it is saved, including the company's rule for a user
 who prepared the log and approves it too (see [Daily logs](/card/features/daily-logs/)). Card Mobile shows no amount.
+
+### Notifications and system states
+
+Added after release v4.16.0. A bell with the number of unread notifications sits on the top bar of every screen
+(a Card User who can only open the catalog has no bell). It opens **Notifications** (`/cdms/notifications`), the
+user's own notifications, newest first:
+
+| Element | What it does |
+|---|---|
+| **All** / **Unread** | Filters the list; the server pages it, **Load more** asks for the next page |
+| A notification | Shows what happened, the project and date, and the reason; tapping it marks it read on the server and opens the daily log |
+| **Mark all as read** | Marks every unread Card notification of the user as read |
+
+Today one event makes a notification: a daily log is **returned for correction**. Every user who prepared the log
+(created, saved, submitted or verified it) gets one, except the user who returned it. It is written in the user's own
+language, and a second return of the same log makes no second notification. Only a user who may read the log is told. Notifications are in the app only: Card
+sends **no email** for them, whatever the user's notification settings say. A user reads and marks only their own
+notifications; the server refuses any other. Card Mobile shows no amount.
+
+Every list page shows the same messages for the same situation: **Nothing here yet** (empty), **You are offline**
+(no connection, with **Try again**), **Something went wrong** (the server refused or failed, with the server's own
+words) and **This period is locked** (a closed accounting period; ready as a component, no page shows it yet).
+Grey placeholders show while a list loads. They follow the reduced-motion setting of the phone.
+
+Not built: notifications for approval requests (a reviewer opens the **To review** tab), push notifications to the
+phone, and the optional period-lock alerts of Card Settings.
 
 ### Planned screens
 

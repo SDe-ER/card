@@ -1,4 +1,11 @@
-import { ApiError, getResource, insertResource, listResource, updateResource } from './api'
+import {
+  ApiError,
+  NetworkError,
+  getResource,
+  insertResource,
+  listResource,
+  updateResource,
+} from './api'
 import { __ } from '../i18n'
 
 // FR-150: Card Mobile screens for the Card Daily Log (FR-142, card/daily_log.py). Only Frappe's
@@ -260,7 +267,7 @@ export function newRow(machine: LogMachine): DailyLogRow {
 // Frappe's own message when the server answered; a plain sentence when it could not be reached.
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) return e.message
-  if (e instanceof TypeError)
+  if (e instanceof NetworkError || e instanceof TypeError)
     return __(
       'The server could not be reached. Check the connection and try again.',
       [],

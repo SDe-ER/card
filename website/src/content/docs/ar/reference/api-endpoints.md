@@ -39,6 +39,7 @@ sidebar:
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
+| [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -294,6 +295,16 @@ sidebar:
 | `card.mobile_management.list_all_equipment` | GET | `ownership: str \| None = None`<br/>`project: str \| None = None`<br/>`status: str \| None = None` |
 | `card.mobile_management.list_monthly_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
 | `card.mobile_management.list_projects` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
+
+
+<h2 id="card-mobile-notifications"><code>card.mobile_notifications</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_notifications.list_notifications` | GET | `page_length: int = PAGE_DEFAULT`<br/>`unread_only: int = 0`<br/>`after_creation: str \| None = None`<br/>`after_name: str \| None = None` |
+| `card.mobile_notifications.get_unread_count` | GET | لا يوجد |
+| `card.mobile_notifications.mark_read` | POST | `name: str` |
+| `card.mobile_notifications.mark_all_read` | POST | لا يوجد |
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

@@ -10802,3 +10802,67 @@ msgstr "الصف {0}: اختر المعدة."
 #: card/daily_log.py
 msgid "The reason is too long: {0} characters at most."
 msgstr "السبب طويل جدًا: {0} حرفًا كحد أقصى."
+
+msgctxt "Card Mobile"
+msgid "Notifications"
+msgstr "الإشعارات"
+
+msgctxt "Card Mobile"
+msgid "Notifications, {0} unread"
+msgstr "الإشعارات، {0} غير مقروءة"
+
+msgctxt "Card Mobile"
+msgid "Unread"
+msgstr "غير مقروءة"
+
+msgctxt "Card Mobile"
+msgid "Mark all as read"
+msgstr "تحديد الكل كمقروء"
+
+msgctxt "Card Mobile"
+msgid "No unread notifications"
+msgstr "لا توجد إشعارات غير مقروءة"
+
+msgctxt "Card Mobile"
+msgid "No notifications yet"
+msgstr "لا توجد إشعارات بعد"
+
+msgctxt "Card Mobile"
+msgid "Nothing here yet"
+msgstr "لا يوجد شيء هنا بعد"
+
+msgctxt "Card Mobile"
+msgid "You are offline"
+msgstr "أنت غير متصل بالإنترنت"
+
+msgctxt "Card Mobile"
+msgid "Something went wrong"
+msgstr "حدث خطأ ما"
+
+msgctxt "Card Mobile"
+msgid "This period is locked"
+msgstr "هذه الفترة مقفلة"
+
+msgctxt "Card Mobile"
+msgid "Check the connection and try again."
+msgstr "تحقق من الاتصال ثم حاول مرة أخرى."
+
+msgctxt "Card Mobile"
+msgid "Try again in a moment."
+msgstr "حاول مرة أخرى بعد قليل."
+
+msgctxt "Card Mobile"
+msgid "The accounting period is closed, so this cannot be changed."
+msgstr "الفترة المحاسبية مغلقة، لذلك لا يمكن تعديل هذا."
+
+msgid "A returned daily log appears here."
+msgstr "يظهر هنا السجل اليومي الذي أُعيد للتصحيح."
+
+msgid "Daily log {0} was returned for correction"
+msgstr "أُعيد السجل اليومي {0} للتصحيح"
+
+msgid "Return reason: {0}"
+msgstr "سبب الإعادة: {0}"
+
+msgid "Invalid page cursor"
+msgstr "مؤشر الصفحة غير صحيح"

@@ -269,6 +269,19 @@
       "waitSel": "[data-testid='return-reason']"
     },
     {
+      "name": "card-mobile-notifications",
+      "path": "/cdms/notifications",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='notification']"
+    },
+    {
+      "name": "card-mobile-notifications-empty",
+      "path": "/cdms/notifications",
+      "mobile": true,
+      "waitSel": "[data-state-kind='empty']"
+    },
+    {
       "name": "card-mobile-profile",
       "path": "/cdms/profile",
       "mobile": true,

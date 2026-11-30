@@ -80,7 +80,11 @@ export const listProjects = (year?: number, month?: number) =>
 // request clears the previous error (a failed load followed by a good one shows no error).
 export function latestOnly<A, R>(
   load: (arg: A) => Promise<R>,
-  handlers: { start: () => void; ok: (rows: R) => void; fail: (message: string) => void },
+  handlers: {
+    start: () => void
+    ok: (rows: R) => void
+    fail: (message: string, e: unknown) => void
+  },
 ) {
   let latest = 0
   return (arg: A) => {
@@ -90,8 +94,8 @@ export function latestOnly<A, R>(
       (rows) => {
         if (id === latest) handlers.ok(rows)
       },
-      (e: Error) => {
-        if (id === latest) handlers.fail(e.message)
+      (e: unknown) => {
+        if (id === latest) handlers.fail((e as Error).message, e)
       },
     )
   }

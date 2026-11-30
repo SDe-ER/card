@@ -15,6 +15,31 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile phase 4: notifications inbox and system states** (issue #360, FR-200). The store is Frappe's own
+  `Notification Log`; no DocType, field or schema was added. When a Card Daily Log is returned for correction, each
+  user who prepared it (creator, submitter, editors, verifier; never the returner) gets one in-app notification with
+  the daily log, project, date and the return reason (at most 500 characters, stored escaped, in the user's language).
+  A retry makes no second one. **No email is sent or queued**: every log has the type `Alert`, which Frappe's hook
+  `notification_skip_email_types` excludes from email (frappe `version-16`: `notification_log.py:60-67`,
+  `notification_settings.py:84`, `hooks.py:104`), and `test_mobile_notifications` proves it with an empty
+  Email Queue, also for a user whose email notifications are on. New `card/mobile_notifications.py`: GET
+  `list_notifications` (own logs only, paged on the server, at most 50 rows) and `get_unread_count`, POST `mark_read`
+  and `mark_all_read` (only the session user's own logs about a Card Daily Log; another user's name is refused like an
+  unknown one). Card Mobile: a bell with an unread badge on every top bar, an inbox page (`/cdms/notifications`, All
+  and Unread, mark all as read, load more) and the shared states `StateView` (empty, offline, error, locked period)
+  used by My daily logs, My requests, Fleet, Projects and Monthly cards. Not built: notifications for approval requests
+  (reviewers use the To review tab), push notifications, and the period-lock alerts of Card Settings. Affected:
+  `card/card/doctype/card_daily_log/card_daily_log.py` (`on_update_after_submit`). Pull request: stacked on #381.
+  Permissions: no role created, no DocPerm or grant changed. No GL entry, no amount on any screen (DEC-20261128-004).
+  Review fixes: the inbox pages by a cursor (creation and name of the last row), not an offset; each insert runs in
+  a savepoint and a database error (deadlock, timeout) is raised, not swallowed; only a user who may read the log is
+  told; the inbox lists, counts and marks only CARD return notifications (type `Alert`, CARD link), never a Desk
+  mention, assignment or share. **`card/daily_log.py`**: `prepare`, and `check_transition` keep `owner`
+  as stored, so a REST body that sets `owner` can no longer change who prepared a log (before, it could also choose
+  who is notified of a return).
+  Rollback: revert the pull request (code only); existing Notification Log rows stay and are harmless.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

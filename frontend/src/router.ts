@@ -54,6 +54,12 @@ export const router = createRouter({
       meta: { reviewer: true },
       component: () => import('./pages/ManagementCards.vue'),
     },
+    // issue #360: the in-app notifications inbox (the server lists only the user's own)
+    {
+      path: '/notifications',
+      name: 'Notifications',
+      component: () => import('./pages/Notifications.vue'),
+    },
     { path: '/profile', name: 'Profile', component: () => import('./pages/Profile.vue') },
     { path: '/login', name: 'Login', component: () => import('./pages/Login.vue') },
     { path: '/no-access', name: 'NoAccess', component: () => import('./pages/NoAccess.vue') },
