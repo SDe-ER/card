@@ -93,6 +93,12 @@ jobs:
           ../env/bin/python -c "import frappe; frappe.init(site='test_site', sites_path='.'); frappe.connect(); frappe.set_user('Administrator'); exec(open('${GITHUB_WORKSPACE}/website/scripts/screenshots/ci_daily_logs.py').read())" | tee "${RUNNER_TEMP}/daily_logs.log"
           grep -q DAILY_LOGS_DONE "${RUNNER_TEMP}/daily_logs.log"
 
+      - name: Name the demo operator on two fictitious monthly cards (Card Mobile My monthly cards shots)
+        working-directory: /home/runner/frappe-bench/sites
+        run: |
+          ../env/bin/python -c "import frappe; frappe.init(site='test_site', sites_path='.'); frappe.connect(); frappe.set_user('Administrator'); exec(open('${GITHUB_WORKSPACE}/website/scripts/screenshots/ci_my_cards.py').read())" | tee "${RUNNER_TEMP}/my_cards.log"
+          grep -q MY_CARDS_DONE "${RUNNER_TEMP}/my_cards.log"
+
       - name: Verify the per-m3 demo data
         working-directory: /home/runner/frappe-bench/sites
         run: |

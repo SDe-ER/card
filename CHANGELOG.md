@@ -39,6 +39,19 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   as stored, so a REST body that sets `owner` can no longer change who prepared a log (before, it could also choose
   who is notified of a return).
   Rollback: revert the pull request (code only); existing Notification Log rows stay and are harmless.
+- **Card Mobile: an operator reads his own monthly cards, hours only** (issue #359, FR-202, Owner decision
+  DEC-20261129-003 item 2a, Stitch reference "card_8"). A new screen **My monthly cards** lists the operator's own
+  cards of a year (the current year by default, a month filter, paged on the server) and opens one card with its period,
+  machine, project, shift, working days, total hours and the hours of each day. Read only: no hour can be changed. New
+  read-only GET methods in `card/mobile_my_cards.py`: `list_my_cards` and `get_my_card`. They read with a FIXED
+  allowlist of permlevel 0 fields (card name, equipment, equipment name, project, year, month, from and to date, shift,
+  document status, working days, total working hours; per day: date, day status, working hours, stopped hours) and
+  return no rate, amount, invoice, customer, supplier, cost or stop-responsibility field. An operator sees only the
+  cards that name his own Employee as operator, inside his permitted companies and projects; another operator's card, a
+  card of another company and an unknown name all answer with the same PermissionError. Pull request #385 (stacked on
+  #381). Permissions: **no DocPerm and no role grant was added on Card Monthly Card** (a read right would open the
+  amounts through REST, reports and exports); Card Operator still cannot read the DocType anywhere else. No schema,
+  no GL entry, no amount on any screen (DEC-20261128-004). Rollback: revert the pull request (code only).
 
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real

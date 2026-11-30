@@ -29,6 +29,8 @@ READ_ONLY = (
 	"card.mobile_daily_log.get_review_actions",
 	"card.mobile_notifications.list_notifications",
 	"card.mobile_notifications.get_unread_count",
+	"card.mobile_my_cards.list_my_cards",
+	"card.mobile_my_cards.get_my_card",
 )
 
 

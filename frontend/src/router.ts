@@ -34,6 +34,13 @@ export const router = createRouter({
       meta: { reviewerOk: true },
       component: () => import('./pages/DailyLogForm.vue'),
     },
+    // issue #359: the operator's own monthly cards, hours only (card/mobile_my_cards.py)
+    { path: '/my-cards', name: 'MyCards', component: () => import('./pages/MyCards.vue') },
+    {
+      path: '/my-cards/:name',
+      name: 'MyCardView',
+      component: () => import('./pages/MyCardView.vue'),
+    },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
     // issue #358: management view, reviewers only (the server refuses everyone else too)
     {

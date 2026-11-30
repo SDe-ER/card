@@ -10866,3 +10866,58 @@ msgstr "سبب الإعادة: {0}"
 
 msgid "Invalid page cursor"
 msgstr "مؤشر الصفحة غير صحيح"
+
+msgid "My monthly cards"
+msgstr "كروتي الشهرية"
+
+msgctxt "Card Mobile"
+msgid "Year"
+msgstr "السنة"
+
+msgctxt "Card Mobile"
+msgid "Month"
+msgstr "الشهر"
+
+msgctxt "Card Mobile"
+msgid "All months"
+msgstr "كل الشهور"
+
+msgctxt "Card Mobile"
+msgid "No monthly cards for this period."
+msgstr "لا توجد كروت شهرية في هذه الفترة."
+
+msgctxt "Card Mobile"
+msgid "Show more"
+msgstr "عرض المزيد"
+
+msgctxt "Card Mobile"
+msgid "Monthly card"
+msgstr "الكرت الشهري"
+
+msgctxt "Card Mobile"
+msgid "Period"
+msgstr "الفترة"
+
+msgctxt "Card Mobile"
+msgid "Shift"
+msgstr "الوردية"
+
+msgctxt "Card Mobile"
+msgid "Working days"
+msgstr "أيام العمل"
+
+msgctxt "Card Mobile"
+msgid "Total hours"
+msgstr "إجمالي الساعات"
+
+msgctxt "Card Mobile"
+msgid "Days"
+msgstr "الأيام"
+
+msgctxt "Card Mobile"
+msgid "No days on this card."
+msgstr "لا توجد أيام في هذا الكرت."
+
+msgctxt "Card Mobile"
+msgid "{0} hours"
+msgstr "{0} ساعة"

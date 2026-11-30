@@ -282,6 +282,20 @@
       "waitSel": "[data-state-kind='empty']"
     },
     {
+      "name": "card-mobile-my-cards",
+      "path": "/cdms/my-cards",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='my-card']"
+    },
+    {
+      "name": "card-mobile-my-card-detail",
+      "path": "/cdms/my-cards/{cmc:mine}",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='day']"
+    },
+    {
       "name": "card-mobile-profile",
       "path": "/cdms/profile",
       "mobile": true,

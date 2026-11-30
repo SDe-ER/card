@@ -25,6 +25,11 @@ per site.
   for this. The empty, offline, error and locked-period messages now look the same on every list. No role and no
   permission was added, and Card Mobile shows no money. See
   [Card Mobile](/card/features/card-mobile/#notifications-and-system-states).
+- **2026-11-29 — Operators can read their own monthly cards on the phone.** In Card Mobile an operator opens
+  **My monthly cards** from the home screen. The list shows his cards of the year (a month filter narrows it), and a
+  card shows its period, machine, project, working days, total hours and the hours of each day. It is read only and
+  shows hours only: no rate, no amount and no invoice. An operator sees only the cards that name him, and no
+  permission was added on the monthly card itself. See [Card Mobile](/card/features/card-mobile/#my-monthly-cards).
 
 ## v4.17.0 — 2026-11-29
 

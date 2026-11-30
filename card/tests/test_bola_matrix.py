@@ -34,7 +34,7 @@ from frappe.client import save as rest_save
 from frappe.client import submit as rest_submit
 from frappe.model.rename_doc import rename_doc
 from frappe.tests import IntegrationTestCase
-from frappe.utils import add_months, get_first_day, get_last_day, nowdate
+from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowdate
 
 from card.cash_disbursement import SERVICE_ROLE
 from card.constants import DIR_SUBRENTAL
@@ -89,6 +89,7 @@ class Case:
 	role_refusal  what a refused role gets
 	denied_result result -> True for an endpoint that answers a user without the role with an empty value
 	operator the test user is linked to an active Employee of company A (portal endpoints)
+	own_cards the monthly cards of both companies name that Employee as operator (the operator's own-card endpoints)
 	hole     a reported cross-company gap: the cross test is an expected failure
 	allowed  positive control: the same company-A user succeeds with ``own`` (test_allowed_on_own_company__*)
 	"""
@@ -109,6 +110,7 @@ class Case:
 	role_refusal: tuple = PERMISSION
 	denied_result: Callable | None = None
 	operator: bool = False
+	own_cards: bool = False
 	hole: str = ""
 	allowed: bool = False
 
@@ -1118,6 +1120,29 @@ CASES = {
 		unscoped="changes only the session user's own notifications; takes no record name",
 		operator=True,
 	),
+	"card.mobile_my_cards.list_my_cards": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="a Card portal role and an Active Employee linked to the user",
+		isolation="frappe.get_all on Card Monthly Card with the user's own Employee as operator, permitted companies and Project User Permissions in the query; fixed hours-only field allowlist; no money",
+		cross=lambda c: {},
+		expect="no_leak",
+		denied=((), ("Card User",)),
+		operator=True,
+		own_cards=True,
+	),
+	"card.mobile_my_cards.get_my_card": Case(
+		method=GET,
+		roles=("Card Operator",),
+		gate="a Card portal role and an Active Employee linked to the user",
+		isolation="frappe.get_all on Card Monthly Card filtered by name, the user's own Employee as operator, permitted companies and Project User Permissions; a card of another operator or company answers like an unknown name; fixed hours-only field allowlist; no money",
+		cross=lambda c: {"name": c.card_b},
+		own=lambda c: {"name": c.card_a},
+		denied=((), ("Card User",)),
+		operator=True,
+		own_cards=True,
+		allowed=True,
+	),
 	"card.mobile_management.list_projects": Case(
 		method=GET,
 		roles=("Card Supervisor",),
@@ -1898,7 +1923,7 @@ class TestBolaMatrix(IntegrationTestCase):
 		item.insert(ignore_permissions=True)
 		return item.name
 
-	def _user(self, roles, restrict=None, operator=False):
+	def _user(self, roles, restrict=None, operator=False, own_cards=False):
 		email = f"bola-{frappe.generate_hash(length=8)}@example.com"
 		frappe.get_doc(
 			{
@@ -1920,15 +1945,23 @@ class TestBolaMatrix(IntegrationTestCase):
 				}
 			).insert(ignore_permissions=True)
 		if operator:
+			employee = "EMP-OP-" + frappe.generate_hash(length=8)
 			self._raw(
 				"Employee",
-				"EMP-OP-" + frappe.generate_hash(length=8),
+				employee,
 				first_name="Operator",
 				employee_name="Operator",
 				company=self.ctx.A,
 				status="Active",
 				user_id=email,
 			)
+			if own_cards:
+				# the monthly cards of both companies name this operator: the company filter alone keeps company
+				# B's card out (set for the own-card endpoints only, so no other case sees a changed fixture)
+				for card in (self.ctx.card_a, self.ctx.card_b):
+					frappe.db.set_value(
+						"Card Monthly Card", card, {"operator": employee, "year": getdate(nowdate()).year}
+					)
 		frappe.clear_cache(user=email)
 		return email
 
@@ -1970,7 +2003,9 @@ class TestBolaMatrix(IntegrationTestCase):
 			kwargs = case.own(c) if case.own else {}
 		else:
 			kwargs = case.cross(c)
-		frappe.set_user(self._user(case.roles, restrict=c.A, operator=case.operator))
+		frappe.set_user(
+			self._user(case.roles, restrict=c.A, operator=case.operator, own_cards=case.own_cards)
+		)
 		before, writes = self._snapshot(), frappe.db.transaction_writes
 		exc, result = self._call(path, kwargs)
 		if case.expect == "refused" and case.cross is not None:
@@ -2009,7 +2044,9 @@ class TestBolaMatrix(IntegrationTestCase):
 	def _check_read(self, path, case):
 		c = self.ctx
 		kwargs = (case.own or case.cross or (lambda _c: {}))(c)
-		frappe.set_user(self._user(case.roles, restrict=c.A, operator=case.operator))
+		frappe.set_user(
+			self._user(case.roles, restrict=c.A, operator=case.operator, own_cards=case.own_cards)
+		)
 		before, writes = self._snapshot(), frappe.db.transaction_writes
 		exc, _result = self._call(path, kwargs)
 		self.assertIsNone(exc, f"{path}: the allowed read failed ({exc!r})")
@@ -2049,7 +2086,9 @@ class TestBolaMatrix(IntegrationTestCase):
 
 	def _check_allowed(self, path, case):
 		c = self.ctx
-		frappe.set_user(self._user(case.roles, restrict=c.A, operator=case.operator))
+		frappe.set_user(
+			self._user(case.roles, restrict=c.A, operator=case.operator, own_cards=case.own_cards)
+		)
 		exc, _result = self._call(path, case.own(c))
 		frappe.set_user("Administrator")
 		self.assertIsNone(exc, f"{path}: the company-A call failed ({exc!r})")
