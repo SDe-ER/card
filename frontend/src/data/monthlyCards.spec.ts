@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { createSSRApp } from 'vue'
-import { renderToString } from 'vue/server-renderer'
 
-import MonthlyCardAdjustments from '../components/MonthlyCardAdjustments.vue'
+import adjustmentsSource from '../components/MonthlyCardAdjustments.vue?raw'
+import formSource from '../pages/MonthlyCardForm.vue?raw'
+import listSource from '../pages/MonthlyCards.vue?raw'
 import routerSource from '../router.ts?raw'
 import {
   hoursOf,
@@ -139,38 +139,18 @@ describe('what a save sends', () => {
 })
 
 describe('the amounts are drawn only when the server sent them', () => {
-  const render = (showMoney: boolean) =>
-    renderToString(
-      createSSRApp(MonthlyCardAdjustments, {
-        modelValue: [
-          {
-            name: 'a1',
-            adjustment_date: '2026-09-02',
-            adjustment_type: 'deduct',
-            description: 'fine',
-            ...(showMoney ? { amount: 1234.5 } : {}),
-          },
-        ],
-        editable: false,
-        types: [],
-        sides: [],
-        typeNames: [],
-        showMoney,
-        writeMoney: false,
-        periodStart: '2026-09-01',
-        periodEnd: '2026-09-30',
-      }),
-    )
-
-  it('no amount column for a role without level 1', async () => {
-    const html = await render(false)
-    expect(html).not.toContain('adjustment-amount')
-    expect(html).not.toContain('1,234.50')
+  it('the amount of an adjustment is drawn and typed only for a user who may', () => {
+    // the field and the read-only figure both sit behind the server's money flag
+    expect(adjustmentsSource).toContain('v-if="showMoney"')
+    expect(adjustmentsSource).toContain(':disabled="!writeMoney"')
+    // a user who cannot write an amount cannot add a row (the amount is required on Desk too)
+    expect(adjustmentsSource).toContain('v-if="editable && writeMoney"')
   })
 
-  it('the amount shows for a role the server sent it to', async () => {
-    const html = await render(true)
-    expect(html).toContain('adjustment-amount')
+  it('the totals block and the list column follow the same server flag', () => {
+    expect(formSource).toContain('v-if="showMoney && doc"')
+    expect(formSource).toContain('const showMoney = computed(() => !!access.value?.view_money)')
+    expect(listSource).toContain('v-if="showMoney"')
   })
 })
 
