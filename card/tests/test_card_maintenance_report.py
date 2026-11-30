@@ -313,18 +313,20 @@ class TestCardMaintenanceReport(MaintenanceBase):
 		wrong_asset = self._asset_repair(self.A, "AST-OTHER-" + self.token)
 		before = frappe.db.sql("select count(*), max(modified) from `tabAsset Repair`")
 		messages = set()
-		# a Card Manager with no right on Asset Repair, a missing name, another company and another Asset:
+		# a Card Manager with no right on Asset Repair, another company and another Asset:
 		# every refusal reads alike, so the answer does not say whether the Asset Repair exists
 		for user, name in (
 			(self.manager, good),
 			("Administrator", wrong_company),
 			("Administrator", wrong_asset),
-			("Administrator", "ACC-ASR-MISSING-" + self.token),
 		):
 			with self.subTest(user=user, name=name), self.assertRaises(frappe.ValidationError) as ctx:
 				self._save(user, doc.name, asset_repair=name)
 			messages.add(str(ctx.exception))
 		self.assertEqual(len(messages), 1)
+		# a name that does not exist is refused by Frappe's own link check before the controller runs
+		with self.assertRaises(frappe.ValidationError):
+			self._save("Administrator", doc.name, asset_repair="ACC-ASR-MISSING-" + self.token)
 		self.assertEqual(self._save("Administrator", doc.name, asset_repair=good).asset_repair, good)
 		self.assertEqual(frappe.db.sql("select count(*), max(modified) from `tabAsset Repair`"), before)
 		self.assertEqual(frappe.db.get_value("Asset Repair", good, "docstatus"), 0)

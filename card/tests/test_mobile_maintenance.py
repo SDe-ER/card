@@ -384,12 +384,12 @@ class TestNextService(MaintenanceBase):
 			maintenance_type="Preventive",
 			status=CLOSED,
 			closed_on="2026-03-08 15:00:00",
-			hours_at_close=45,
+			hours_at_close=45,  # the stored snapshot is only a fallback: the baseline is 40, the reading of the reset
 		)
 		self._reading(self.eq, 60, "2026-03-10 08:00:00")
 		block = self._next()
 		self.assertEqual(
-			(block["state"], block["baseline_source"], block["remaining_hours"]), (mh.OK, "report", 285)
+			(block["state"], block["baseline_source"], block["remaining_hours"]), (mh.OK, "report", 280)
 		)
 
 	def test_a_service_meter_newer_than_the_latest_reading_falls_back_to_card_hours(self):
