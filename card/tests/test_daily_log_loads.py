@@ -22,6 +22,9 @@ log) loses the loads the earlier log gave it. A new log takes the loads of the l
 has its company, project and date. The Desk form sends 0 for an emptied load field (source check of the form
 script). Everything is rolled back; no role is widened."""
 
+from datetime import date
+from unittest.mock import patch
+
 import frappe
 from frappe.utils import add_days, add_months, flt, get_first_day, nowdate
 
@@ -41,6 +44,9 @@ RATE = 2  # per m³
 class TestDailyLogLoads(_CustomerCardsBase):
 	def setUp(self):
 		super().setUp()
+		# FR-191: a card is approved only after its month ends, in Riyadh; the site date can be a day ahead of Riyadh
+		# (and the cards here are last month's), so the rule's clock is fixed after every month
+		self.enterContext(patch("card.approval_period.riyadh_today", return_value=date(2100, 1, 1)))
 		self.first = get_first_day(add_months(nowdate(), -1))
 		self.month = str(self.first)[:7]
 		self.eq = self._volume_equipment()
