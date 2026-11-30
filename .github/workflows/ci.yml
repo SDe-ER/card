@@ -117,6 +117,5 @@ jobs:
           grep -q '"name":"Card"' card/public/frontend/manifest.webmanifest
           grep -q '"sizes":"144x144"' card/public/frontend/manifest.webmanifest
           grep -q '"sizes":"384x384"' card/public/frontend/manifest.webmanifest
-          # the worker precaches built files only: no API url in it, no runtime route
+          # the worker precaches built files only: no API url in it (its source has no runtime route: pwa.spec.ts)
           ! grep -q 'api/method\|api/v2\|/api/' card/public/frontend/sw.js
-          ! grep -q 'registerRoute' card/public/frontend/sw.js

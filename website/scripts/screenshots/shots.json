@@ -431,6 +431,59 @@
         ".inner-group-button[data-label=\"Card\"] button",
         "[role=\"menuitem\"]"
       ]
+    },
+    {
+      "name": "pr-p0-profile-phone-before",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "mobile": true
+    },
+    {
+      "name": "pr-p0-profile-phone-install",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-install",
+      "waitSel": "button:has-text('ثبّت التطبيق')",
+      "mobile": true
+    },
+    {
+      "name": "pr-p0-update-phone",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-update",
+      "waitSel": "[role='status']:has-text('Card')",
+      "mobile": true
+    },
+    {
+      "name": "pr-p0-profile-desktop-before",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "name": "pr-p0-profile-desktop-install",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-install",
+      "waitSel": "button:has-text('ثبّت التطبيق')",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "name": "pr-p0-update-desktop",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-update",
+      "waitSel": "[role='status']:has-text('Card')",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
     }
   ]
 }
