@@ -25,10 +25,17 @@ writes."""
 
 import frappe
 from frappe import _
-from frappe.utils import cint, getdate, nowdate
+from frappe.utils import getdate, nowdate
 
 from card.materials import PORTAL_ROLES, has_any_role, session_employee
-from card.mobile_scope import has_unhandled_user_permission, permitted_projects, strict_user_permissions
+from card.mobile_scope import (
+	_check_live_meta as _check_allowlist_meta,
+)
+from card.mobile_scope import (
+	has_unhandled_user_permission,
+	permitted_projects,
+	strict_user_permissions,
+)
 from card.report_access import permitted_companies
 
 DOCTYPE = "Card Monthly Card"
@@ -51,8 +58,6 @@ CARD_FIELDS = (
 )
 DAY_FIELDS = ("operation_date", "day_status", "working_hours", "stopped_hours")
 
-# standard fields every DocType has; they are not in the meta field list
-STANDARD_FIELDS = frozenset({"name", "docstatus"})
 DEFAULT_PAGE = 20
 MAX_PAGE = 50
 ORDER = "month desc, equipment_name asc, name asc"
@@ -69,20 +74,10 @@ def _require_operator():
 
 
 def _check_live_meta():
-	"""Fail closed when a site Property Setter or Custom Field made an allowlisted field money-like or non-zero level."""
+	"""Fail closed when a site Property Setter or Custom Field made an allowlisted field money-like or non-zero level
+	(the run-time check of ``card.mobile_scope``, applied to the card and to its day rows)."""
 	for doctype, fields in ((DOCTYPE, CARD_FIELDS), (DAY_DOCTYPE, DAY_FIELDS)):
-		meta = frappe.get_meta(doctype)
-		for name in fields:
-			if name in STANDARD_FIELDS:
-				continue
-			df = meta.get_field(name)
-			if (
-				not df
-				or cint(df.permlevel) != 0
-				or df.fieldtype == "Currency"
-				or (df.fieldtype == "Float" and df.options)
-			):
-				frappe.throw(_("Not permitted"), frappe.PermissionError)
+		_check_allowlist_meta({"doctype": doctype, "fields": frozenset(fields)})
 
 
 def _owned(employee, filters):
@@ -166,9 +161,10 @@ def get_my_card(name: str):
 	)
 	if not rows:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	# the parent is the name the ownership query returned, never the caller's text
 	days = frappe.get_all(
 		DAY_DOCTYPE,
-		filters={"parent": name, "parenttype": DOCTYPE, "parentfield": "days"},
+		filters={"parent": rows[0]["name"], "parenttype": DOCTYPE, "parentfield": "days"},
 		fields=list(DAY_FIELDS),
 		order_by=DAY_ORDER,
 		limit_page_length=0,
