@@ -36,6 +36,7 @@ const load = latestOnly((arg: { year: number; month?: number }) => listMyCards(a
     error.value = ''
     rows.value = null
     hasMore.value = false
+    loadingMore.value = false
   },
   ok: (page: MyCardPage) => {
     rows.value = page.rows
@@ -43,7 +44,12 @@ const load = latestOnly((arg: { year: number; month?: number }) => listMyCards(a
   },
   fail: (message) => (error.value = message),
 })
-const reload = () => load({ year: year.value, month: month.value })
+// every (re)load starts a new generation: a Show more answer that was asked in an older one is dropped
+let generation = 0
+const reload = () => {
+  generation++
+  return load({ year: year.value, month: month.value })
+}
 
 function pickYear(next: number) {
   year.value = next
@@ -55,18 +61,21 @@ function pickMonth(next: number | undefined) {
 }
 async function more() {
   if (!rows.value) return
-  // the filter the page was asked for: an answer for another year or month is dropped
-  const asked = { year: year.value, month: month.value, start: rows.value.length }
+  const mine = generation
   loadingMore.value = true
   try {
-    const page = await listMyCards(asked)
-    if (asked.year !== year.value || asked.month !== month.value || !rows.value) return
+    const page = await listMyCards({
+      year: year.value,
+      month: month.value,
+      start: rows.value.length,
+    })
+    if (mine !== generation || !rows.value) return
     rows.value = [...rows.value, ...page.rows]
     hasMore.value = page.has_more
   } catch (e) {
-    if (asked.year === year.value && asked.month === month.value) error.value = errorText(e)
+    if (mine === generation) error.value = errorText(e)
   } finally {
-    loadingMore.value = false
+    if (mine === generation) loadingMore.value = false
   }
 }
 reload()

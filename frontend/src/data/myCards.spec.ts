@@ -96,6 +96,11 @@ describe('my monthly cards screens', () => {
     expect(cardsSource).toContain('data-testid="empty"')
   })
 
+  it('a Show more answer asked before a reload is dropped (generation counter)', () => {
+    expect(cardsSource).toContain('generation++')
+    expect(cardsSource).toContain('mine !== generation')
+  })
+
   it('the detail shows hours and days and ignores an answer for another card', () => {
     expect(viewSource).toContain('data-testid="total-hours"')
     expect(viewSource).toContain('data-testid="days"')
