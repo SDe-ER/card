@@ -304,7 +304,7 @@ def register_diesel_fill(
 			if flt(existing.litres) != litres or getdate(existing.date) != day:
 				frappe.throw(
 					_(
-						"This form was already saved as fill {0} with other values. Open it in CARD Desk to change it."
+						"This form was already saved as fill {0} with other values. Open it in Card Desk to change it."
 					).format(existing.name),
 					frappe.ValidationError,
 				)
