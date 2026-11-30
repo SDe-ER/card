@@ -483,9 +483,10 @@ def get_new_card_defaults(equipment: str, month: str, year: int, project: str | 
 
 
 def _check_amend_source(source):
+	# the right first: a user without it learns nothing about the card's state
+	frappe.has_permission(DOCTYPE, "amend", doc=source, throw=True)
 	if cint(source.docstatus) != 2:
 		frappe.throw(_("Only a cancelled monthly card is amended."), frappe.ValidationError)
-	frappe.has_permission(DOCTYPE, "amend", doc=source, throw=True)
 	if frappe.db.exists(DOCTYPE, {"amended_from": source.name, "docstatus": ["<", 2]}):
 		frappe.throw(_("Monthly card {0} was already amended.").format(source.name), frappe.ValidationError)
 
