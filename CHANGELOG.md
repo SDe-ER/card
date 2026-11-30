@@ -15,6 +15,25 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile is an installable app (PWA) and the amount rule changes (docs only), FR-204** (Owner decision
+  DEC-20261130-002, phase 0 of the Card Mobile parity program). Manifest: name and short name `Card`, icons 144, 192,
+  256, 384, 512 and a maskable 512 (the 144, 256 and 384 files are new, scaled from the existing 512 file), standalone,
+  start page and scope `/cdms/`, `lang` ar and `dir` rtl by default (the page still sets English left to right at run
+  time), colours from the Card Mobile tokens. The service worker still precaches built files only; it now waits for the
+  user (`SKIP_WAITING` message) instead of taking over at once, and a new "A new version of Card is available" banner
+  with an Update button reloads the app once. The build-output check in CI now also asserts the manifest name and sizes
+  and that the worker holds no API url and no runtime route. Install button on the Profile screen: unchanged (it
+  already existed and hides when installed or unsupported). Files: `frontend/src/pwaManifest.ts`, `update.ts`,
+  `components/UpdateBanner.vue`, `public/sw.js`, `vite.config.ts`, tests `pwa.spec.ts` and `update.spec.ts`.
+  Permissions: none changed. API: none changed. Data: none; the worker stores no server answer. Accounting: none.
+  Rollback: revert the pull request (code only; a browser keeps the old worker until its next load).
+- **Amount rule for Card Mobile, documentation only.** DEC-20261128-004 ("no money on Card Mobile") is superseded by
+  DEC-20261130-002: an amount in Card Mobile follows exactly the server-side permissions of the same user on Desk
+  (permlevels, card-amount read rules, report access); a Card Operator never sees an amount; each parity phase applies
+  the rule to its own screens. No endpoint changes in this pull request and no screen shows an amount yet. Updated:
+  FEATURE-REGISTRY (FR-204), ROLE-ACTION-MATRIX, the Card Mobile pages (EN and AR) and What's new.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

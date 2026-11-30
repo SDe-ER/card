@@ -121,16 +121,36 @@ English, Bengali and Hindi left to right. Generic words (Home, Quantity, Logout�
 *Card Mobile*, so Card never overrides Frappe's or ERPNext's own translations. The app name is Card in every
 language. See [Languages](/card/features/languages/).
 
-### Install on a phone
+### Install on a phone or a Windows computer
 
-- **Android (Chrome)** — when the browser offers it, the Profile screen shows **Install the app**.
+- **Android (Chrome) and Windows (Edge or Chrome)** — when the browser offers it, the Profile screen shows
+  **Install the app**. On Windows the browser also shows its own *Install app* icon in the address bar.
 - **iPhone (Safari)** — the Profile screen shows the hint *On iPhone, tap Share, then Add to Home Screen.*
-- Once installed, the app opens standalone with the name **Card Mobile** (short name **Card**) and the Card icon.
-  The hint is hidden when the app already runs installed.
+- Once installed, the app opens standalone with the name **Card** and the Card icon. The install button is hidden
+  when the app already runs installed or the browser cannot install it.
 
-The web app manifest, app icons and iPhone home-screen settings are included. The service worker is served at
-`/cdms/sw.js`, so it controls `/cdms` and nothing wider; the browser checks it again on every load, so a new
-build is picked up.
+The web app manifest (name Card, icons from 144 to 512 px and a maskable icon, standalone, start page and scope
+`/cdms/`, Arabic right to left by default) and the iPhone home-screen settings are included. The app itself switches
+to English left to right for an English user. The service worker is served at `/cdms/sw.js`, so it controls `/cdms`
+and nothing wider. It keeps only the built app files (scripts, styles, fonts and icons) so the app opens fast. It
+never stores a server answer: amounts, personal data and every other record always come live from the server, and
+the app does not work offline. The sign-in is the normal Frappe session; installing adds no other way to sign in.
+
+When a new version of Card Mobile is ready, a banner says *A new version of Card is available* with an **Update**
+button. The app reloads once after the user taps it; nothing changes under a form that is being filled.
+
+### Amounts on Card Mobile
+
+Owner decision DEC-20261130-002 replaces the earlier rule that Card Mobile shows no money (DEC-20261128-004). The
+rule from now on:
+
+- An amount shows in Card Mobile exactly when the same user could read it on Card Desk. The server applies the same
+  permission levels, the same card-amount read rules and the same report access as on Desk. A user who cannot read an
+  amount on Desk does not get it in the app.
+- A **Card Operator never sees an amount**, on any screen.
+- Each phase of the Card Mobile program applies the rule to its own screens when it builds them.
+
+This rule is documentation only so far. The screens that exist today show no amount, and this change adds none.
 
 ### Layout rules
 
