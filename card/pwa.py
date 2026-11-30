@@ -16,6 +16,9 @@ from frappe.website.page_renderers.base_renderer import BaseRenderer
 from werkzeug.wrappers import Response
 
 ENDPOINT = "cdms-sw"
+# the one URL the worker may be served at: its allowed scope is then /cdms/ and no wider. The route
+# endpoint is also reachable as /cdms-sw, whose scope could be the whole origin, so that is refused.
+WORKER_URL = "/cdms/sw.js"
 
 
 class ServiceWorkerRenderer(BaseRenderer):
@@ -24,7 +27,12 @@ class ServiceWorkerRenderer(BaseRenderer):
 		return frappe.get_app_path("card", "public", "frontend", "sw.js")
 
 	def can_render(self):
-		return self.path == ENDPOINT and os.path.isfile(self.file_path())
+		request = getattr(frappe.local, "request", None)
+		return (
+			self.path == ENDPOINT
+			and getattr(request, "path", None) == WORKER_URL
+			and os.path.isfile(self.file_path())
+		)
 
 	def render(self):
 		# a fixed file inside the app; no request input reaches the path

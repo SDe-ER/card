@@ -132,7 +132,7 @@ language. See [Languages](/card/features/languages/).
 The web app manifest (name Card, icons from 144 to 512 px and a maskable icon, standalone, start page and scope
 `/cdms/`, Arabic right to left by default) and the iPhone home-screen settings are included. The app itself switches
 to English left to right for an English user. The service worker is served at `/cdms/sw.js`, so it controls `/cdms`
-and nothing wider. It keeps only the built app files (scripts, styles, fonts and icons) so the app opens fast. It
+and nothing wider. It keeps only the built app files (scripts, styles, fonts and icons, all from `/assets/card/frontend/`) so the app opens fast; it never keeps a copy of a page, and it deletes any older copy it finds. It
 never stores a server answer: amounts, personal data and every other record always come live from the server, and
 the app does not work offline. The sign-in is the normal Frappe session; installing adds no other way to sign in.
 

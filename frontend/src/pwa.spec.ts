@@ -62,12 +62,26 @@ describe('service worker', () => {
     expect(sw).toContain('precacheAndRoute(self.__WB_MANIFEST)')
   })
 
-  it('has no runtime cache, no fetch handler and nothing that touches /api/', () => {
+  it('has no runtime route and no fetch handler of its own, and nothing that touches /api/', () => {
     expect(sw).not.toMatch(
       /registerRoute|runtimeCaching|CacheFirst|StaleWhileRevalidate|NetworkFirst/,
     )
     expect(sw).not.toMatch(/addEventListener\(\s*['"]fetch['"]/)
     expect(sw).not.toMatch(/\/api\/|api\/method|api\/v2|cache\.put|cache\.add/)
+  })
+
+  it('precaches the real static URLs, never /cdms/... (which answers with the page)', () => {
+    const config = raw(
+      import.meta.glob('../vite.config.ts', { query: '?raw', import: 'default', eager: true }),
+    )
+    expect(config).toContain("modifyURLPrefix: { '': '/assets/card/frontend/' }")
+  })
+
+  it('purges old caches and page copies on activation, under a new cache name', () => {
+    expect(sw).toContain("setCacheNameDetails({ prefix: 'card-mobile' })")
+    expect(sw).toMatch(
+      /addEventListener\('activate'[\s\S]*purgeCaches\(self\.caches, cacheNames\.precache\)/,
+    )
   })
 
   it('waits for the user before it takes over (update banner)', () => {

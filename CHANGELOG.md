@@ -29,6 +29,16 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   `components/UpdateBanner.vue`, `public/sw.js`, `vite.config.ts`, tests `pwa.spec.ts` and `update.spec.ts`.
   Permissions: none changed. API: none changed. Data: none; the worker stores no server answer. Accounting: none.
   Rollback: revert the pull request (code only; a browser keeps the old worker until its next load).
+- **Security fix: the service worker no longer stores page copies (found in the security review of #393; also present in
+  v4.18.0 and earlier).** The built worker listed relative precache URLs (`assets/x.js`); the browser resolved them against
+  `/cdms/sw.js` to `/cdms/assets/x.js`, which Frappe answers with the rendered page (boot data with the session CSRF
+  token), so about 60 page copies sat in Cache Storage and survived logout. Now every entry is the real static URL
+  `/assets/card/frontend/...` (`modifyURLPrefix`), `manifest.webmanifest` is no longer precached, the cache has a new name,
+  and on activation the worker deletes every other cache and every entry that is not a static file, so copies already on
+  devices go when the new worker activates. Logout also deletes any non-static cache entry. `card/pwa.py` serves the worker
+  only at `/cdms/sw.js` (the alias `/cdms-sw` could be registered with a whole-origin scope). CI runs
+  `frontend/scripts/check-sw.mjs` on the built worker: every entry under `/assets/card/frontend/`, only js, css, woff2 or
+  png, no html, no API url. No data, permission or API change. Rollback: revert the pull request (code only).
 - **Amount rule for Card Mobile, documentation only.** DEC-20261128-004 ("no money on Card Mobile") is superseded by
   DEC-20261130-002: an amount in Card Mobile follows exactly the server-side permissions of the same user on Desk
   (permlevels, card-amount read rules, report access); a Card Operator never sees an amount; each parity phase applies

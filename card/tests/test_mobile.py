@@ -202,7 +202,10 @@ class TestCardMobile(IntegrationTestCase):
 		with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
 			f.write("self.skipWaiting()")
 		try:
-			with patch.object(ServiceWorkerRenderer, "file_path", staticmethod(lambda: f.name)):
+			with (
+				patch.object(ServiceWorkerRenderer, "file_path", staticmethod(lambda: f.name)),
+				patch.object(frappe.local, "request", frappe._dict(path="/cdms/sw.js"), create=True),
+			):
 				self.assertTrue(ServiceWorkerRenderer("cdms-sw").can_render())
 				self.assertFalse(ServiceWorkerRenderer("cdms").can_render())
 				response = ServiceWorkerRenderer("cdms-sw").render()
@@ -212,8 +215,25 @@ class TestCardMobile(IntegrationTestCase):
 		finally:
 			os.unlink(f.name)
 
+	def test_service_worker_is_served_only_at_cdms_sw_js(self):
+		"""The route alias /cdms-sw would allow a scope of the whole origin: it must not render the worker."""
+		with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+			f.write("self.skipWaiting()")
+		try:
+			for path in ("/cdms-sw", "/cdms-sw/", "/cdms/sw.js/x", "/"):
+				with (
+					patch.object(ServiceWorkerRenderer, "file_path", staticmethod(lambda: f.name)),
+					patch.object(frappe.local, "request", frappe._dict(path=path), create=True),
+				):
+					self.assertFalse(ServiceWorkerRenderer("cdms-sw").can_render(), path)
+		finally:
+			os.unlink(f.name)
+
 	def test_service_worker_route_without_a_build(self):
-		with patch.object(ServiceWorkerRenderer, "file_path", staticmethod(lambda: "/nonexistent/sw.js")):
+		with (
+			patch.object(ServiceWorkerRenderer, "file_path", staticmethod(lambda: "/nonexistent/sw.js")),
+			patch.object(frappe.local, "request", frappe._dict(path="/cdms/sw.js"), create=True),
+		):
 			self.assertFalse(ServiceWorkerRenderer("cdms-sw").can_render())
 
 	# ---------- item search (G1) ----------

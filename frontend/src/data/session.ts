@@ -1,3 +1,4 @@
+import { purgeCaches } from '../cachePurge'
 import { ApiError, get, post } from './api'
 
 export { sessionUser } from './cookie'
@@ -41,5 +42,7 @@ export async function login(usr: string, pwd: string) {
 export async function logout() {
   // the session may already be gone on the server; leave the app either way
   await post('logout').catch(() => null)
+  // keep nothing but static build files in Cache Storage for the next user of this browser
+  if (typeof caches !== 'undefined') await purgeCaches(caches).catch(() => null)
   window.location.replace('/cdms/login')
 }
