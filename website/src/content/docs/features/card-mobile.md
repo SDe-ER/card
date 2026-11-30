@@ -205,7 +205,7 @@ set in Card Settings. A Card Supervisor sees the log and the measured figures of
 Operator only those of a machine he operates, without the standard, the difference or the warning. No role sees a
 price, an amount or a supplier here.
 
-Every figure and every fill in the log respects the user's Project User Permissions. An operator sees a machine from the day he was put on it (the assignment date of the machine, or the first day of the earliest month whose monthly card names him), never its earlier history. Each time the form opens it makes a key, so a double tap or a retry saves one draft and says it was already saved, while a second fill of the same litres from a new form is saved. One fill is at most 5000 litres. A fill dated in the past goes to the project the machine was on that day, and a notice appears when the machine had no assignment on that project.
+Every figure and every fill in the log respects the user's Project User Permissions. An operator sees a machine from the day he was put on it (the assignment date of the machine, or the first day of the earliest month whose monthly card names him), never its earlier history. Each time the form opens it makes a key, so a double tap or a retry saves one draft and says it was already saved (a retry with other litres or another date is refused), while a second fill of the same litres from a new form is saved. One fill is at most 5000 litres. A fill dated in the past goes to the project the machine was on that day, and a notice appears when the machine had no assignment on that project.
 
 ### Planned screens
 

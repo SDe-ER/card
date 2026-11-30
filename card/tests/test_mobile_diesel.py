@@ -450,7 +450,7 @@ class TestMobileDiesel(IntegrationTestCase):
 	def test_the_request_key_is_checked_and_not_shared_between_users(self):
 		eq = self._register_setup()
 		user = self._user("keyer", ["Card Manager"])
-		for key in ("short", "has space in it", "x" * 65):
+		for key in ("short", "has space in it", "x" * 65, "validkey12" + chr(10)):
 			with self.subTest(key=key), self.assertRaises(frappe.ValidationError):
 				self._as(user, md.register_diesel_fill, eq.name, 10, None, None, key)
 		key = self._key()
@@ -459,6 +459,65 @@ class TestMobileDiesel(IntegrationTestCase):
 		other = self._as(other_user, md.register_diesel_fill, eq.name, 10, None, None, key)
 		self.assertEqual(other["status"], "draft")
 		self.assertNotEqual(mine["name"], other["name"])
+
+	def test_the_key_lookup_is_a_locking_read(self):
+		"""Two concurrent requests with one key must not both pass: the lookup after the machine lock reads with
+		FOR UPDATE (a plain read would show the old snapshot)."""
+		eq = self._register_setup()
+		user = self._user("lock", ["Card Manager"])
+		real = frappe.db.get_value
+		calls = []
+
+		def spy(doctype, *args, **kwargs):
+			calls.append((doctype, kwargs.get("for_update")))
+			return real(doctype, *args, **kwargs)
+
+		with patch.object(frappe.db, "get_value", side_effect=spy):
+			self._as(user, md.register_diesel_fill, eq.name, 10, None, None, self._key())
+		self.assertIn(("Card Equipment", True), calls)
+		self.assertIn(("Project Diesel Fill", True), calls)
+
+	def test_the_same_key_with_other_values_is_refused_not_dropped(self):
+		eq = self._register_setup()
+		user = self._user("values", ["Card Manager"])
+		key = self._key()
+		first = self._as(user, md.register_diesel_fill, eq.name, 40, None, None, key)
+		with self.assertRaises(frappe.ValidationError):
+			self._as(user, md.register_diesel_fill, eq.name, 45, None, None, key)
+		with self.assertRaises(frappe.ValidationError):
+			self._as(user, md.register_diesel_fill, eq.name, 40, str(add_days(self.today, -1)), None, key)
+		again = self._as(user, md.register_diesel_fill, eq.name, 40, str(self.today), None, key)
+		self.assertEqual((again["status"], again["name"]), ("existing", first["name"]))
+		self.assertEqual(frappe.db.count("Project Diesel Fill", {"client_request_id": key}), 1)
+
+	def test_a_back_dated_project_outside_the_users_permission_is_refused(self):
+		eq = self._register_setup()
+		keep, old = self._m["project"], self._project("OLD")
+		assignment = frappe.get_doc(
+			{
+				"doctype": "Card Equipment Assignment",
+				"equipment": eq.name,
+				"project": old,
+				"from_date": "2026-01-01",
+				"to_date": "2026-02-01",
+				"company": self.company,
+			}
+		)
+		assignment.name = "TEST-CEA-" + frappe.generate_hash(length=10)
+		assignment.db_insert()
+		user = self._user("limited", ["Card Manager"])
+		self._limit_to_project(user, keep)
+		count = frappe.db.count("Project Diesel Fill")
+		with self.assertRaises(frappe.PermissionError):
+			self._as(user, md.register_diesel_fill, eq.name, 15, "2026-01-15")
+		self.assertEqual(frappe.db.count("Project Diesel Fill"), count)
+		# a day on the permitted project is saved
+		self.assertEqual(self._as(user, md.register_diesel_fill, eq.name, 15)["status"], "draft")
+
+	def test_the_operator_log_fields_stay_inside_the_mobile_grant(self):
+		from card.mobile_scope import MOBILE_ROLE_GRANTS
+
+		self.assertLessEqual(set(md.FILL_FIELDS), MOBILE_ROLE_GRANTS["Project Diesel Fill"]["fields"])
 
 	def test_litres_must_be_finite_and_within_the_limit(self):
 		eq = self._register_setup()

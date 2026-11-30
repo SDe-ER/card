@@ -53,10 +53,10 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   not in the future, the Settings diesel supplier set, the machine in the user's company scope; saved with
   `doc.insert()` under the user's own permissions, no `ignore_permissions`, and only for the roles that see the
   standard rate, the same rule as `can_register`). The fill goes to the project the machine was on that day (its
-  assignments), and the Desk notice "equipment not assigned to the project on that date" is returned to the manager
+  assignments), which must be one of the user's permitted projects, and the Desk notice "equipment not assigned to the project on that date" is returned to the manager
   as `warnings`. The form sends a key made when it opens (`request_id`, stored in the new hidden field
   `client_request_id` of Project Diesel Fill); the same key for the same machine and user returns the draft already
-  made (`status` `existing`), checked under a row lock on the machine, and a second fill with the same litres but
+  made (`status` `existing`) when litres and date are the same (otherwise the call is refused, never silently dropped), checked with locking reads under a row lock on the machine, and a second fill with the same litres but
   another key is saved as a new fill. The figures and the fill log respect the user's Project User Permissions for
   every role, use the report's hours basis (engine hours from the meter readings when they cover the period and the
   user may read them, otherwise card hours), and an operator sees a machine only from the day he was put on it (its

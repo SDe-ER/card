@@ -115,10 +115,11 @@ def _machine(equipment):
 
 
 def _operator_floor(equipment):
-	"""The first day an operator may see of a machine: the day he was put on it (the machine's ``assignment_date``
-	while he is its named operator, no earlier day) or the first day of the earliest month whose monthly card names
-	him on it, whichever is earlier. The month-level rule of the daily log back-fill (#384): no dated operator
-	history exists. A machine he operates by neither (not possible for ``operator_equipment``) opens from today."""
+	"""The first day an operator may see of a machine: the machine's ``assignment_date`` (the day it went to its
+	project, which is not the day this operator was named: no dated operator history exists) while he is its named
+	operator, or the first day of the earliest month whose monthly card names him on it, whichever is earlier. The
+	month-level rule of the daily log back-fill (#384); it can reach back before his start. A machine he operates by
+	neither (not possible for ``operator_equipment``) opens from today."""
 	employee = session_employee()
 	today = getdate(nowdate())
 	days = []
@@ -257,9 +258,10 @@ def register_diesel_fill(
 	"""Record a diesel fill of one machine as a DRAFT Project Diesel Fill, for a Card Manager or System Manager only.
 	Nothing is submitted or approved: the operations review and the submit stay in CARD Desk. The draft is saved with
 	the normal permissions and rules of the Desk form; the price is set by the server from the company price and
-	never returned. The fill goes to the project the machine was on that day. ``request_id`` is the key the form
-	made when it opened: the same key for the same machine returns the draft already made (``status``
-	``existing``), checked under a lock on the machine; a second fill with the same litres but another key is a
+	never returned. The fill goes to the project the machine was on that day, which must be one of the user's
+	permitted projects. ``request_id`` is the key the form made when it opened: the same key for the same machine
+	returns the draft already made (``status`` ``existing``) when litres and date are the same, and is refused when
+	they differ, checked with locking reads under a lock on the machine; a second fill with the same litres but another key is a
 	new fill. Answers ``{"name", "status", "warnings"}``, ``warnings`` being the project-assignment notices of the
 	save."""
 	if not _is_manager():
@@ -274,24 +276,39 @@ def register_diesel_fill(
 	day = getdate(date or nowdate())
 	if day > getdate(nowdate()):
 		frappe.throw(_("The fill date cannot be in the future."), frappe.ValidationError)
-	if request_id is not None and not REQUEST_ID.match(str(request_id)):
+	if request_id is not None and not REQUEST_ID.fullmatch(str(request_id)):
 		frappe.throw(_("Invalid request key."), frappe.ValidationError)
 	if not setting("diesel_supplier"):
 		frappe.throw(_("The diesel supplier is not set in Card Settings."), frappe.ValidationError)
 	project = _project_on(row.name, day)
 	if not project:
 		frappe.throw(_("The equipment is not on a project."), frappe.ValidationError)
+	# the project of a back-dated day can differ from the one the machine is on now (the one `_machine` checked):
+	# it must be one of the user's own permitted projects too, so the refusal does not wait for the Link check of the save
+	allowed = permitted_projects(FILL)
+	if allowed is not None and project not in allowed:
+		_refuse()
 	if request_id:
-		# serialise the same machine's registrations until the request commits, so two taps of one form cannot both
-		# pass the check below
+		# serialise the same machine's registrations until the request commits, then look the key up with a locking
+		# read: under REPEATABLE READ a plain read would still show the snapshot taken before the wait, and a
+		# concurrent request with the same key would insert a second draft
 		frappe.db.get_value("Card Equipment", row.name, "name", for_update=True)
 		existing = frappe.db.get_value(
 			FILL,
 			{"card_equipment": row.name, "client_request_id": request_id, "owner": frappe.session.user},
-			"name",
+			["name", "litres", "date"],
+			as_dict=True,
+			for_update=True,
 		)
 		if existing:
-			return {"name": existing, "status": "existing", "warnings": []}
+			if flt(existing.litres) != litres or getdate(existing.date) != day:
+				frappe.throw(
+					_(
+						"This form was already saved as fill {0} with other values. Open it in CARD Desk to change it."
+					).format(existing.name),
+					frappe.ValidationError,
+				)
+			return {"name": existing.name, "status": "existing", "warnings": []}
 	doc = frappe.get_doc(
 		{
 			"doctype": FILL,
