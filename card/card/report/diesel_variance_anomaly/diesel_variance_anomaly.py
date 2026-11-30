@@ -214,6 +214,7 @@ def _direct_fills(filters, start, end):
 	rows = frappe.get_all(
 		FILL,
 		filters=conditions,
+		or_filters=_project_or_filters(filters.get("fill_scope")),
 		fields=["card_equipment", "date", "litres", "amount", "project"],
 		limit_page_length=0,
 	)
@@ -233,6 +234,18 @@ def _direct_fills(filters, start, end):
 		if r.project:
 			month["projects"].add(r.project)
 	return out, tank
+
+
+def _project_or_filters(scope):
+	"""The ``or_filters`` of a Project User Permission scope ``(project names, allow an empty project)`` as the
+	mobile diesel screen passes it (``filters.fill_scope``), or None for no limit. The report itself passes none."""
+	if not scope:
+		return None
+	names, allow_empty = scope
+	out = [["project", "in", list(names)]]
+	if allow_empty:
+		out.append(["project", "is", "not set"])
+	return out
 
 
 def _card_hours(filters, start, end):
@@ -259,6 +272,12 @@ def _card_hours(filters, start, end):
 	)
 	if filters.get("project"):
 		query = query.where(card.project == filters.project)
+	if filters.get("card_scope"):
+		names, allow_empty = filters.card_scope
+		allowed = card.project.isin(list(names))
+		if allow_empty:
+			allowed = allowed | card.project.isnull() | (card.project == "")
+		query = query.where(allowed)
 	if filters.get("equipment"):
 		query = query.where(card.equipment == filters.equipment)
 	out = defaultdict(dict)
@@ -768,7 +787,7 @@ def _message(show_rates, threshold):
 	]
 	if not threshold:
 		parts.append(
-			_("No anomaly thresholds are set for this company in Card Settings: nothing is flagged.")
+			_("The anomaly thresholds of this company in Card Settings are all switched off: nothing is flagged.")
 		)
 	elif threshold.get("is_default"):
 		parts.append(

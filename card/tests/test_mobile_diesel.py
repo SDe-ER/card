@@ -6,6 +6,8 @@ Card Manager and System Manager see the standard rate, the deviation and the war
 Card Supervisor and a Card Operator (own machine only) see the fill log and the measured figures without them; no
 role receives a price, an amount or a supplier (DEC-20261128-004). Exact key sets are asserted, then a key walk."""
 
+from unittest.mock import patch
+
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
@@ -105,14 +107,14 @@ class TestMobileDiesel(IntegrationTestCase):
 		frappe.db.set_value("Card Equipment", d.name, "current_project", self._m["project"])
 		return d
 
-	def _fill(self, equipment, litres, docstatus=1, days_ago=1):
+	def _fill(self, equipment, litres, docstatus=1, days_ago=1, project=None):
 		doc = frappe.new_doc("Project Diesel Fill")
 		doc.update(
 			{
 				"company": self.company,
 				"date": add_days(self.today, -days_ago),
 				"card_equipment": equipment.name,
-				"project": self._m["project"],
+				"project": project or self._m["project"],
 				"litres": litres,
 				"unit_price": 2,
 				"amount": litres * 2,
@@ -124,14 +126,27 @@ class TestMobileDiesel(IntegrationTestCase):
 		doc.db_insert()
 		return doc.name
 
-	def _hours(self, equipment, hours):
+	def _project(self, label):
+		return (
+			frappe.get_doc(
+				{
+					"doctype": "Project",
+					"project_name": f"DSL-{label}-{self.token}-{frappe.generate_hash(length=4)}",
+					"company": self.company,
+				}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def _hours(self, equipment, hours, project=None):
 		"""A submitted card day of ``hours`` operating hours on each of the last days (raw rows)."""
 		card = frappe.new_doc("Card Monthly Card")
 		card.update(
 			{
 				"equipment": equipment.name,
 				"company": self.company,
-				"project": self._m["project"],
+				"project": project or self._m["project"],
 				"month": f"{self.today.month:02d}",
 				"year": self.today.year,
 				"docstatus": 1,
@@ -237,7 +252,11 @@ class TestMobileDiesel(IntegrationTestCase):
 		mine, other = self._equipment(), self._equipment()
 		user = self._user("op", ["Card Operator"])
 		employee = self._employee(user)
-		frappe.db.set_value("Card Equipment", mine.name, "operator", employee.name)
+		frappe.db.set_value(
+			"Card Equipment",
+			mine.name,
+			{"operator": employee.name, "assignment_date": add_days(self.today, -10)},
+		)
 		self._hours(mine, 10)
 		self._fill(mine, 300)
 		self._fill(other, 70)
@@ -289,7 +308,11 @@ class TestMobileDiesel(IntegrationTestCase):
 		draft = self._fill(eq, 40, docstatus=0, days_ago=1)
 		self._fill(eq, 999, docstatus=2, days_ago=2)  # cancelled: left out
 		operator = self._user("opl", ["Card Operator"])
-		frappe.db.set_value("Card Equipment", eq.name, "operator", self._employee(operator).name)
+		frappe.db.set_value(
+			"Card Equipment",
+			eq.name,
+			{"operator": self._employee(operator).name, "assignment_date": add_days(self.today, -10)},
+		)
 		for label, user in (
 			("manager", self._user("lm", ["Card Manager"])),
 			("supervisor", self._user("ls", ["Card Supervisor"])),
@@ -345,7 +368,7 @@ class TestMobileDiesel(IntegrationTestCase):
 			user = self._user("reg" + roles[0][:3], roles)
 			out = self._as(user, md.register_diesel_fill, eq.name, 55 if roles[0] == "Card Manager" else 56)
 			with self.subTest(roles=roles):
-				self.assertEqual(set(out), {"name", "status"})
+				self.assertEqual(set(out), {"name", "status", "warnings"})
 				self.assertEqual(out["status"], "draft")
 				doc = frappe.get_doc("Project Diesel Fill", out["name"])
 				self.assertEqual((doc.docstatus, doc.card_equipment, doc.company), (0, eq.name, self.company))
@@ -400,14 +423,181 @@ class TestMobileDiesel(IntegrationTestCase):
 			)
 		self.assertEqual(frappe.db.count("Project Diesel Fill"), count)
 
-	def test_a_retry_returns_the_same_draft(self):
+	def _key(self):
+		return "form-" + frappe.generate_hash(length=12)
+
+	def test_the_same_request_key_returns_the_same_draft(self):
 		eq = self._register_setup()
 		user = self._user("retry", ["Card Manager"])
-		first = self._as(user, md.register_diesel_fill, eq.name, 42)
-		again = self._as(user, md.register_diesel_fill, eq.name, 42)
-		self.assertEqual(first, again)
-		other = self._as(user, md.register_diesel_fill, eq.name, 43)
-		self.assertNotEqual(first["name"], other["name"])
+		key = self._key()
+		first = self._as(user, md.register_diesel_fill, eq.name, 42, None, None, key)
+		again = self._as(user, md.register_diesel_fill, eq.name, 42, None, None, key)
+		self.assertEqual((first["status"], again["status"]), ("draft", "existing"))
+		self.assertEqual(first["name"], again["name"])
+		self.assertEqual(frappe.db.count("Project Diesel Fill", {"client_request_id": key}), 1)
+
+	def test_a_second_identical_fill_with_another_key_is_saved(self):
+		eq = self._register_setup()
+		user = self._user("twice", ["Card Manager"])
+		first = self._as(user, md.register_diesel_fill, eq.name, 42, None, None, self._key())
+		second = self._as(user, md.register_diesel_fill, eq.name, 42, None, None, self._key())
+		self.assertEqual((first["status"], second["status"]), ("draft", "draft"))
+		self.assertNotEqual(first["name"], second["name"])
+		# without a key nothing is matched either
+		third = self._as(user, md.register_diesel_fill, eq.name, 42)
+		self.assertNotIn(third["name"], (first["name"], second["name"]))
+
+	def test_the_request_key_is_checked_and_not_shared_between_users(self):
+		eq = self._register_setup()
+		user = self._user("keyer", ["Card Manager"])
+		for key in ("short", "has space in it", "x" * 65):
+			with self.subTest(key=key), self.assertRaises(frappe.ValidationError):
+				self._as(user, md.register_diesel_fill, eq.name, 10, None, None, key)
+		key = self._key()
+		mine = self._as(user, md.register_diesel_fill, eq.name, 10, None, None, key)
+		other_user = self._user("keyer2", ["Card Manager"])
+		other = self._as(other_user, md.register_diesel_fill, eq.name, 10, None, None, key)
+		self.assertEqual(other["status"], "draft")
+		self.assertNotEqual(mine["name"], other["name"])
+
+	def test_litres_must_be_finite_and_within_the_limit(self):
+		eq = self._register_setup()
+		user = self._user("limit", ["Card Manager"])
+		count = frappe.db.count("Project Diesel Fill")
+		for litres in (float("nan"), float("inf"), -float("inf"), md.MAX_LITRES + 1, 1e12):
+			with self.subTest(litres=litres), self.assertRaises(frappe.ValidationError):
+				self._as(user, md.register_diesel_fill, eq.name, litres)
+		self.assertEqual(frappe.db.count("Project Diesel Fill"), count)
+		self.assertEqual(self._as(user, md.register_diesel_fill, eq.name, md.MAX_LITRES)["status"], "draft")
+
+	def test_the_project_notice_reaches_the_manager_and_nothing_else_does(self):
+		"""The machine has no assignment on its project, so the Desk check warns; the notice is returned, and the
+		other notices of the save are not."""
+		eq = self._register_setup()
+		out = self._as(self._user("notice", ["Card Manager"]), md.register_diesel_fill, eq.name, 15)
+		self.assertTrue(out["warnings"])
+		self.assertIn(self._m["project"], out["warnings"][0])
+		self.assertFalse(money_keys_in(out))
+		self.assertFalse(frappe.local.message_log)
+
+	def test_a_back_dated_fill_goes_to_the_project_of_that_day(self):
+		eq = self._register_setup()
+		old = self._project("OLD")
+		assignment = frappe.get_doc(
+			{
+				"doctype": "Card Equipment Assignment",
+				"equipment": eq.name,
+				"project": old,
+				"from_date": "2026-01-01",
+				"to_date": "2026-02-01",
+				"company": self.company,
+			}
+		)
+		assignment.name = "TEST-CEA-" + frappe.generate_hash(length=10)
+		assignment.db_insert()
+		user = self._user("backdate", ["Card Manager"])
+		out = self._as(user, md.register_diesel_fill, eq.name, 15, "2026-01-15")
+		self.assertEqual(frappe.db.get_value("Project Diesel Fill", out["name"], "project"), old)
+		self.assertEqual(out["warnings"], [])
+		# a day no assignment covers goes to the project the machine is on now
+		now = self._as(user, md.register_diesel_fill, eq.name, 16)
+		self.assertEqual(
+			frappe.db.get_value("Project Diesel Fill", now["name"], "project"), self._m["project"]
+		)
+
+	def test_register_uses_the_rule_of_can_register(self):
+		"""A Card Manager who may not read the level of the rates is refused to register, as can_register says."""
+		eq = self._register_setup()
+		user = self._user("norates", ["Card Manager"])
+		with patch.object(md, "can_view_money", return_value=False):
+			self.assertFalse(self._as(user, md.get_equipment_diesel, eq.name)["can_register"])
+			with self.assertRaises(frappe.PermissionError):
+				self._as(user, md.register_diesel_fill, eq.name, 10)
+
+	# ---------- Project User Permissions (every role) ----------
+	def _limit_to_project(self, user, project):
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Project",
+				"for_value": project,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+
+	def test_project_user_permissions_limit_the_figures_and_the_log(self):
+		keep, other = self._m["project"], self._project("OTHER")
+		eq = self._equipment()
+		self._hours(eq, 10)  # 30 hours on the kept project
+		self._hours(eq, 10, project=other)  # 30 hours on the other project: not counted
+		self._fill(eq, 100, project=keep)
+		self._fill(eq, 500, project=other)
+		for label, roles in (("sup", ["Card Supervisor"]), ("mgr", ["Card Manager"])):
+			user = self._user("pup" + label, roles)
+			self._limit_to_project(user, keep)
+			out = self._as(user, md.get_equipment_diesel, eq.name)
+			rows = self._as(user, md.list_equipment_fills, eq.name)["rows"]
+			with self.subTest(roles=roles):
+				self.assertEqual((out["measured_litres"], out["hours"]), (100, 30))
+				self.assertEqual([r["project"] for r in rows], [keep])
+
+	def test_project_user_permissions_limit_an_operator_too(self):
+		keep, other = self._m["project"], self._project("OTHER")
+		eq = self._equipment()
+		user = self._user("pupop", ["Card Operator"])
+		employee = self._employee(user)
+		frappe.db.set_value(
+			"Card Equipment",
+			eq.name,
+			{"operator": employee.name, "assignment_date": add_days(self.today, -10)},
+		)
+		self._fill(eq, 100, project=keep)
+		self._fill(eq, 500, project=other)
+		self._limit_to_project(user, keep)
+		self.assertEqual(self._as(user, md.get_equipment_diesel, eq.name)["measured_litres"], 100)
+		rows = self._as(user, md.list_equipment_fills, eq.name)["rows"]
+		self.assertEqual([r["litres"] for r in rows], [100])
+
+	# ---------- operator history ----------
+	def test_an_operator_sees_nothing_from_before_he_was_put_on_the_machine(self):
+		eq = self._equipment()
+		user = self._user("opfloor", ["Card Operator"])
+		employee = self._employee(user)
+		frappe.db.set_value(
+			"Card Equipment",
+			eq.name,
+			{"operator": employee.name, "assignment_date": add_days(self.today, -2)},
+		)
+		self._hours(eq, 10)  # the days 1, 2 and 3 days ago
+		self._fill(eq, 40, days_ago=1)
+		self._fill(eq, 900, days_ago=5)  # before his assignment
+		out = self._as(user, md.get_equipment_diesel, eq.name)
+		rows = self._as(user, md.list_equipment_fills, eq.name)["rows"]
+		self.assertEqual((out["measured_litres"], out["hours"]), (40, 20))
+		self.assertEqual(out["start"], str(add_days(self.today, -2)))
+		self.assertEqual([r["litres"] for r in rows], [40])
+		# a reviewer sees the whole history
+		manager = self._user("opfloor-m", ["Card Manager"])
+		self.assertEqual(self._as(manager, md.get_equipment_diesel, eq.name)["measured_litres"], 940)
+
+	def test_a_monthly_card_that_names_the_operator_opens_its_month(self):
+		eq = self._equipment()
+		user = self._user("opcard", ["Card Operator"])
+		employee = self._employee(user)
+		self._hours(eq, 10)
+		frappe.db.set_value("Card Monthly Card", {"equipment": eq.name}, "operator", employee.name)
+		frappe.set_user(user)
+		try:
+			self.assertEqual(md._operator_floor(eq.name), self.today.replace(day=1))
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_the_server_date_and_the_limit_are_in_the_answer(self):
+		eq = self._equipment()
+		out = self._as(self._user("today", ["Card Supervisor"]), md.get_equipment_diesel, eq.name)
+		self.assertEqual((out["today"], out["max_litres"]), (str(self.today), md.MAX_LITRES))
 
 	def test_a_registered_draft_does_not_count_until_submitted(self):
 		eq = self._register_setup()

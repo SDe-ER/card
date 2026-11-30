@@ -14,6 +14,7 @@ import {
   getEquipmentDiesel,
   isWarning,
   listEquipmentFills,
+  newRequestId,
   registerDieselFill,
   seesStandard,
   validateFill,
@@ -30,77 +31,110 @@ const route = useRoute()
 const equipment = computed(() => String(route.params.name))
 const days = ref<number>(DEFAULT_WINDOW)
 const figures = ref<DieselFigures | null>(null)
+const error = ref('')
+
+// only the newest answer is drawn; a change of machine or window starts a new load
+const loadFigures = latestOnly(
+  (arg: { name: string; days: number }) => getEquipmentDiesel(arg.name, arg.days),
+  {
+    start: () => {
+      figures.value = null
+      error.value = ''
+    },
+    ok: (f) => (figures.value = f),
+    fail: (message) => (error.value = message),
+  },
+)
+watch([equipment, days], ([name, period]) => loadFigures({ name, days: period }), {
+  immediate: true,
+})
+
+// ---- the fill log: a first page, then "show more"; every load carries a generation, so an older answer never
+// replaces a newer one, and "no fills" is said only after a load that succeeded and was empty ----
 const fills = ref<FillRow[]>([])
 const hasMore = ref(false)
-const error = ref('')
+const fillsLoaded = ref(false)
+const fillsError = ref('')
 const loadingMore = ref(false)
+let generation = 0
 
-const loadFigures = latestOnly((window: number) => getEquipmentDiesel(equipment.value, window), {
-  start: () => {
-    figures.value = null
-    error.value = ''
-  },
-  ok: (f) => (figures.value = f),
-  fail: (message) => (error.value = message),
-})
-
-const loadFills = latestOnly((name: string) => listEquipmentFills(name), {
-  start: () => (fills.value = []),
-  ok: (page) => {
-    fills.value = page.rows
-    hasMore.value = page.has_more
-  },
-  fail: (message) => (error.value = message),
-})
-
-watch(days, (value) => loadFigures(value), { immediate: true })
-watch(equipment, (name) => loadFills(name), { immediate: true })
-
-async function more() {
-  loadingMore.value = true
-  try {
-    const page = await listEquipmentFills(equipment.value, fills.value.length)
-    fills.value = [...fills.value, ...page.rows]
-    hasMore.value = page.has_more
-  } catch (e) {
-    error.value = (e as Error).message
-  } finally {
+async function loadFills(reset: boolean) {
+  const current = ++generation
+  fillsError.value = ''
+  if (reset) {
+    fills.value = []
+    hasMore.value = false
+    fillsLoaded.value = false
     loadingMore.value = false
+  } else {
+    loadingMore.value = true
+  }
+  try {
+    const page = await listEquipmentFills(equipment.value, reset ? 0 : fills.value.length)
+    if (current !== generation) return
+    fills.value = reset ? page.rows : [...fills.value, ...page.rows]
+    hasMore.value = page.has_more
+    fillsLoaded.value = true
+  } catch (e) {
+    if (current === generation) fillsError.value = (e as Error).message
+  } finally {
+    if (current === generation) loadingMore.value = false
   }
 }
+watch(equipment, () => loadFills(true), { immediate: true })
 
 // ---- record a fill (managers) ----
-const today = new Date().toLocaleDateString('en-CA')
+// the latest date and the limit come from the server (`today`, `max_litres`)
 const sheet = ref(false)
 const litres = ref('')
-const date = ref(today)
+const date = ref('')
+const requestId = ref('')
 const saving = ref(false)
 const formError = ref('')
 const saved = ref('')
+const notices = ref<string[]>([])
 
 function openSheet() {
   litres.value = ''
-  date.value = today
+  date.value = figures.value?.today ?? ''
+  requestId.value = newRequestId()
   formError.value = ''
   sheet.value = true
 }
 
 async function save() {
-  const problem = validateFill(litres.value, date.value, today)
+  if (!figures.value || saving.value) return
+  const problem = validateFill(
+    litres.value,
+    date.value,
+    figures.value.today,
+    figures.value.max_litres,
+  )
   if (problem) {
     formError.value =
       problem === 'litres'
         ? __('Enter the litres.', [], 'Card Mobile')
-        : __('The date cannot be in the future.', [], 'Card Mobile')
+        : problem === 'max'
+          ? __('A fill cannot be more than {0} litres.', [figures.value.max_litres], 'Card Mobile')
+          : __('The date cannot be in the future.', [], 'Card Mobile')
     return
   }
   saving.value = true
   formError.value = ''
   try {
-    await registerDieselFill(equipment.value, Number(litres.value), date.value)
+    const result = await registerDieselFill(
+      equipment.value,
+      Number(litres.value),
+      date.value,
+      requestId.value,
+    )
     sheet.value = false
-    saved.value = __('Fill saved as a draft. It waits for approval.', [], 'Card Mobile')
-    loadFills(equipment.value)
+    saved.value =
+      result.status === 'existing'
+        ? __('This fill was already saved.', [], 'Card Mobile')
+        : __('Fill saved as a draft. It waits for approval.', [], 'Card Mobile')
+    notices.value = result.warnings
+    loadFills(true)
   } catch (e) {
     formError.value = (e as Error).message
   } finally {
@@ -183,9 +217,13 @@ async function save() {
         >
           {{ __('Not enough hours or fills in this period to compare.', [], 'Card Mobile') }}
         </p>
-        <p class="text-sm text-ink-gray-5">
+        <p class="text-sm text-ink-gray-5" data-testid="basis">
           {{ formatLitres(figures.measured_litres) }} {{ __('L', [], 'Card Mobile') }} ·
-          {{ formatLitres(figures.hours) }} {{ __('h', [], 'Card Mobile') }}
+          {{ formatLitres(figures.hours) }} {{ __('h', [], 'Card Mobile') }} ({{
+            figures.hours_basis === 'engine_hours'
+              ? __('engine hours', [], 'Card Mobile')
+              : __('card hours', [], 'Card Mobile')
+          }})
         </p>
       </section>
 
@@ -201,16 +239,33 @@ async function save() {
         @click="openSheet"
       />
     </template>
-    <p v-if="saved" class="rounded-control bg-card-section p-3 text-sm" data-testid="saved">
-      {{ saved }}
-    </p>
+    <div
+      v-if="saved"
+      class="space-y-1 rounded-control bg-card-section p-3 text-sm"
+      data-testid="saved"
+    >
+      <p>{{ saved }}</p>
+      <p v-for="notice in notices" :key="notice" class="text-status-warn-fg" data-testid="notice">
+        {{ notice }}
+      </p>
+    </div>
 
     <section class="space-y-2">
       <h2 class="text-sm font-medium text-ink-gray-5">{{ __('Fill log', [], 'Card Mobile') }}</h2>
-      <p v-if="figures && !fills.length" class="rounded-card bg-card-section p-4 text-ink-gray-6">
+      <ErrorMessage :message="fillsError" />
+      <SkeletonRows v-if="!fillsLoaded && !fillsError" :rows="2" />
+      <p
+        v-else-if="fillsLoaded && !fills.length"
+        class="rounded-card bg-card-section p-4 text-ink-gray-6"
+        data-testid="no-fills"
+      >
         {{ __('No fills recorded.', [], 'Card Mobile') }}
       </p>
-      <ul v-else class="divide-y divide-card-line card-surface" data-testid="fills">
+      <ul
+        v-else-if="fills.length"
+        class="divide-y divide-card-line card-surface"
+        data-testid="fills"
+      >
         <li v-for="fill in fills" :key="fill.name" class="flex items-center gap-3 p-3">
           <div class="min-w-0 grow">
             <p class="font-medium">{{ fill.date }}</p>
@@ -227,7 +282,7 @@ async function save() {
         class="h-11 w-full"
         :loading="loadingMore"
         :label="__('Show more', [], 'Card Mobile')"
-        @click="more"
+        @click="loadFills(false)"
       />
     </section>
   </div>
@@ -244,7 +299,7 @@ async function save() {
       <FormControl
         v-model="date"
         type="date"
-        :max="today"
+        :max="figures?.today"
         :label="__('Date', [], 'Card Mobile')"
         data-testid="date"
       />

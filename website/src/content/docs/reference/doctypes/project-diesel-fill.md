@@ -131,6 +131,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Label | Field name | Type | Options / link | Required |
 |---|---|---|---|---|
 | Remarks | `remarks` | Small Text |  |  |
+| Client request ID <small>(hidden, read only)</small> | `client_request_id` | Data |  |  |
 
 
 **Approval workflow**

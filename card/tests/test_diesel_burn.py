@@ -28,6 +28,7 @@ class TestDieselBurn(IntegrationTestCase):
 	_fill = variance.TestDieselVariance._fill
 	_card = variance.TestDieselVariance._card
 	_threshold = variance.TestDieselVariance._threshold
+	_reading = variance.TestDieselVariance._reading
 
 	@classmethod
 	def setUpClass(cls):
@@ -149,6 +150,50 @@ class TestDieselBurn(IntegrationTestCase):
 		self.assertEqual(flt(row["variance_litres"]), figures["variance_litres"])
 		self.assertEqual(flt(row["variance_pct"]), figures["deviation_pct"])
 		self.assertEqual(bool(row["anomaly"]), figures["state"] == diesel_burn.STATE_WARNING)
+
+	def test_engine_hours_are_the_basis_when_the_readings_cover_the_period(self):
+		"""Same basis as the report: engine hours from the readings when they cover the period, with parity."""
+		eq = self._equipment(rates=[("2026-01-01", 5)])
+		self._reading(eq, "2026-09-01 00:00:00", 100)
+		self._reading(eq, "2026-10-01 00:00:00", 300)
+		self._card(eq, {"2026-09-01": 10})  # the card hours are not used
+		self._fill(eq, 1100)
+		figures = self._burn(eq)
+		self.assertEqual(figures["hours_basis"], diesel_burn.BASIS_ENGINE)
+		self.assertEqual((figures["hours"], figures["expected_litres"]), (200, 1000))
+		self.assertEqual(figures["deviation_pct"], 10)
+		self.assertEqual(figures["state"], diesel_burn.STATE_WARNING)
+		_c, rows, _m, _ch, _s, _f = dva.execute({"company": self.a, **variance.SEPT})
+		row = next(r for r in rows if r["equipment"] == eq)
+		self.assertEqual(row["hours_basis"], dva.basis_engine())
+		self.assertEqual(
+			(flt(row["hours"]), flt(row["expected_litres"]), flt(row["variance_pct"])),
+			(figures["hours"], figures["expected_litres"], figures["deviation_pct"]),
+		)
+		self.assertEqual(bool(row["anomaly"]), figures["state"] == diesel_burn.STATE_WARNING)
+
+	def test_card_hours_are_the_basis_without_covering_readings(self):
+		eq = self._machine(165)
+		self.assertEqual(self._burn(eq)["hours_basis"], diesel_burn.BASIS_CARD)
+
+	def test_a_project_scope_limits_the_fills_and_the_card_hours_and_keeps_the_card_basis(self):
+		keep = self._m["project"]
+		eq = self._equipment(rates=[("2026-01-01", 5)])
+		self._reading(eq, "2026-09-01 00:00:00", 100)
+		self._reading(eq, "2026-10-01 00:00:00", 300)
+		self._card(eq, HOURS, project=keep)
+		self._card(eq, {"2026-09-10": 10}, project="OTHER-PROJECT")
+		self._fill(eq, 100, project=keep)
+		self._fill(eq, 700, project="OTHER-PROJECT")
+		start, end = frappe.utils.getdate(START), frappe.utils.getdate(END)
+		scope = ([keep], False)
+		figures = diesel_burn.burn(eq, start, end, scope, scope)
+		self.assertEqual((figures["measured_litres"], figures["hours"]), (100, 30))
+		self.assertEqual(figures["hours_basis"], diesel_burn.BASIS_CARD)
+		# an empty project passes only when the scope allows it
+		self._fill(eq, 50, project=None)
+		self.assertEqual(diesel_burn.burn(eq, start, end, scope, scope)["measured_litres"], 100)
+		self.assertEqual(diesel_burn.burn(eq, start, end, ([keep], True), scope)["measured_litres"], 150)
 
 	# ---------- Card Settings: the threshold is System Manager's alone to edit ----------
 

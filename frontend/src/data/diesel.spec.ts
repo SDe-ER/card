@@ -10,6 +10,7 @@ import {
   formatDeviation,
   formatLitres,
   isWarning,
+  newRequestId,
   seesStandard,
   validateFill,
   type DieselFigures,
@@ -22,6 +23,8 @@ const figures = (overrides: Partial<DieselFigures> = {}): DieselFigures => ({
   days: 30,
   start: '2026-11-01',
   end: '2026-11-30',
+  today: '2026-11-30',
+  max_litres: 5000,
   measured_litres: 960,
   hours: 30,
   actual_lph: 32,
@@ -70,16 +73,26 @@ describe('diesel formats', () => {
 })
 
 describe('the record-a-fill form', () => {
-  it('needs litres above zero and a date that is not in the future', () => {
+  it('needs litres above zero and within the limit, and a date that is not in the future', () => {
     const today = '2026-11-29'
-    expect(validateFill('', today, today)).toBe('litres')
-    expect(validateFill('0', today, today)).toBe('litres')
-    expect(validateFill('-4', today, today)).toBe('litres')
-    expect(validateFill('abc', today, today)).toBe('litres')
-    expect(validateFill('40', '2026-11-30', today)).toBe('date')
-    expect(validateFill('40', '', today)).toBe('date')
-    expect(validateFill('40.5', today, today)).toBeNull()
-    expect(validateFill('40', '2026-11-01', today)).toBeNull()
+    expect(validateFill('', today, today, 5000)).toBe('litres')
+    expect(validateFill('0', today, today, 5000)).toBe('litres')
+    expect(validateFill('-4', today, today, 5000)).toBe('litres')
+    expect(validateFill('abc', today, today, 5000)).toBe('litres')
+    expect(validateFill('Infinity', today, today, 5000)).toBe('litres')
+    expect(validateFill('5001', today, today, 5000)).toBe('max')
+    expect(validateFill('5000', today, today, 5000)).toBeNull()
+    expect(validateFill('40', '2026-11-30', today, 5000)).toBe('date')
+    expect(validateFill('40', '', today, 5000)).toBe('date')
+    expect(validateFill('40.5', today, today, 5000)).toBeNull()
+    expect(validateFill('40', '2026-11-01', today, 5000)).toBeNull()
+  })
+
+  it('makes a new request key for each form, in the shape the server accepts', () => {
+    const a = newRequestId()
+    const b = newRequestId()
+    expect(a).not.toBe(b)
+    for (const key of [a, b]) expect(key).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
   })
 })
 
@@ -105,10 +118,25 @@ describe('the diesel page', () => {
     expect(homeSource).toContain("name: 'EquipmentDiesel'")
   })
 
+  it('reloads the figures when the machine or the window changes, and guards every page of the log', () => {
+    expect(pageSource).toContain('watch([equipment, days]')
+    expect(pageSource).toContain('const current = ++generation')
+    expect(pageSource).toContain('@click="loadFills(false)"')
+    // "no fills" only after a load that succeeded and was empty
+    expect(pageSource).toContain('v-else-if="fillsLoaded && !fills.length"')
+    expect(pageSource).toContain('fillsLoaded.value = true')
+  })
+
+  it('takes the date limit and the litres limit from the server and sends a key per form', () => {
+    expect(pageSource).toContain('figures.value.today')
+    expect(pageSource).toContain('figures.value.max_litres')
+    expect(pageSource).not.toContain('new Date()')
+    expect(pageSource).toContain('requestId.value = newRequestId()')
+    expect(dataSource).toContain('request_id: requestId')
+  })
+
   it('saves a draft through the POST endpoint and never sends a price, amount or supplier', () => {
-    expect(dataSource).toContain(
-      "post<{ name: string; status: string }>('card.mobile_diesel.register_diesel_fill'",
-    )
+    expect(dataSource).toContain("post<RegisterResult>('card.mobile_diesel.register_diesel_fill'")
     for (const source of [pageSource, dataSource]) {
       expect(source).not.toMatch(/unit_price|net_amount|supplier|formatMoney|invoice/i)
       expect(source).not.toMatch(/data-testid="(money|amount|price)"/i)

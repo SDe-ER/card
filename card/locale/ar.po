@@ -7875,8 +7875,8 @@ msgid "Project-tank fill litres (not attributed to any equipment)"
 msgstr "لترات تعبئات خزان المشروع (غير منسوبة لأي معدة)"
 
 #: card/card/report/diesel_variance_anomaly/diesel_variance_anomaly.py
-msgid "No anomaly thresholds are set for this company in Card Settings: nothing is flagged."
-msgstr "لا توجد حدود للحالات الشاذة لهذه الشركة في إعدادات Card: لا يتم تعليم أي صف."
+msgid "The anomaly thresholds of this company in Card Settings are all switched off: nothing is flagged."
+msgstr "حدود الحالات الشاذة لهذه الشركة في إعدادات Card كلها مُعطَّلة: لا يتم تعليم أي صف."
 
 #: card/card/report/diesel_variance_anomaly/diesel_variance_anomaly.py
 msgid "Consumption rates and the figures derived from them are hidden for your role."
@@ -10940,3 +10940,35 @@ msgstr "المعدة ليست على مشروع."
 #: card/mobile_diesel.py
 msgid "This company has no variance threshold in Card Settings: the default of {0} % is used."
 msgstr "لا يوجد حد للانحراف لهذه الشركة في إعدادات Card: يُستخدم الحد الافتراضي {0} %."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "This fill was already saved."
+msgstr "هذه التعبئة محفوظة من قبل."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "A fill cannot be more than {0} litres."
+msgstr "لا يمكن أن تزيد التعبئة الواحدة عن {0} لترًا."
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "engine hours"
+msgstr "ساعات المحرك"
+
+#: frontend/src/pages/EquipmentDiesel.vue
+msgctxt "Card Mobile"
+msgid "card hours"
+msgstr "ساعات الكرت"
+
+#: card/mobile_diesel.py
+msgid "A fill cannot be more than {0} litres."
+msgstr "لا يمكن أن تزيد التعبئة الواحدة عن {0} لترًا."
+
+#: card/mobile_diesel.py
+msgid "Invalid request key."
+msgstr "مفتاح الطلب غير صحيح."
+
+#: card/mobile_diesel.py
+msgid "Client request ID"
+msgstr "معرّف طلب العميل"

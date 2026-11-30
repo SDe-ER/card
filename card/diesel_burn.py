@@ -6,8 +6,9 @@ standard rate, and the variance warning (issue #361, CARD Mobile).
 Pure reads, no permission check and no write: the callers (``card.mobile_diesel``) decide who may see what.
 The figures are the ones of the Diesel Variance Anomaly report (FR-151) for the same machine and period, because
 this module reuses the report's batched readers: measured litres are the SUBMITTED direct fills of the machine
-(a project-tank fill is never split per machine, owner decision 2026-11-10); hours are the operating hours of the
-days of the company's SUBMITTED monthly cards (the billable-hours proxy; engine hours are not used here); the
+(a project-tank fill is never split per machine, owner decision 2026-11-10); hours are the engine hours of the
+submitted meter readings when they cover the period, else the operating hours of the days of the company's
+SUBMITTED monthly cards (the billable-hours proxy); the
 expected litres are the sum over the days of hours times the FR-144 rate of that day. A deviation is an analytical
 signal, not a fuel loss.
 
@@ -25,6 +26,9 @@ DEFAULT_VARIANCE_PCT = 10
 MIN_DAYS, MAX_DAYS, DEFAULT_DAYS = 7, 90, 30
 # a fill is lumpy: below this many operating hours in the window the actual rate says nothing
 MIN_HOURS = 20
+
+BASIS_ENGINE = "engine_hours"
+BASIS_CARD = "card_hours"
 
 STATE_OK = "ok"
 STATE_WARNING = "warning"
@@ -98,19 +102,32 @@ def window(days=DEFAULT_DAYS, on=None):
 	return add_days(end, -(days - 1)), end
 
 
-def burn(equipment, start, end):
+def burn(equipment, start, end, fill_scope=None, card_scope=None):
 	"""The burn of ``equipment`` between ``start`` and ``end`` (dates, both included) as a dict:
-	``measured_litres``, ``hours``, ``actual_lph`` (None without hours or litres), ``standard_lph``,
-	``standard_source`` (a ``card.consumption`` source, None without a rate), ``expected_litres``,
-	``variance_litres``, ``deviation_pct``, ``threshold_pct`` and ``state``."""
+	``measured_litres``, ``hours``, ``hours_basis`` (``engine_hours`` or ``card_hours``), ``actual_lph`` (None
+	without hours or litres), ``standard_lph``, ``standard_source`` (a ``card.consumption`` source, None without a
+	rate), ``expected_litres``, ``variance_litres``, ``deviation_pct``, ``threshold_pct`` and ``state``.
+
+	The hours basis is the report's: engine hours from the submitted meter readings when they cover the whole
+	period and the session user may read Equipment Meter Reading, otherwise the card hours. ``fill_scope`` and
+	``card_scope`` are the user's Project User Permissions for the fills and the monthly cards, each ``(project
+	names, allow an empty project)`` or None for no limit; with a limit the engine hours are not used, because they
+	belong to the equipment and not to a project (the report does the same with its project filter)."""
 	from card.card.report.diesel_variance_anomaly import diesel_variance_anomaly as report
 
 	company = frappe.db.get_value("Card Equipment", equipment, "company")
-	filters = frappe._dict(company=company, equipment=equipment)
+	filters = frappe._dict(company=company, equipment=equipment, fill_scope=fill_scope, card_scope=card_scope)
 	fills, _tank = report._direct_fills(filters, start, end)
-	card_days = report._card_hours(filters, start, end).get(equipment) or {}
 	measured = flt(sum(m["litres"] for m in (fills.get(equipment) or {}).values()), 3)
-	day_hours = {day: v["hours"] for day, v in card_days.items() if start <= day <= end}
+	engine = None
+	if not (fill_scope or card_scope) and frappe.has_permission(report.READING, "read"):
+		readings = report._readings(filters, start, end)
+		engine = report.EngineHours(readings.get(equipment) or []).for_period(start, end)
+	if engine:
+		day_hours = engine[0]
+	else:
+		card_days = report._card_hours(filters, start, end).get(equipment) or {}
+		day_hours = {day: v["hours"] for day, v in card_days.items() if start <= day <= end}
 	hours = flt(sum(day_hours.values()), 2)
 
 	expected, sources, missing = 0.0, set(), False
@@ -142,6 +159,7 @@ def burn(equipment, start, end):
 	return {
 		"measured_litres": measured,
 		"hours": hours,
+		"hours_basis": BASIS_ENGINE if engine else BASIS_CARD,
 		"actual_lph": flt(measured / hours, 2) if hours and measured else None,
 		"standard_lph": flt(expected / hours, 2) if expected and hours else None,
 		"standard_source": ", ".join(sorted(sources)) or None,

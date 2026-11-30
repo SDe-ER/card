@@ -17,6 +17,9 @@ export interface DieselFigures {
   days: number
   start: string
   end: string
+  // the server date and the limit of one fill: the form takes both from here
+  today: string
+  max_litres: number
   measured_litres: number
   hours: number
   actual_lph: number | null
@@ -56,12 +59,33 @@ export const listEquipmentFills = (equipment: string, start = 0, pageLength = 20
     page_length: String(pageLength),
   })
 
-export const registerDieselFill = (equipment: string, litres: number, date: string) =>
-  post<{ name: string; status: string }>('card.mobile_diesel.register_diesel_fill', {
+export interface RegisterResult {
+  name: string
+  // `existing`: the same form key was saved before, nothing new was made
+  status: 'draft' | 'existing'
+  // the project-assignment notices of the save
+  warnings: string[]
+}
+
+export const registerDieselFill = (
+  equipment: string,
+  litres: number,
+  date: string,
+  requestId: string,
+) =>
+  post<RegisterResult>('card.mobile_diesel.register_diesel_fill', {
     equipment,
     litres,
     date,
+    request_id: requestId,
   })
+
+// One key per form opening: a second tap or a retry of the same form returns the draft already made, while a
+// new form (even with the same litres) is a new fill. 8 to 64 letters, digits, - and _ (the server checks).
+export function newRequestId(): string {
+  const random = globalThis.crypto?.randomUUID?.()
+  return `form-${random ?? `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`}`
+}
 
 // the standard rate is shown only when the server sent it (a manager)
 export const seesStandard = (figures: DieselFigures) => figures.standard_lph !== undefined
@@ -83,14 +107,17 @@ export const formatLitres = (value: number | null | undefined) =>
 // a draft fill waits for approval in Desk; a submitted one is final
 export const fillStatus = (docstatus: number) => (docstatus === 1 ? 'Submitted' : 'Draft')
 
-// the form: litres above zero and a date that is not in the future (the server checks both again)
+// the form: litres above zero and within the limit, and a date that is not in the future (``today`` and ``max`` come
+// from the server, which checks all three again)
 export function validateFill(
   litres: string,
   date: string,
   today: string,
-): 'litres' | 'date' | null {
+  max: number,
+): 'litres' | 'max' | 'date' | null {
   const value = Number(litres)
   if (!litres.trim() || !Number.isFinite(value) || value <= 0) return 'litres'
+  if (value > max) return 'max'
   if (!date || date > today) return 'date'
   return null
 }

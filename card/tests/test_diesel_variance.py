@@ -460,7 +460,9 @@ class TestDieselVariance(IntegrationTestCase):
 		_columns, rows, message, _summary = self._run()
 		self.assertFalse([r for r in rows if r["anomaly"]])
 		self.assertIn(
-			frappe._("No anomaly thresholds are set for this company in Card Settings: nothing is flagged."),
+			frappe._(
+				"The anomaly thresholds of this company in Card Settings are all switched off: nothing is flagged."
+			),
 			message,
 		)
 
