@@ -43,12 +43,22 @@ def catalog_only(user=None):
 	return has_any_role(CATALOG_VIEW_ROLES, user) and not has_any_role(PORTAL_ROLES, user)
 
 
+def monthly_cards_reader(user=None):
+	"""The user's roles read Card Monthly Card (DocPerm, not only own records): the Card Mobile monthly cards editor."""
+	from card.report_access import role_reads
+
+	return role_reads("Card Monthly Card")
+
+
 def has_app_permission(require_employee=True):
 	"""Apps screen entry and page gate for Card Mobile: a Card portal role and, unless told
 	otherwise, an Active Employee; or a catalog viewer (no Employee needed)."""
 	if frappe.session.user == "Guest":
 		return False
 	if catalog_only():
+		return True
+	# phase (a), DEC-20261130-002: whoever reads Monthly Cards in Desk opens them in Card Mobile (no Employee needed)
+	if monthly_cards_reader():
 		return True
 	if not has_any_role(PORTAL_ROLES):
 		return False
@@ -91,6 +101,7 @@ def get_session_context():
 		"roles": sorted(set(frappe.get_roles(user)) & set(PORTAL_ROLES)),
 		"employee": active_employee(user),
 		"catalog_only": catalog_only(user),
+		"monthly_cards": monthly_cards_reader(),
 		"card_version": card.__version__,
 	}
 
