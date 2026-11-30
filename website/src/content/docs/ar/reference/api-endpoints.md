@@ -38,6 +38,7 @@ sidebar:
 | [`card.materials`](#card-materials) | 8 |
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
+| [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
@@ -286,6 +287,15 @@ sidebar:
 | `card.mobile_daily_log.list_entry_equipment` | GET | `project: str \| None = None`<br/>`txt: str \| None = None` |
 | `card.mobile_daily_log.list_logs_to_review` | GET | لا يوجد |
 | `card.mobile_daily_log.get_review_actions` | GET | `name: str` |
+
+
+<h2 id="card-mobile-diesel"><code>card.mobile_diesel</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_diesel.get_equipment_diesel` | GET | `equipment: str`<br/>`days: int = diesel_burn.DEFAULT_DAYS` |
+| `card.mobile_diesel.list_equipment_fills` | GET | `equipment: str`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_diesel.register_diesel_fill` | POST | `equipment: str`<br/>`litres: float`<br/>`date: str \| None = None`<br/>`remarks: str \| None = None`<br/>`request_id: str \| None = None` |
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>

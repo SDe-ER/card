@@ -80,10 +80,14 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
                 <span class="lucide-truck size-5 text-ink-gray-5" aria-hidden="true" />
               </ListCell>
               <ListCell>
-                <div class="min-w-0">
+                <RouterLink
+                  :to="{ name: 'EquipmentDiesel', params: { name: m.name } }"
+                  class="block min-w-0"
+                  data-testid="diesel-link"
+                >
                   <p class="truncate font-medium">{{ m.equipment_name || m.name }}</p>
                   <p v-if="m.project" class="truncate text-sm text-ink-gray-5">{{ m.project }}</p>
-                </div>
+                </RouterLink>
               </ListCell>
             </ListRow>
           </ListRows>

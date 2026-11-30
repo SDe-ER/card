@@ -221,6 +221,35 @@ Added after release v4.17.0. An operator opens **My monthly cards** from the hom
 - A card holds one shift and one total of working hours. The split into day and night hours exists only on the
   [daily log](/card/features/daily-logs/).
 
+### Diesel of one machine
+
+Open a machine from **Fleet** (review roles) or from your own machine list on the home screen to see its **Diesel**
+screen. Choose the last 7, 30 or 90 days.
+
+| Item | Meaning |
+|---|---|
+| Machine tank | The tank capacity of the machine |
+| Actual burn | Litres of submitted direct fills divided by the operating hours: the engine hours of the meter readings when they cover the period, otherwise the hours of the submitted monthly cards (card hours, an estimate). The screen names the basis. This is the basis of the Diesel Variance Anomaly report |
+| Standard burn, difference, warning | Card Manager and System Manager only: the standard litres per hour of the machine, the difference in percent and the warning state when it is beyond the company threshold |
+| Fill log | Date, litres, project and **Draft** or **Submitted**. A draft is waiting for approval in Desk and does not count in the actual burn |
+
+A fill that goes to a project tank is never split across machines, so it is not part of any machine's burn. When the
+period has fewer than 20 operating hours or no direct fill, the screen says there is not enough data instead of
+showing a difference.
+
+The warning uses the company threshold of **Card Settings > Diesel variance anomaly thresholds**. A company with no row
+there uses the default of **10 %**, in the Diesel Variance Anomaly report as well. Only a System Manager can change
+that table.
+
+A Card Manager or System Manager can **Record a fill**: litres and date (not in the future). The fill is saved as a
+**draft** Project Diesel Fill for the machine's project, with the diesel supplier and the price that Card sets. It is
+never submitted from the phone: the operations review and the submit stay in Card Desk. The diesel supplier must be
+set in Card Settings. A Card Supervisor sees the log and the measured figures of any machine of his scope, and a Card
+Operator only those of a machine he operates, without the standard, the difference or the warning. No role sees a
+price, an amount or a supplier here.
+
+Every figure and every fill in the log respects the user's Project User Permissions. An operator sees a machine from the day he was put on it (the assignment date of the machine, or the first day of the earliest month whose monthly card names him), never its earlier history. Each time the form opens it makes a key, so a double tap or a retry saves one draft and says it was already saved, while a second fill of the same litres from a new form is saved. One fill is at most 5000 litres. A fill dated in the past goes to the project the machine was on that day, and a notice appears when the machine had no assignment on that project.
+
 ### Planned screens
 
 Planned, not implemented:

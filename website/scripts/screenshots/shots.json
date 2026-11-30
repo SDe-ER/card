@@ -296,6 +296,26 @@
       "waitSel": "[data-testid='day']"
     },
     {
+      "name": "card-mobile-diesel-manager",
+      "path": "/cdms/equipment/{eq:EX-01}/diesel",
+      "mobile": true,
+      "waitSel": "[data-testid='deviation-warning']"
+    },
+    {
+      "name": "card-mobile-diesel-record",
+      "path": "/cdms/equipment/{eq:EX-01}/diesel",
+      "mobile": true,
+      "click": "[data-testid='register']",
+      "waitSel": "[data-testid='litres']"
+    },
+    {
+      "name": "card-mobile-diesel-operator",
+      "path": "/cdms/equipment/{eq:EX-01}/diesel",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='fills']"
+    },
+    {
       "name": "card-mobile-profile",
       "path": "/cdms/profile",
       "mobile": true,

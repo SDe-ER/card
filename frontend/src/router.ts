@@ -49,6 +49,14 @@ export const router = createRouter({
       meta: { reviewer: true },
       component: () => import('./pages/ManagementFleet.vue'),
     },
+    // issue #361: diesel of one machine. A reviewer sees any machine of his scope, an operator only his own
+    // (`reviewerOk`: a reviewer without an Employee record enters; the server checks every call)
+    {
+      path: '/equipment/:name/diesel',
+      name: 'EquipmentDiesel',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/EquipmentDiesel.vue'),
+    },
     {
       path: '/projects',
       name: 'ManagementProjects',

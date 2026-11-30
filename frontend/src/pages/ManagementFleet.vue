@@ -79,11 +79,22 @@ const reload = () => window.location.reload()
       class="fade-in divide-y divide-card-line card-surface"
       data-testid="fleet"
     >
-      <li v-for="(row, i) in rows" :key="row.name" class="rise p-3" :style="{ '--i': i }">
-        <p class="truncate font-medium">{{ row.equipment_name || row.name }}</p>
-        <p class="truncate text-sm text-ink-gray-5">
-          {{ [row.current_project, row.ownership, row.operator_name].filter(Boolean).join(' · ') }}
-        </p>
+      <li v-for="(row, i) in rows" :key="row.name" class="rise" :style="{ '--i': i }">
+        <RouterLink
+          :to="{ name: 'EquipmentDiesel', params: { name: row.name } }"
+          class="press flex min-h-11 items-center gap-3 p-3"
+          data-testid="diesel-link"
+        >
+          <div class="min-w-0 grow">
+            <p class="truncate font-medium">{{ row.equipment_name || row.name }}</p>
+            <p class="truncate text-sm text-ink-gray-5">
+              {{
+                [row.current_project, row.ownership, row.operator_name].filter(Boolean).join(' · ')
+              }}
+            </p>
+          </div>
+          <span class="lucide-fuel size-4 text-ink-gray-5" aria-hidden="true" />
+        </RouterLink>
       </li>
     </ul>
     <p v-if="truncated" class="text-sm text-ink-gray-5" data-testid="truncated">

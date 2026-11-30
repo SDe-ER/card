@@ -30,6 +30,14 @@ per site.
   card shows its period, machine, project, working days, total hours and the hours of each day. It is read only and
   shows hours only: no rate, no amount and no invoice. An operator sees only the cards that name him, and no
   permission was added on the monthly card itself. See [Card Mobile](/card/features/card-mobile/#my-monthly-cards).
+- **2026-11-29 — Diesel of one machine on the phone.** Card Mobile has a new Diesel screen for each machine, opened
+  from the fleet list or from your own machines. It shows the machine tank, the litres filled, the operating hours
+  and the actual litres per hour over the last 7, 30 or 90 days, and the list of fills. A Card Manager or System
+  Manager also sees the standard litres per hour, the difference and a warning when the burn is beyond the allowed
+  range, and can record a fill: it is saved as a draft that you approve in Card Desk. A Card Supervisor sees the
+  machines of his scope, and an operator sees only his own machine, both without the standard and the warning. The
+  screen shows no price or amount. The Diesel Variance Anomaly report now uses a default threshold of 10 % for a
+  company that has not set one in Card Settings. See [Card Mobile](/card/features/card-mobile/#diesel-of-one-machine).
 
 ## v4.17.0 — 2026-11-29
 
