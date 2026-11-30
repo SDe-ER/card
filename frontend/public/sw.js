@@ -14,10 +14,13 @@ setCacheNameDetails({ prefix: 'card-mobile' })
 precacheAndRoute(self.__WB_MANIFEST)
 cleanupOutdatedCaches()
 
-// on activation delete every cache that is not the current precache, and every entry in it that
-// is not a static file, so page copies already on users' devices are removed
+// on activation delete Card's old cache and every other card-mobile-* cache, and every entry of the
+// current one that is not a static file, so page copies already on users' devices are removed.
+// Caches of other apps on this origin (Frappe HR, CRM) are never touched.
 self.addEventListener('activate', (event) => {
-  event.waitUntil(purgeCaches(self.caches, cacheNames.precache))
+  event.waitUntil(
+    purgeCaches(self.caches, { scope: self.registration.scope, keep: cacheNames.precache }),
+  )
 })
 
 self.addEventListener('message', (event) => {

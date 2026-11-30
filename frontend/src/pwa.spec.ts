@@ -80,7 +80,7 @@ describe('service worker', () => {
   it('purges old caches and page copies on activation, under a new cache name', () => {
     expect(sw).toContain("setCacheNameDetails({ prefix: 'card-mobile' })")
     expect(sw).toMatch(
-      /addEventListener\('activate'[\s\S]*purgeCaches\(self\.caches, cacheNames\.precache\)/,
+      /addEventListener\('activate'[\s\S]*purgeCaches\(self\.caches,[^)]*keep: cacheNames\.precache/,
     )
   })
 

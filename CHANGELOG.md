@@ -35,7 +35,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   token), so about 60 page copies sat in Cache Storage and survived logout. Now every entry is the real static URL
   `/assets/card/frontend/...` (`modifyURLPrefix`), `manifest.webmanifest` is no longer precached, the cache has a new name,
   and on activation the worker deletes every other cache and every entry that is not a static file, so copies already on
-  devices go when the new worker activates. Logout also deletes any non-static cache entry. `card/pwa.py` serves the worker
+  devices go when the new worker activates. Logout also deletes any non-static cache entry. Both purges touch only Card's own caches (the old `workbox-precache-v2-<origin>/cdms/` and `card-mobile-*`); caches of other apps on the same origin, such as Frappe HR, are never touched. `card/pwa.py` serves the worker
   only at `/cdms/sw.js` (the alias `/cdms-sw` could be registered with a whole-origin scope). CI runs
   `frontend/scripts/check-sw.mjs` on the built worker: every entry under `/assets/card/frontend/`, only js, css, woff2 or
   png, no html, no API url. No data, permission or API change. Rollback: revert the pull request (code only).

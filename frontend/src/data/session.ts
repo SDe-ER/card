@@ -43,6 +43,7 @@ export async function logout() {
   // the session may already be gone on the server; leave the app either way
   await post('logout').catch(() => null)
   // keep nothing but static build files in Cache Storage for the next user of this browser
-  if (typeof caches !== 'undefined') await purgeCaches(caches).catch(() => null)
+  if (typeof caches !== 'undefined')
+    await purgeCaches(caches, { scope: `${window.location.origin}/cdms/` }).catch(() => null)
   window.location.replace('/cdms/login')
 }

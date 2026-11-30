@@ -1,8 +1,14 @@
 // Cache Storage hygiene, used by the service worker when it activates and by logout.
-// The only thing the app may keep in Cache Storage is its built static files (STATIC_PREFIX).
-// Anything else (for example a page copy that carries a session token, as an older build stored
-// by mistake) is deleted. Plain functions over a CacheStorage-like object so they can be tested.
+// Cache Storage belongs to the origin, and other apps (Frappe HR, CRM, Desk) run on the same
+// origin, so this only ever touches Card's OWN caches:
+//   - the cache that builds before the rename used: `workbox-precache-v2-<scope>` (scope is
+//     <origin>/cdms/), deleted whole (it only ever held page copies, by mistake);
+//   - every cache named `card-mobile-*` (the current precache): inside it only static files under
+//     STATIC_PREFIX are kept, and on activation any other `card-mobile-*` cache is deleted.
+// Any other cache name belongs to another app and is left alone. Plain functions over a
+// CacheStorage-like object, so they are tested.
 export const STATIC_PREFIX = '/assets/card/frontend/'
+export const CACHE_PREFIX = 'card-mobile'
 
 interface CacheLike {
   keys(): Promise<ReadonlyArray<Request>>
@@ -14,6 +20,11 @@ export interface CacheStorageLike {
   open(name: string): Promise<CacheLike>
 }
 
+// the default Workbox precache name of a worker whose scope is `scope` (before the rename)
+export function legacyCacheName(scope: string): string {
+  return `workbox-precache-v2-${scope}`
+}
+
 function isStatic(url: string): boolean {
   try {
     return new URL(url, 'https://example.invalid').pathname.startsWith(STATIC_PREFIX)
@@ -22,17 +33,24 @@ function isStatic(url: string): boolean {
   }
 }
 
-// With `keep` (worker activation): every cache except `keep` is deleted. Without it (logout):
-// no cache is deleted as a whole. In every cache that stays, entries that are not static files go.
-export async function purgeCaches(storage: CacheStorageLike, keep?: string): Promise<void> {
+export async function purgeCaches(
+  storage: CacheStorageLike,
+  options: { scope: string; keep?: string },
+): Promise<void> {
+  const legacy = legacyCacheName(options.scope)
   for (const name of await storage.keys()) {
-    if (keep !== undefined && name !== keep) {
+    if (name === legacy) {
       await storage.delete(name)
-      continue
+    } else if (name.startsWith(`${CACHE_PREFIX}-`)) {
+      if (options.keep !== undefined && name !== options.keep) {
+        await storage.delete(name)
+        continue
+      }
+      const cache = await storage.open(name)
+      for (const request of await cache.keys()) {
+        if (!isStatic(request.url)) await cache.delete(request)
+      }
     }
-    const cache = await storage.open(name)
-    for (const request of await cache.keys()) {
-      if (!isStatic(request.url)) await cache.delete(request)
-    }
+    // any other name belongs to another app: not ours to touch
   }
 }
