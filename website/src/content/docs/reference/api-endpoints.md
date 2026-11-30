@@ -40,8 +40,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
-| [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
+| [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -422,6 +422,17 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. No revenue, cost or result for any role (DEC-20261128-004).
 
 
+<h2 id="card-mobile-my-cards"><code>card.mobile_my_cards</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_my_cards.list_my_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_my_cards.get_my_card` | GET | `name: str` |
+
+- `list_my_cards` — The signed-in operator's own monthly cards (draft and submitted, never cancelled) of one year (default: the current year), optionally of one month, newest month first, as ``{"rows", "start", "page_length", "has_more"}``. Hours only; the exact keys are ``CARD_FIELDS``. Reads only.
+- `get_my_card` — One of the signed-in operator's own monthly cards with its day rows, as ``{"card", "days"}``: hours only, keys ``CARD_FIELDS`` and ``DAY_FIELDS``. A card that does not exist, that names another operator or that lies outside the user's companies or projects is refused with the same PermissionError. Reads only.
+
+
 <h2 id="card-mobile-notifications"><code>card.mobile_notifications</code></h2>
 
 | Method path | HTTP methods | Arguments |
@@ -435,16 +446,6 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
-
-<h2 id="card-mobile-my-cards"><code>card.mobile_my_cards</code></h2>
-
-| Method path | HTTP methods | Arguments |
-|---|---|---|
-| `card.mobile_my_cards.list_my_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
-| `card.mobile_my_cards.get_my_card` | GET | `name: str` |
-
-- `list_my_cards` — The signed-in operator's own monthly cards (draft and submitted, never cancelled) of one year (default: the current year), optionally of one month, newest month first, as ``{"rows", "start", "page_length", "has_more"}``. Hours only; the exact keys are ``CARD_FIELDS``. Reads only.
-- `get_my_card` — One of the signed-in operator's own monthly cards with its day rows, as ``{"card", "days"}``: hours only, keys ``CARD_FIELDS`` and ``DAY_FIELDS``. A card that does not exist, that names another operator or that lies outside the user's companies or projects is refused with the same PermissionError. Reads only.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

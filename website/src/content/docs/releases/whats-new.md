@@ -18,6 +18,12 @@ per site.
 
 ## Next release (merged, not yet released)
 
+_Nothing yet._
+
+## v4.18.0 — 2026-11-30
+
+Minor release on top of v4.17.0. It adds a notifications inbox, a diesel screen for each machine and a read-only view of an operator's own monthly cards to Card Mobile. It adds no role and no permission, Card posts no accounting entry, and Card Mobile shows no money. `Project Diesel Fill` gets one new hidden field, `client_request_id`; `bench migrate` adds it. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
 - **2026-11-29 — Card Mobile has a notifications inbox.** When a supervisor or manager returns a daily log for
   correction, the people who prepared it get a notification in Card Mobile: the log, the project, the date and the
   reason. A bell with the number of unread notifications is on every screen, and its page lists them with **All** and

@@ -180,7 +180,7 @@ who prepared the log and approves it too (see [Daily logs](/card/features/daily-
 
 ### Notifications and system states
 
-Added after release v4.16.0. A bell with the number of unread notifications sits on the top bar of every screen
+Added in release v4.18.0. A bell with the number of unread notifications sits on the top bar of every screen
 (a Card User who can only open the catalog has no bell). It opens **Notifications** (`/cdms/notifications`), the
 user's own notifications, newest first:
 
