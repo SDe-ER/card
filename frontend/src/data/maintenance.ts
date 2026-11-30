@@ -14,7 +14,12 @@ export type MaintenanceType = 'Preventive' | 'Corrective'
 export const TYPES: MaintenanceType[] = ['Preventive', 'Corrective']
 
 export type ServiceState =
-  'ok' | 'warning' | 'overdue' | 'not_configured' | 'no_baseline' | 'no_data'
+  | 'ok'
+  | 'warning'
+  | 'overdue'
+  | 'not_configured'
+  | 'no_baseline'
+  | 'no_data'
 
 export interface NextService {
   state: ServiceState

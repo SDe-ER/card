@@ -132,6 +132,7 @@ class TestMobileMaintenance(MaintenanceBase):
 			equipment=self.eq,
 			maintenance_type="Corrective",
 			description="Engine overheats",
+			machine_stopped=1,
 		)
 		self.assertEqual((again["name"], again["duplicate"]), (first["name"], True))
 		self.assertEqual(frappe.db.count(DOCTYPE, {"equipment": self.eq}), 1)
