@@ -10,6 +10,8 @@ its own validation is rolled back alone; cross-company and role refusals; a GET 
 rolled back; no role is widened."""
 
 import types
+from datetime import date
+from unittest.mock import patch
 
 import frappe
 from frappe.handler import is_valid_http_method
@@ -32,6 +34,9 @@ CARD = "Card Monthly Card"
 class TestDailyLogGeneration(_CustomerCardsBase):
 	def setUp(self):
 		super().setUp()
+		# FR-191: a card is approved only after its month ends, in Riyadh; the site date can be a day ahead of Riyadh
+		# (and the cards here are last month's), so the rule's clock is fixed after every month
+		self.enterContext(patch("card.approval_period.riyadh_today", return_value=date(2100, 1, 1)))
 		self.first = get_first_day(add_months(frappe.utils.nowdate(), -1))
 		self.month = str(self.first)[:7]
 		self.card_month, self.card_year = "%02d" % self.first.month, self.first.year
