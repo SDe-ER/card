@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import frappeui from 'frappe-ui/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { precachePatterns, webManifest } from './src/pwaManifest'
 
 // As hrms/frontend/vite.config.js. `frontendRoute` is where the site serves the app: the plugin
 // proxies the bench in development and builds into card/public/frontend and card/www/cdms.html.
@@ -20,31 +21,11 @@ export default defineConfig({
     vue(),
     // injectManifest with public/sw.js; main.ts registers it at /cdms/sw.js (card/pwa.py).
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       strategies: 'injectManifest',
       injectRegister: null,
-      injectManifest: { globPatterns: ['**/*.{js,css,woff2,png}'] },
-      manifest: {
-        name: 'Card Mobile',
-        short_name: 'Card',
-        id: '/cdms/',
-        start_url: '/cdms/',
-        scope: '/cdms/',
-        display: 'standalone',
-        orientation: 'portrait',
-        background_color: '#ffffff',
-        theme_color: '#1F876C',
-        icons: [
-          { src: '/assets/card/frontend/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/assets/card/frontend/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          {
-            src: '/assets/card/frontend/icons/icon-maskable-512.png',
-            sizes: '512x512',
-            type: 'image/png',
-            purpose: 'maskable',
-          },
-        ],
-      },
+      injectManifest: { globPatterns: precachePatterns },
+      manifest: webManifest,
     }),
   ],
   test: {
