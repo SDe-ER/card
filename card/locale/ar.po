@@ -11091,4 +11091,4 @@ msgstr "معرّف طلب العميل"
 
 #: card/mobile_diesel.py
 msgid "This form was already saved as fill {0} with other values. Open it in CARD Desk to change it."
-msgstr "هذا النموذج حُفظ من قبل كتعبئة {0} بقيم مختلفة. افتحها في CARD Desk لتعديلها."
+msgstr "هذا النموذج حُفظ من قبل كتعبئة {0} بقيم مختلفة. افتحها في Card Desk لتعديلها."
