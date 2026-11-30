@@ -196,7 +196,7 @@ A report moves in one order, and the server checks the role of each step again:
 |---|---|---|
 | Reported | Card Operator (own machine), Card Supervisor, Card Manager | The report exists with the reporter and the time |
 | Under repair | Card Supervisor, Card Manager | Who started the repair and when are recorded |
-| Closed | Card Manager, System Manager | Who closed it and when are recorded, with optional closing notes; a closed report cannot be changed or reopened |
+| Closed | Card Manager, System Manager, but never the person who reported it | Who closed it and when are recorded, with optional closing notes; a closed report cannot be changed or reopened |
 
 **How the next service is worked out.** The service interval and the last service are read from the machine (**Maintenance
 every (hour)**, **Last maintenance date**, **Meter reading at last maintenance**), or from the latest closed

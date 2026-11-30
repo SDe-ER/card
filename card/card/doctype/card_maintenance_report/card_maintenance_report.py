@@ -77,35 +77,66 @@ def operator_machines(user=None):
 	return _operator_equipment_on(session_employee(user or frappe.session.user), getdate(nowdate()))
 
 
+def _project_allowed(project, user):
+	"""The Project User Permission of ``user`` for a project taken from server-side data (the stored row, or the
+	machine's own project), the rule of ``card.mobile_scope``: with a Project permission the project must be one of
+	them, and an empty project passes only while Apply Strict User Permissions is off."""
+	from card.mobile_scope import permitted_projects, strict_user_permissions
+
+	allowed = permitted_projects(DOCTYPE, user)
+	if allowed is None:
+		return True
+	if not project:
+		return not strict_user_permissions()
+	return project in allowed
+
+
 def has_report_permission(doc, ptype=None, user=None, debug=False):
 	"""Every path (read, create, REST save, set_value, delete): the generic company scope first (the company comes
-	from the equipment, which the create check sees before ``validate``), then the operator rule: an operator
-	passes only for a machine he operates."""
+	from the equipment, which the create check sees before ``validate``); then the Project User Permission on the
+	STORED project of a saved report, or on the machine's own project for a new one (the project sent by the client
+	is never used, ``validate`` replaces it after this check); then the operator rule: an operator passes for a
+	machine he operates and for the reports he wrote himself."""
 	from card.company_scope import has_company_permission
+	from card.materials import equipment_project
 
 	user = user or frappe.session.user
 	if not has_company_permission(doc, ptype, user):
 		return False
+	if doc.is_new():
+		equipment = doc.get("equipment")
+		project = equipment_project(equipment) if equipment else None
+		reported_by = None
+	else:
+		stored = frappe.db.get_value(DOCTYPE, doc.name, ["equipment", "project", "reported_by"], as_dict=True)
+		if not stored:
+			return False
+		equipment, project, reported_by = stored.equipment, stored.project, stored.reported_by
+	if not _project_allowed(project, user):
+		return False
 	if not operator_only(user):
 		return True
-	equipment = doc.get("equipment")
-	if not doc.is_new():
-		equipment = frappe.db.get_value(DOCTYPE, doc.name, "equipment")
+	if reported_by and reported_by == user:
+		return True
 	return bool(equipment) and equipment in operator_machines(user)
 
 
 def report_query_conditions(user=None, doctype=None):
-	"""List twin of ``has_report_permission``: the company scope, and for an operator his machines only."""
+	"""List twin of ``has_report_permission``: the company scope, and for an operator his machines and the reports he
+	wrote himself (a report filed on the last day of a month stays readable after the monthly card changes)."""
 	from card.company_scope import company_query_conditions
 
 	user = user or frappe.session.user
 	parts = [company_query_conditions(user=user, doctype=DOCTYPE)]
 	if operator_only(user):
+		table = f"`tab{DOCTYPE}`"
+		own = f"{table}.`reported_by` = {frappe.db.escape(user)}"
 		machines = sorted(operator_machines(user))
-		if not machines:
-			return "1=0"
-		values = ", ".join(frappe.db.escape(name) for name in machines)
-		parts.append(f"`tab{DOCTYPE}`.`equipment` in ({values})")
+		if machines:
+			values = ", ".join(frappe.db.escape(name) for name in machines)
+			parts.append(f"({table}.`equipment` in ({values}) or {own})")
+		else:
+			parts.append(f"({own})")
 	return " and ".join(part for part in parts if part)
 
 
@@ -220,6 +251,10 @@ class CardMaintenanceReport(Document):
 		elif (old, new) == (UNDER_REPAIR, CLOSED):
 			if not _has_role(MANAGER_ROLES):
 				frappe.throw(_("Only a Card Manager can close a maintenance report."), frappe.PermissionError)
+			if frappe.session.user in (self.reported_by, self.owner):
+				frappe.throw(
+					_("The person who reported a maintenance report cannot close it."), frappe.PermissionError
+				)
 			from card.maintenance_hours import current_hours
 
 			self.closed_by = frappe.session.user
@@ -240,17 +275,27 @@ class CardMaintenanceReport(Document):
 			return
 		if not self.asset_repair:
 			return
+		# one message for every refusal (missing, not readable by this user, another company, another Asset), so the
+		# answer does not say whether an Asset Repair of another company exists
+		message = _("Choose an Asset Repair of this equipment's Asset in the same company.")
+		try:
+			readable = frappe.has_permission("Asset Repair", "read", doc=self.asset_repair)
+		except frappe.DoesNotExistError:
+			readable = False
+		if not readable:
+			frappe.throw(message, frappe.ValidationError)
 		repair = frappe.db.get_value(
 			"Asset Repair", self.asset_repair, ["company", "asset", "docstatus"], as_dict=True
 		)
 		asset = frappe.db.get_value("Card Equipment", self.equipment, ASSET_FIELD)
-		if not repair or repair.docstatus == 2:
-			frappe.throw(_("Choose an existing Asset Repair."), frappe.ValidationError)
-		if repair.company != self.company or not asset or repair.asset != asset:
-			frappe.throw(
-				_("The Asset Repair must belong to the same company and to the Asset of this equipment."),
-				frappe.ValidationError,
-			)
+		if (
+			not repair
+			or repair.docstatus == 2
+			or repair.company != self.company
+			or not asset
+			or repair.asset != asset
+		):
+			frappe.throw(message, frappe.ValidationError)
 
 	def _check_text(self):
 		self.description = cstr(self.description).strip()

@@ -392,10 +392,50 @@ class TestNextService(MaintenanceBase):
 			(block["state"], block["baseline_source"], block["remaining_hours"]), (mh.OK, "report", 285)
 		)
 
-	def test_a_reading_below_the_baseline_gives_no_number(self):
+	def test_a_service_meter_newer_than_the_latest_reading_falls_back_to_card_hours(self):
+		self._reading(self.eq, 900, "2026-02-01 08:00:00")
+		self._card_day(self.eq, "2026-02-10", 30)
+		block = self._next()
+		self.assertEqual(
+			(block["basis"], block["state"], block["hours_since_service"]), ("card_hours", mh.OK, 30)
+		)
+		self.assertEqual(block["remaining_hours"], 270)
+
+	def test_a_service_meter_without_a_date_and_above_the_reading_gives_no_number(self):
+		self._service(self.eq, date=None)
 		self._reading(self.eq, 900, "2026-02-01 08:00:00")
 		block = self._next()
 		self.assertEqual((block["state"], block["reason"]), (mh.NO_DATA, "meter_below_baseline"))
+
+	def test_an_older_reset_does_not_block_a_baseline_without_a_date(self):
+		self._reading(self.eq, 5000, "2026-01-05 08:00:00")
+		self._reading(self.eq, 20, "2026-01-12 08:00:00", is_meter_reset=1, reset_reason="New meter")
+		self._service(self.eq, meter=10, date=None)
+		self._reading(self.eq, 120, "2026-02-01 08:00:00")
+		block = self._next()
+		self.assertEqual(
+			(block["state"], block["hours_since_service"], block["remaining_hours"]), (mh.OK, 110, 190)
+		)
+
+	def test_card_days_submitted_after_the_close_do_not_count_since_the_service(self):
+		"""A report closed on 20 November: its stored snapshot misses the card days that were not submitted yet. When
+		the month is submitted later, the hours before the close must not count as hours since the service."""
+		self._reading(self.eq, 1000, "2026-11-01 08:00:00")
+		self._raw_report(
+			self.A,
+			self.eq,
+			maintenance_type="Preventive",
+			status=CLOSED,
+			closed_on="2026-11-20 10:00:00",
+			hours_at_close=1000,  # the stale snapshot: no card day was submitted yet
+		)
+		for day in range(2, 31):
+			self._card_day(self.eq, f"2026-11-{day:02d}", 8)
+		block = self._next()
+		# 19 days (2 to 20 November) before the close, 10 after it
+		self.assertEqual(block["baseline_source"], "report")
+		self.assertEqual(block["baseline_hours"], 1152)
+		self.assertEqual((block["hours_since_service"], block["remaining_hours"]), (80, 220))
 
 	def test_card_hours_basis_without_a_reading(self):
 		self._card_day(self.eq, "2026-01-01", 9)  # the baseline day itself is not counted

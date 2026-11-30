@@ -14,10 +14,15 @@ consumed by card hours" are pinned here):
 3. Meter basis (a baseline with an engine-hour value and at least one submitted ``Equipment Meter Reading``):
    ``current = latest reading + submitted card hours of the days after that reading's day`` and
    ``hours since service = current - baseline hours``; the next service is due at ``baseline hours + interval``.
-   ``estimated`` is true when card hours were added to the reading. A meter reset after the baseline, or a
-   current value below the baseline, gives state ``no_data`` and no number (the scale changed).
-4. Card-hours basis (a baseline with a date and no usable engine-hour pair): ``hours since service`` is the
-   submitted card hours of the days after the baseline day; no absolute meter value is returned.
+   ``estimated`` is true when card hours were added to the reading. A meter reset after the baseline's own
+   time gives state ``no_data`` and no number (the scale changed). The engine-hour value of a REPORT baseline is
+   worked out at read time (``hours_at``: the reading at or before the close plus the card hours up to the close day),
+   not taken from the snapshot stored at the close, because card days submitted after the close would otherwise be
+   counted since the service although they happened before it; the stored snapshot is only the fallback.
+4. Card-hours basis (a baseline with a date and no usable engine-hour pair, including a service meter that is newer
+   than the latest reading): ``hours since service`` is the submitted card hours of the days after the baseline day;
+   no absolute meter value is returned. A meter baseline without a date and without a usable reading gives
+   ``no_data`` (``meter_below_baseline`` or ``no_reading``). A baseline without a date ignores older resets.
 5. ``remaining = interval - hours since service``. State ``overdue`` below 0, ``warning`` up to and including
    ``WARNING_HOURS`` (50), else ``ok``. ``warning`` is true for both ``warning`` and ``overdue``.
 
@@ -46,9 +51,9 @@ NO_BASELINE = "no_baseline"
 NO_DATA = "no_data"
 
 
-def card_hours_after(equipment, after_date):
+def card_hours_after(equipment, after_date, until=None):
 	"""Working hours of the submitted card days of ``equipment`` dated after ``after_date`` (a date, or None for
-	every day)."""
+	every day) and, when ``until`` is given, up to and including that date."""
 	card = frappe.qb.DocType("Card Monthly Card")
 	day = frappe.qb.DocType("Card Monthly Card Day")
 	query = (
@@ -66,6 +71,8 @@ def card_hours_after(equipment, after_date):
 	)
 	if after_date:
 		query = query.where(day.operation_date > getdate(after_date))
+	if until:
+		query = query.where(day.operation_date <= getdate(until))
 	rows = query.run()
 	return flt(rows[0][0]) if rows and rows[0] else 0.0
 
@@ -85,11 +92,36 @@ def latest_reading(equipment):
 
 def _reset_since(equipment, moment):
 	"""True when a submitted meter reset exists strictly after ``moment`` (the closing time of the report, or the end
-	of the service day of the machine's own fields); any reset at all when the baseline has no date."""
-	filters = {"equipment": equipment, "docstatus": 1, "is_meter_reset": 1}
-	if moment:
-		filters["reading_datetime"] = [">", moment]
-	return bool(frappe.db.exists(READING, filters))
+	of the service day of the machine's own fields). A baseline without a date has no moment to compare with: the
+	service meter was typed against the meter as it is now, so an older reset does not block it."""
+	if not moment:
+		return False
+	return bool(
+		frappe.db.exists(
+			READING,
+			{"equipment": equipment, "docstatus": 1, "is_meter_reset": 1, "reading_datetime": [">", moment]},
+		)
+	)
+
+
+def hours_at(equipment, moment):
+	"""The estimated engine-hour value of the machine at ``moment``: the latest submitted reading at or before it plus
+	the submitted card hours from the day after that reading up to the day of ``moment``. None without such a reading.
+	Worked out at read time, so card days submitted after the service are counted on both sides of the comparison."""
+	rows = frappe.db.get_values(
+		READING,
+		{"equipment": equipment, "docstatus": 1, "reading_datetime": ["<=", moment]},
+		["reading_datetime", "engine_hours"],
+		as_dict=True,
+		order_by="reading_datetime desc, creation desc",
+		limit=1,
+	)
+	if not rows:
+		return None
+	reading = rows[0]
+	return flt(reading.engine_hours) + card_hours_after(
+		equipment, getdate(reading.reading_datetime), until=getdate(moment)
+	)
 
 
 def current_hours(equipment):
@@ -119,7 +151,9 @@ def baseline(equipment, machine=None):
 			"source": "report",
 			"moment": str(closed[0].closed_on),
 			"date": getdate(closed[0].closed_on),
-			"hours": flt(closed[0].hours_at_close) or None,
+			# derived now from the readings and the card days submitted so far; the snapshot stored at the close
+			# (hours_at_close) misses card days that were submitted later, so it is only the fallback
+			"hours": hours_at(equipment, closed[0].closed_on) or flt(closed[0].hours_at_close) or None,
 		}
 		if closed and closed[0].closed_on
 		else None
@@ -183,28 +217,33 @@ def next_service(equipment):
 		baseline_hours=start["hours"],
 	)
 	reading = latest_reading(equipment) if start["hours"] else None
+	since = None
 	if reading:
 		if _reset_since(equipment, start["moment"]):
 			out["reason"] = "meter_reset"
 			return out
 		extra = card_hours_after(equipment, getdate(reading.reading_datetime))
 		current = flt(reading.engine_hours) + extra
-		since = current - start["hours"]
-		if since < 0:
+		if current >= start["hours"]:
+			since = current - start["hours"]
+			out.update(
+				basis="meter",
+				estimated=extra > 0,
+				current_hours=round(current, 2),
+				next_service_hours=round(start["hours"] + interval, 2),
+			)
+		elif not start["date"]:
+			# the service meter is newer than the latest reading and there is no date to count card hours from
 			out["reason"] = "meter_below_baseline"
 			return out
-		out.update(
-			basis="meter",
-			estimated=extra > 0,
-			current_hours=round(current, 2),
-			next_service_hours=round(start["hours"] + interval, 2),
-		)
-	elif start["date"]:
+	if since is None:
+		if not start["date"]:
+			out["reason"] = "no_reading"
+			return out
+		# no usable meter pair: count the card hours since the day of the last service (also when the service
+		# meter is newer than the latest reading)
 		since = card_hours_after(equipment, start["date"])
 		out.update(basis="card_hours")
-	else:
-		out["reason"] = "no_reading"
-		return out
 	remaining = interval - since
 	state = _state(remaining)
 	out.update(

@@ -10844,14 +10844,6 @@ msgid "A report moves from Reported to Under repair to Closed, in that order."
 msgstr "ينتقل البلاغ من تم الإبلاغ إلى قيد الإصلاح ثم إلى مغلق بهذا الترتيب."
 
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
-msgid "Choose an existing Asset Repair."
-msgstr "اختر إصلاح أصل موجودًا."
-
-#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
-msgid "The Asset Repair must belong to the same company and to the Asset of this equipment."
-msgstr "يجب أن يتبع إصلاح الأصل نفس الشركة وأصل هذه المعدة."
-
-#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "Describe what happened."
 msgstr "صف ما حدث."
 
@@ -11065,3 +11057,34 @@ msgstr "{0} ساعة"
 msgctxt "Card Mobile"
 msgid "{0} open"
 msgstr "{0} مفتوح"
+
+#: frontend/src/components/NextServiceCard.vue
+msgctxt "Card Mobile"
+msgid "The meter was reset after the last service, so the next service cannot be worked out."
+msgstr "تمت إعادة ضبط العداد بعد آخر صيانة، لذلك لا يمكن حساب الصيانة القادمة."
+
+#: frontend/src/components/NextServiceCard.vue
+msgctxt "Card Mobile"
+msgid "The latest meter reading is below the meter at the last service."
+msgstr "آخر قراءة للعداد أقل من قراءة العداد عند آخر صيانة."
+
+#: frontend/src/components/NextServiceCard.vue
+msgctxt "Card Mobile"
+msgid "No meter reading is recorded for this machine yet."
+msgstr "لا توجد قراءة عداد لهذه المعدة بعد."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Choose an Asset Repair of this equipment's Asset in the same company."
+msgstr "اختر إصلاح أصل يخص أصل هذه المعدة في نفس الشركة."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "The person who reported a maintenance report cannot close it."
+msgstr "لا يستطيع من أبلغ بلاغ الصيانة إغلاقه."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "A maintenance report cannot be shared with everyone."
+msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "This maintenance report cannot be shared with that user."
+msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."

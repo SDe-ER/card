@@ -125,6 +125,23 @@ describe('next-service card', () => {
   })
 })
 
+describe('next-service reasons', () => {
+  it.each([
+    ['meter_reset', 'The meter was reset after the last service'],
+    ['meter_below_baseline', 'latest meter reading is below the meter at the last service'],
+    ['no_reading', 'No meter reading is recorded'],
+  ])('%s is named', async (reason, text) => {
+    const html = await render(block({ state: 'no_data', reason, remaining_hours: null }))
+    expect(html).toContain(text)
+    expect(html).not.toContain('not enough meter readings')
+  })
+
+  it('keeps the general message for a state without a reason', async () => {
+    const html = await render(block({ state: 'no_data', reason: null, remaining_hours: null }))
+    expect(html).toContain('not enough meter readings')
+  })
+})
+
 describe('requests', () => {
   it('lists a page with the type filter', async () => {
     const calls = stubFetch()

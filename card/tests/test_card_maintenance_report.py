@@ -312,10 +312,20 @@ class TestCardMaintenanceReport(MaintenanceBase):
 		wrong_company = self._asset_repair(self.B, asset)
 		wrong_asset = self._asset_repair(self.A, "AST-OTHER-" + self.token)
 		before = frappe.db.sql("select count(*), max(modified) from `tabAsset Repair`")
-		for name in (wrong_company, wrong_asset):
-			with self.subTest(name=name), self.assertRaises(frappe.ValidationError):
-				self._save(self.manager, doc.name, asset_repair=name)
-		self.assertEqual(self._save(self.manager, doc.name, asset_repair=good).asset_repair, good)
+		messages = set()
+		# a Card Manager with no right on Asset Repair, a missing name, another company and another Asset:
+		# every refusal reads alike, so the answer does not say whether the Asset Repair exists
+		for user, name in (
+			(self.manager, good),
+			("Administrator", wrong_company),
+			("Administrator", wrong_asset),
+			("Administrator", "ACC-ASR-MISSING-" + self.token),
+		):
+			with self.subTest(user=user, name=name), self.assertRaises(frappe.ValidationError) as ctx:
+				self._save(user, doc.name, asset_repair=name)
+			messages.add(str(ctx.exception))
+		self.assertEqual(len(messages), 1)
+		self.assertEqual(self._save("Administrator", doc.name, asset_repair=good).asset_repair, good)
 		self.assertEqual(frappe.db.sql("select count(*), max(modified) from `tabAsset Repair`"), before)
 		self.assertEqual(frappe.db.get_value("Asset Repair", good, "docstatus"), 0)
 
@@ -331,3 +341,120 @@ class TestCardMaintenanceReport(MaintenanceBase):
 		self.assertEqual(meta.get_field("asset_repair").fieldtype, "Link")
 		money = [f.fieldname for f in meta.fields if f.fieldtype in ("Currency", "Percent")]
 		self.assertEqual(money, [], "no money field on a maintenance report")
+
+
+class TestMaintenanceReportRules(MaintenanceBase):
+	"""Separation of duties, the reporter's own reads and the Project User Permission on server-side values."""
+
+	def _project(self, label):
+		return (
+			frappe.get_doc(
+				{"doctype": "Project", "project_name": f"MNT-{label}-{self.token}", "company": self.A}
+			)
+			.insert(ignore_permissions=True)
+			.name
+		)
+
+	def _limited(self, prefix, roles, project):
+		user = self._user(prefix, roles)
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Project",
+				"for_value": project,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+		return user
+
+	# ---------- the reporter never closes his own report ----------
+	def test_the_reporter_cannot_close_his_own_report(self):
+		doc = self._report(self.manager)
+		self._save(self.supervisor, doc.name, status=UNDER_REPAIR)
+		with self.assertRaises(frappe.PermissionError):
+			self._save(self.manager, doc.name, status=CLOSED)
+		with self.assertRaises(frappe.PermissionError):
+			self._save(self.manager, doc.name, status=CLOSED, closing_notes="alone")
+		other = self._user("mgr2", ("Card Manager",))
+		self.assertEqual(self._save(other, doc.name, status=CLOSED).closed_by, other)
+
+	# ---------- the reporter keeps reading what he wrote ----------
+	def test_an_operator_still_reads_his_own_report_after_losing_the_machine(self):
+		mine = self._report().name
+		other = self._report(self.supervisor).name
+		successor = frappe.db.get_value("Employee", {"user_id": self.operator2}, "name")
+		frappe.db.set_value("Card Equipment", self.eq, "operator", successor)
+		frappe.set_user(self.operator)
+		try:
+			self.assertEqual(frappe.get_list(DOCTYPE, pluck="name"), [mine])
+			self.assertTrue(frappe.has_permission(DOCTYPE, "read", doc=mine))
+			self.assertFalse(frappe.has_permission(DOCTYPE, "read", doc=other))
+		finally:
+			frappe.set_user("Administrator")
+		# a new report on that machine is refused
+		with self.assertRaises(frappe.PermissionError):
+			self._report(self.operator)
+
+	# ---------- Project User Permission on the stored project ----------
+	def test_project_limited_users_cannot_move_a_report_of_another_project(self):
+		allowed, other = self._project("A"), self._project("B")
+		frappe.db.set_value("Card Equipment", self.eq2, "current_project", other)
+		report = self._raw_report(self.A, self.eq2, project=other, status="Under repair")
+		supervisor = self._limited("psup", ("Card Supervisor",), allowed)
+		manager = self._limited("pmgr", ("Card Manager",), allowed)
+		for user, values in (
+			(supervisor, {"project": allowed, "status": "Under repair"}),
+			(supervisor, {"description": "noop"}),
+			(manager, {"project": allowed, "status": CLOSED}),
+			(manager, {"status": CLOSED}),
+		):
+			with self.subTest(user=user, values=values):
+				frappe.set_user(user)
+				try:
+					with self.assertRaises(frappe.PermissionError):
+						rest_set_value(DOCTYPE, report, values)
+				finally:
+					frappe.set_user("Administrator")
+		stored = frappe.db.get_value(DOCTYPE, report, ["status", "project", "closed_by"], as_dict=True)
+		self.assertEqual((stored.status, stored.project, stored.closed_by), ("Under repair", other, None))
+
+	def test_project_limited_users_cannot_create_on_a_machine_of_another_project(self):
+		allowed, other = self._project("A"), self._project("B")
+		frappe.db.set_value("Card Equipment", self.eq2, "current_project", other)
+		supervisor = self._limited("psup", ("Card Supervisor",), allowed)
+		for project in (allowed, None):
+			with self.subTest(project=project), self.assertRaises(frappe.PermissionError):
+				frappe.set_user(supervisor)
+				try:
+					rest_insert(
+						{
+							"doctype": DOCTYPE,
+							"equipment": self.eq2,
+							"maintenance_type": "Corrective",
+							"description": "outside the project",
+							**({"project": project} if project else {}),
+						}
+					)
+				finally:
+					frappe.set_user("Administrator")
+		self.assertFalse(frappe.db.exists(DOCTYPE, {"equipment": self.eq2}))
+		# a machine of the allowed project is reported normally
+		frappe.db.set_value("Card Equipment", self.eq, "current_project", allowed)
+		self.assertTrue(self._report(supervisor, equipment=self.eq).name)
+
+	def test_project_limited_users_read_only_their_project(self):
+		allowed, other = self._project("A"), self._project("B")
+		inside = self._raw_report(self.A, self.eq, project=allowed)
+		outside = self._raw_report(self.A, self.eq2, project=other)
+		supervisor = self._limited("psup", ("Card Supervisor",), allowed)
+		frappe.set_user(supervisor)
+		try:
+			names = frappe.get_list(DOCTYPE, pluck="name")
+			self.assertIn(inside, names)
+			self.assertNotIn(outside, names)
+			self.assertTrue(frappe.has_permission(DOCTYPE, "read", doc=inside))
+			self.assertFalse(frappe.has_permission(DOCTYPE, "read", doc=outside))
+		finally:
+			frappe.set_user("Administrator")

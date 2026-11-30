@@ -19,8 +19,9 @@ const toneClass = computed(
     TONE_CLASS[serviceTone(props.block.state)] ??
     'border-card-line bg-card-section text-ink-gray-6',
 )
+// the server says why there is no number (`reason`); the state alone is the fallback
 const message = computed(() => {
-  const reasons: Record<string, string> = {
+  const states: Record<string, string> = {
     not_configured: __('No service interval is set for this machine.', [], 'Card Mobile'),
     no_baseline: __('The last service of this machine is not recorded yet.', [], 'Card Mobile'),
     no_data: __(
@@ -29,7 +30,20 @@ const message = computed(() => {
       'Card Mobile',
     ),
   }
-  return reasons[props.block.state] ?? ''
+  const reasons: Record<string, string> = {
+    meter_reset: __(
+      'The meter was reset after the last service, so the next service cannot be worked out.',
+      [],
+      'Card Mobile',
+    ),
+    meter_below_baseline: __(
+      'The latest meter reading is below the meter at the last service.',
+      [],
+      'Card Mobile',
+    ),
+    no_reading: __('No meter reading is recorded for this machine yet.', [], 'Card Mobile'),
+  }
+  return (props.block.reason && reasons[props.block.reason]) || states[props.block.state] || ''
 })
 const headline = computed(() =>
   props.block.state === 'overdue'

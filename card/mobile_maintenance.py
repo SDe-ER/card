@@ -13,8 +13,6 @@ which owns the status transitions, the server-written fields and the company che
 same rules. The equipment scope is checked first; a machine outside it answers like one that does not exist.
 The derived next-service block (``card.maintenance_hours``) never carries a meter reading row."""
 
-from collections import Counter
-
 import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, get_fullname, now_datetime
@@ -105,17 +103,22 @@ def _page(start, page_length):
 	return max(cint(start), 0), min(max(cint(page_length) or 20, 1), PAGE_MAX)
 
 
+def _grouped(filters, field):
+	"""``{value of field: number of reports}`` counted by the database under the caller's own permissions."""
+	rows = frappe.get_list(
+		DOCTYPE,
+		filters=filters,
+		fields=[field, {"COUNT": "name", "as": "n"}],
+		group_by=field,
+		limit_page_length=0,
+	)
+	return {row[field]: row.n for row in rows}
+
+
 def _open_counts(names):
-	counts = Counter()
-	if names:
-		for row in frappe.get_list(
-			DOCTYPE,
-			filters={"equipment": ["in", list(names)], "status": ["in", list(OPEN_STATUSES)]},
-			fields=["equipment"],
-			limit_page_length=MAX_ROWS,
-		):
-			counts[row.equipment] += 1
-	return counts
+	if not names:
+		return {}
+	return _grouped({"equipment": ["in", list(names)], "status": ["in", list(OPEN_STATUSES)]}, "equipment")
 
 
 @frappe.whitelist(methods=["GET"])
@@ -160,16 +163,10 @@ def get_maintenance_summary(equipment: str):
 	the counts of its reports by status and type, and what the caller may do. No money."""
 	mode = _mode()
 	machine = _machine(equipment, mode)
-	rows = frappe.get_list(
-		DOCTYPE,
-		filters={"equipment": machine.name},
-		fields=["status", "maintenance_type"],
-		limit_page_length=MAX_ROWS,
-	)
-	counts = Counter()
-	for row in rows:
-		counts[row.status] += 1
-		counts[row.maintenance_type] += 1
+	counts = {
+		**_grouped({"equipment": machine.name}, "status"),
+		**_grouped({"equipment": machine.name}, "maintenance_type"),
+	}
 	reviewer = mode == "reviewer"
 	return {
 		"equipment": machine.name,
@@ -244,9 +241,15 @@ def _actions(doc):
 	"""The statuses the caller may move this report to (a hint for the buttons: the controller checks again)."""
 	if not has_any_role(REVIEW_ROLES) or not doc.has_permission("write"):
 		return []
+	user = frappe.session.user
 	if doc.status == REPORTED and has_any_role(SUPERVISOR_ROLES):
 		return [UNDER_REPAIR]
-	if doc.status == UNDER_REPAIR and has_any_role(MANAGER_ROLES):
+	# the person who reported a report never closes it (the controller refuses it as well)
+	if (
+		doc.status == UNDER_REPAIR
+		and has_any_role(MANAGER_ROLES)
+		and user not in (doc.reported_by, doc.owner)
+	):
 		return [CLOSED]
 	return []
 
@@ -289,6 +292,8 @@ def report_maintenance(equipment: str, maintenance_type: str, description: str, 
 	text = (description or "").strip() if isinstance(description, str) else ""
 	if not text or len(text) > MAX_TEXT:
 		frappe.throw(_("Describe what happened."), frappe.ValidationError)
+	# serialise the check and the insert of one machine, so two parallel taps create one report
+	frappe.db.get_value("Card Equipment", machine.name, "name", for_update=True)
 	same = frappe.get_all(
 		DOCTYPE,
 		filters={
