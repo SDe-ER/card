@@ -11319,3 +11319,7 @@ msgstr "لا يُحذف إلا كارت شهري مسودة."
 
 msgid "No workflow is active for monthly cards."
 msgstr "لا يوجد سير عمل مفعّل للكروت الشهرية."
+
+msgctxt "Card Mobile"
+msgid "Rebuild the days? The hours typed are cleared."
+msgstr "إعادة إنشاء الأيام؟ سيتم مسح الساعات المكتوبة."

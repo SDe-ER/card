@@ -28,7 +28,9 @@ const refOptions = computed(() => [
 ])
 
 function add() {
-  const today = new Date().toISOString().slice(0, 10)
+  const now = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  const today = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
   const date =
     today < props.periodStart
       ? props.periodStart

@@ -525,7 +525,10 @@ def _merged_rows(doc, table, rows, fields, allow_money):
 	stored = {row.name: row for row in doc.get(table) or []}
 	merged = []
 	for sent in rows:
-		row = stored.get(sent.get("name"))
+		name = sent.get("name")
+		if name is not None and not isinstance(name, str):
+			frappe.throw(_("Invalid data"), frappe.ValidationError)
+		row = stored.get(name)
 		values = {k: _scalar(sent[k]) for k in fields if k in sent and (k != "amount" or allow_money)}
 		if row is not None:
 			base = row.as_dict()

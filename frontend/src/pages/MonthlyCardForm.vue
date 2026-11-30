@@ -156,12 +156,30 @@ load()
 
 // A new card: once the machine, month and year are chosen the server says on which project the machine was and on
 // which days; the day rows are built from that (not rebuilt over hours that were typed).
+// The days now shown were built for this machine and month; only the newest answer is used.
+let shownFor = ''
+let good: Partial<CardHeader> = {}
+let ask = 0
+const hoursTyped = () => days.value.some((r) => Number(r.working_hours) > 0)
 async function refreshDefaults() {
   const h = header.value
   if (!isNew || !h.equipment || !h.month || !h.year) return
+  const next = `${h.equipment}|${h.month}|${h.year}`
+  // as Desk: a new machine or month rebuilds the days and clears the typed hours, after a question
+  if (
+    shownFor &&
+    next !== shownFor &&
+    hoursTyped() &&
+    !window.confirm(__('Rebuild the days? The hours typed are cleared.', [], 'Card Mobile'))
+  ) {
+    Object.assign(header.value, good)
+    return
+  }
   problem.value = ''
+  const id = ++ask
   try {
     const d = await getNewCardDefaults(h.equipment, h.month, Number(h.year), h.project)
+    if (id !== ask) return
     defaults.value = d
     h.project = d.project
     h.company = d.equipment.company
@@ -169,15 +187,26 @@ async function refreshDefaults() {
     h.operator = d.equipment.operator
     stopReasons.value = d.stop_reasons
     adjustmentTypes.value = d.adjustment_types
-    if (!days.value.some((r) => Number(r.working_hours) > 0))
+    if (next !== shownFor || !hoursTyped())
       days.value = d.days.map((date) => newDay(date, workStatus.value))
+    shownFor = next
+    good = {
+      equipment: h.equipment,
+      equipment_name: h.equipment_name,
+      month: h.month,
+      year: h.year,
+    }
   } catch (e) {
-    problem.value = errorText(e)
+    if (id === ask) problem.value = errorText(e)
   }
 }
 watch(
   () => [header.value.equipment, header.value.month, header.value.year],
-  () => refreshDefaults(),
+  (now, before) => {
+    // a different machine starts without the project of the previous one
+    if (now[0] !== before[0]) header.value.project = null
+    refreshDefaults()
+  },
 )
 const projectChosen = () => refreshDefaults()
 
