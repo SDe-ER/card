@@ -404,6 +404,11 @@ async function run() {
           : ctx
       ).newPage();
       const reportRuns = isReport(s.path) ? watchReportRuns(page) : null;
+      // review shots: a desktop size other than the default, and a fixed browser date so the screen opens on the
+      // month of the fictitious data (the server clock is not changed)
+      if (s.size)
+        await page.setViewportSize({ width: s.size[0], height: s.size[1] });
+      if (s.fixedDate) await page.clock.setFixedTime(new Date(s.fixedDate));
       try {
         if (s.lang && s.lang !== lang)
           await api(ctx, "frappe.client.set_value", {

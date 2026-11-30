@@ -9,6 +9,8 @@ export interface SessionContext {
   employee: { name: string; employee_name: string; company: string } | null
   // a Card User without a portal role: the read-only catalog only (phase 2b, decision A)
   catalog_only: boolean
+  // the user's roles read Card Monthly Card in Desk: the monthly cards screens (phase a)
+  monthly_cards?: boolean
   card_version: string
 }
 

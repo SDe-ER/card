@@ -33,6 +33,7 @@ READ_ONLY = (
 	"card.mobile_monthly_cards.list_cards",
 	"card.mobile_monthly_cards.get_card",
 	"card.mobile_monthly_cards.get_new_card_defaults",
+	"card.mobile_monthly_cards.search_options",
 	"card.mobile_my_cards.list_my_cards",
 	"card.mobile_my_cards.get_my_card",
 	"card.mobile_diesel.get_equipment_diesel",

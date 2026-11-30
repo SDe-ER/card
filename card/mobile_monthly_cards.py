@@ -413,6 +413,31 @@ def _stop_reasons(company):
 	)
 
 
+# the links the form types into: Desk's link search of the field, under the same permissions
+SEARCH_TITLES = {"Card Equipment": "equipment_name", "Employee": "employee_name"}
+SEARCH_PAGE = 20
+
+
+@frappe.whitelist(methods=["GET"])
+def search_options(doctype: str, txt: str | None = None):
+	"""Desk's link search of the equipment and operator fields (``frappe.get_list``: the user's own read right,
+	Company and Employee User Permissions), as ``[{"value", "label"}]``. Reads only."""
+	_require_full()
+	if doctype not in SEARCH_TITLES:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	frappe.has_permission(doctype, "read", throw=True)
+	title = SEARCH_TITLES[doctype]
+	text = cstr(txt).strip()
+	rows = frappe.get_list(
+		doctype,
+		fields=["name", title],
+		or_filters=[["name", "like", f"%{text}%"], [title, "like", f"%{text}%"]] if text else None,
+		order_by=f"{title} asc, name asc",
+		limit_page_length=SEARCH_PAGE,
+	)
+	return [{"value": row.name, "label": row.get(title) or row.name} for row in rows]
+
+
 @frappe.whitelist(methods=["GET"])
 def get_new_card_defaults(equipment: str, month: str, year: int, project: str | None = None):
 	"""For a new card: what Desk's form fills in once the equipment, month and year are chosen: the projects the
@@ -534,7 +559,9 @@ def _apply(doc, payload, state):
 			doc.set(key, _scalar(sent[key]))
 	days = _row_list(payload, "days", MAX_DAY_ROWS)
 	if days is not None:
-		doc.set("days", _stamp_day_names(_merged_rows(doc, "days", days, DAY_FIELDS, True)))
+		rows = _merged_rows(doc, "days", days, DAY_FIELDS, True)
+		# the day name is read only and not allowed on submit: set on a draft only
+		doc.set("days", _stamp_day_names(rows) if state == "draft" else rows)
 	adjustments = _row_list(payload, "adjustments", MAX_ADJUSTMENT_ROWS)
 	if adjustments is not None:
 		doc.set(

@@ -1,5 +1,5 @@
 {
-  "_comment": "Screenshot list for the CARD docs. path is relative to the site; {company} is replaced. scroll is a CSS selector or text to bring into view; mobile uses a phone viewport. scrollSel and scrollText fail the shot when the target is missing; scrollBlock sets where scrollSel puts its target (start by default, or center). click clicks a CSS selector, for example a form tab. expandSection opens a collapsible form section by its fieldname. clickTextAfter clicks after setSelect. waitSel must become visible before the capture. allowDuplicateOf names the shot whose image this one may equal (check_images.py).",
+  "_comment": "Screenshot list for the CARD docs. path is relative to the site; {company} is replaced. scroll is a CSS selector or text to bring into view; mobile uses a phone viewport. scrollSel and scrollText fail the shot when the target is missing; scrollBlock sets where scrollSel puts its target (start by default, or center). click clicks a CSS selector, for example a form tab. expandSection opens a collapsible form section by its fieldname. clickTextAfter clicks after setSelect. waitSel must become visible before the capture. allowDuplicateOf names the shot whose image this one may equal (check_images.py). size is [width, height] of a desktop shot (default 1440x900); fixedDate fixes the browser date, so a screen that opens on the current month shows the month of the fictitious data (the server clock is unchanged).",
   "shots": [
     {
       "name": "introduction-workspace",
@@ -431,6 +431,74 @@
         ".inner-group-button[data-label=\"Card\"] button",
         "[role=\"menuitem\"]"
       ]
+    },
+    {
+      "name": "pr-pa-before-cards-phone",
+      "path": "/cdms/cards",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='cards']"
+    },
+    {
+      "name": "pr-pa-before-cards-desktop",
+      "path": "/cdms/cards",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='cards']"
+    },
+    {
+      "name": "pr-pa-list-phone",
+      "path": "/cdms/monthly-cards",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='cards']"
+    },
+    {
+      "name": "pr-pa-list-desktop",
+      "path": "/cdms/monthly-cards",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='cards-table']"
+    },
+    {
+      "name": "pr-pa-draft-phone",
+      "path": "/cdms/monthly-cards/{card:EX-01}",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='days']"
+    },
+    {
+      "name": "pr-pa-draft-desktop",
+      "path": "/cdms/monthly-cards/{card:EX-01}",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='days']"
+    },
+    {
+      "name": "pr-pa-approved-phone",
+      "path": "/cdms/monthly-cards/{card:WL-02}",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='net-amount']"
+    },
+    {
+      "name": "pr-pa-approved-desktop",
+      "path": "/cdms/monthly-cards/{card:WL-02}",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='net-amount']"
     }
   ]
 }

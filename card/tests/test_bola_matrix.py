@@ -1207,6 +1207,18 @@ CASES = {
 		cross=lambda c: {"name": c.card_b, "action": "Approve"},
 		denied=((), ("Card Operator",), ("Card Supervisor",), ("Accounts User",)),
 	),
+	"card.mobile_monthly_cards.search_options": Case(
+		method=GET,
+		roles=("Card User",),
+		gate="the full monthly cards screen; read on the searched DocType (Card Equipment or Employee only); any other DocType is refused",
+		isolation="frappe.get_list under the user's own read right: Company and Employee User Permissions as Desk's link search; at most 20 rows",
+		cross=lambda c: {"doctype": "Card Equipment", "txt": c.marker},
+		expect="no_leak",
+		control=True,
+		own=lambda c: {"doctype": "Card Equipment"},
+		denied=((), ("Card Operator",), ("Card Supervisor",), ("Accounts User",)),
+		allowed=True,
+	),
 	"card.mobile_my_cards.list_my_cards": Case(
 		method=GET,
 		roles=("Card Operator",),

@@ -15,19 +15,39 @@ const operatorItems = [
   { to: { name: 'DailyLogs' }, icon: 'lucide-clipboard-clock', label: __('Daily logs') },
   profile,
 ]
+const cardsItem = {
+  to: { name: 'MonthlyCards' },
+  icon: 'lucide-calendar-days',
+  label: __('Monthly cards', [], 'Card Mobile'),
+}
 // a catalog viewer (Card User) has no requests
-const viewerItems = [
-  { to: { name: 'Catalog' }, icon: 'lucide-book-open', label: __('Catalog', [], 'Card Mobile') },
-  profile,
-]
+const catalogItem = {
+  to: { name: 'Catalog' },
+  icon: 'lucide-book-open',
+  label: __('Catalog', [], 'Card Mobile'),
+}
 // shown once the session is known, so a catalog viewer never sees the operator tabs
 const catalogOnly = ref<boolean | null>(null)
+const monthlyCards = ref(false)
+const portalRole = ref(true)
 getSessionContext()
-  .then((ctx) => (catalogOnly.value = !!ctx?.catalog_only))
+  .then((ctx) => {
+    monthlyCards.value = !!ctx?.monthly_cards
+    portalRole.value = !!ctx?.roles.length
+    catalogOnly.value = !!ctx?.catalog_only
+  })
   .catch(() => (catalogOnly.value = false))
-const items = computed(() =>
-  catalogOnly.value === null ? [] : catalogOnly.value ? viewerItems : operatorItems,
-)
+const items = computed(() => {
+  if (catalogOnly.value === null) return []
+  // phase (a): whoever reads Monthly Cards in Desk gets the cards tab; without a portal role no request tabs
+  if (catalogOnly.value || !portalRole.value)
+    return [
+      ...(catalogOnly.value ? [catalogItem] : []),
+      ...(monthlyCards.value ? [cardsItem] : []),
+      profile,
+    ]
+  return operatorItems
+})
 </script>
 
 <template>
@@ -37,7 +57,13 @@ const items = computed(() =>
     <ul
       class="grid"
       :class="
-        items.length === 5 ? 'grid-cols-5' : items.length === 4 ? 'grid-cols-4' : 'grid-cols-2'
+        items.length === 5
+          ? 'grid-cols-5'
+          : items.length === 4
+            ? 'grid-cols-4'
+            : items.length === 3
+              ? 'grid-cols-3'
+              : 'grid-cols-2'
       "
     >
       <li v-for="item in items" :key="item.icon">

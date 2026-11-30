@@ -423,3 +423,27 @@ class TestMobileMonthlyCards(_CustomerCardsBase):
 			self.skipTest("a workflow is active on this site")
 		with self.assertRaises(frappe.ValidationError):
 			_as(self.users["Card Manager"], mc.run_workflow_action, self.draft.name, "Approve")
+
+	# ---------- the app gate and the link search ----------
+	def test_the_app_gate_admits_the_roles_that_read_cards_in_desk(self):
+		from card import mobile
+
+		for role in FULL_ROLES:
+			with self.subTest(role=role):
+				self.assertTrue(_as(self.users[role], mobile.has_app_permission, require_employee=False))
+				self.assertTrue(_as(self.users[role], mobile.get_session_context)["monthly_cards"])
+		self.assertFalse(_as(self.users["Card Operator"], mobile.get_session_context)["monthly_cards"])
+		self.assertFalse(_as(self.users["Card Supervisor"], mobile.get_session_context)["monthly_cards"])
+		with self.assertRaises(frappe.PermissionError):
+			_as(self.users["Accounts User"], mobile.get_session_context)
+
+	def test_search_options_lists_only_the_two_link_doctypes_the_form_types_into(self):
+		found = _as(
+			self.users["Card Manager"], mc.search_options, "Card Equipment", self.equipment.equipment_name
+		)
+		self.assertIn(self.equipment.name, {o["value"] for o in found})
+		for doctype in ("User", "Company", "Card Monthly Card"):
+			with self.subTest(doctype=doctype), self.assertRaises(frappe.PermissionError):
+				_as(self.users["Card Manager"], mc.search_options, doctype, "")
+		with self.assertRaises(frappe.PermissionError):
+			_as(self.users["Card Operator"], mc.search_options, "Card Equipment", "")
