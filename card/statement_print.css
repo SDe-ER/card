@@ -1,0 +1,355 @@
+/* Printed statements (customer and supplier): one visual system.
+   Colours follow the standard Frappe print style: text #171717, labels #7c7c7c, table header #f3f3f3,
+   borders #d1d8dd, title rule #aaa; the accent (section bar, balance due) is #1e40af. */
+/* font: Noto Sans Arabic. The installed font (fontconfig, card/fonts.py) comes first, so the server PDF shapes
+   Arabic; the bundled copies under /assets/card/fonts load in a browser that lacks it. */
+@font-face {
+	font-family: "Card Noto Arabic";
+	src: url("/assets/card/fonts/NotoSansArabic-Regular.ttf");
+	font-weight: normal;
+}
+@font-face {
+	font-family: "Card Noto Arabic";
+	src: url("/assets/card/fonts/NotoSansArabic-Bold.ttf");
+	font-weight: bold;
+}
+@font-face {
+	font-family: "Card Noto Sans";
+	src: url("/assets/card/fonts/NotoSans-Regular.ttf");
+	font-weight: normal;
+}
+@font-face {
+	font-family: "Card Noto Sans";
+	src: url("/assets/card/fonts/NotoSans-Bold.ttf");
+	font-weight: bold;
+}
+.cst {
+	font-size: 8pt;
+	line-height: 1.35;
+	color: #171717;
+	background: #fff;
+	padding: 0 8mm;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+/* a site print style may set the font of every print element with !important; the statement keeps its own font:
+   the ".print-format" selectors are more specific than ".print-format *" */
+.cst,
+.cst *,
+.print-format .cst,
+.print-format .cst * {
+	font-family: "Noto Sans Arabic", "Card Noto Arabic", "Noto Sans", "Card Noto Sans", Tahoma,
+		sans-serif !important;
+}
+.cst[dir="rtl"] {
+	direction: rtl;
+	text-align: right;
+}
+.cst[dir="ltr"] {
+	direction: ltr;
+	text-align: left;
+}
+.cst table {
+	width: 100%;
+	border-collapse: collapse;
+}
+.cst p {
+	margin: 0;
+}
+
+/* title: bold, over a rule; the small line under it is the title in the other language */
+.cst .cst-title {
+	text-align: center;
+	border-bottom: 1px solid #aaa;
+	margin: 0 0 3px;
+	padding: 0 0 5px;
+}
+.cst .cst-title h1 {
+	margin: 0;
+	font-size: 13pt;
+	line-height: 1.5;
+	font-weight: 700;
+	color: #171717;
+}
+.cst .cst-sub {
+	font-size: 9pt;
+	color: #7c7c7c;
+	margin-top: 1px;
+}
+
+/* label and value grid, two columns */
+.cst .cst-grid {
+	table-layout: fixed;
+	margin: 0 0 7px;
+}
+.cst .cst-grid td {
+	border: none;
+	border-bottom: 1px dotted #c8c8c8;
+	padding: 3px 0 2.5px;
+	vertical-align: baseline;
+	line-height: 1.3;
+}
+.cst .cst-grid td.cst-gap,
+.cst .cst-grid td.cst-ge {
+	border-bottom: none;
+}
+.cst .cst-grid td.cst-gap {
+	width: 4.6%;
+}
+.cst .cst-grid td.cst-gl {
+	width: 14%;
+	color: #7c7c7c;
+	white-space: nowrap;
+}
+.cst .cst-grid td.cst-gv {
+	color: #171717;
+	overflow-wrap: anywhere;
+}
+.cst[dir="rtl"] .cst-grid td.cst-gl {
+	text-align: right;
+}
+.cst[dir="rtl"] .cst-grid td.cst-gv {
+	text-align: left;
+}
+.cst[dir="ltr"] .cst-grid td.cst-gl {
+	text-align: left;
+}
+.cst[dir="ltr"] .cst-grid td.cst-gv {
+	text-align: right;
+}
+.cst .cst-grid td.cst-due {
+	color: #1e40af;
+}
+
+/* section heading with a small bar at the start side */
+.cst .cst-h {
+	margin: 7px 0 4px;
+	padding: 0 7px;
+	font-size: 9.6pt;
+	line-height: 1.25;
+	font-weight: 700;
+	color: #171717;
+	page-break-after: avoid;
+	break-after: avoid;
+}
+.cst[dir="rtl"] .cst-h {
+	border-right: 4px solid #1e40af;
+}
+.cst[dir="ltr"] .cst-h {
+	border-left: 4px solid #1e40af;
+}
+
+/* rows tables: the header repeats when a table runs over a page */
+.cst .cst-rows {
+	table-layout: fixed;
+	border: 1px solid #d1d8dd;
+}
+.cst .cst-rows th,
+.cst .cst-rows td {
+	padding: 1.3px 5px;
+	border: 1px solid #d1d8dd;
+	overflow-wrap: anywhere;
+	vertical-align: middle;
+	line-height: 1.3;
+}
+.cst .cst-rows th {
+	background: #f3f3f3;
+	color: #171717;
+	font-weight: 400;
+	text-align: center;
+}
+.cst .cst-rows thead {
+	display: table-header-group;
+}
+.cst .cst-rows tr {
+	page-break-inside: avoid;
+	break-inside: avoid;
+}
+/* text follows the page direction; numbers read left to right, right aligned so the decimals line up;
+   dates, counts and codes are centred */
+.cst[dir="rtl"] .cst-rows td.cst-t {
+	text-align: right;
+}
+.cst[dir="ltr"] .cst-rows td.cst-t {
+	text-align: left;
+}
+.cst .cst-rows td.cst-tc {
+	text-align: center;
+}
+.cst .cst-rows td.cst-num {
+	text-align: right;
+	direction: ltr;
+	unicode-bidi: embed;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.cst .cst-rows td.cst-c {
+	text-align: center;
+	direction: ltr;
+	unicode-bidi: embed;
+	white-space: nowrap;
+}
+.cst .cst-rows tr.cst-total td {
+	background: #f3f3f3;
+	font-weight: 700;
+}
+/* supplier statement: a project row and an equipment row over their cards */
+.cst .cst-rows tr.cst-group td {
+	background: #fafafa;
+	font-weight: 700;
+}
+.cst .cst-rows tr.cst-subgroup td {
+	font-weight: 700;
+	color: #525252;
+}
+
+/* totals: right under the amount columns, at the end side; the last column is the label in the other language */
+.cst .cst-totals {
+	width: 52%;
+	table-layout: fixed;
+	border: 1px solid #d1d8dd;
+	border-top: none;
+	page-break-inside: avoid;
+	break-inside: avoid;
+	page-break-before: avoid;
+	break-before: avoid;
+}
+.cst[dir="rtl"] .cst-totals {
+	margin-left: 0;
+	margin-right: auto;
+}
+.cst[dir="ltr"] .cst-totals {
+	margin-left: auto;
+	margin-right: 0;
+}
+.cst .cst-totals td {
+	padding: 1.3px 8px;
+	border: 1px solid #d1d8dd;
+	line-height: 1.3;
+	white-space: nowrap;
+}
+.cst .cst-totals td.cst-k {
+	background: #f3f3f3;
+	color: #171717;
+}
+/* the Arabic label needs more room than the English one, whichever of the two is the main label */
+.cst[dir="rtl"] .cst-totals td.cst-k {
+	width: 46%;
+}
+.cst[dir="ltr"] .cst-totals td.cst-k {
+	width: 35%;
+}
+.cst .cst-totals td.cst-v {
+	width: 19%;
+	text-align: right;
+	direction: ltr;
+	unicode-bidi: embed;
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.cst .cst-totals td.cst-k2 {
+	color: #7c7c7c;
+}
+.cst[dir="rtl"] .cst-totals td.cst-k {
+	text-align: right;
+}
+.cst[dir="ltr"] .cst-totals td.cst-k {
+	text-align: left;
+}
+.cst[dir="rtl"] .cst-totals td.cst-k2 {
+	text-align: left;
+	direction: ltr;
+}
+.cst[dir="ltr"] .cst-totals td.cst-k2 {
+	text-align: right;
+	direction: rtl;
+}
+.cst .cst-totals tr.cst-strong td {
+	font-weight: 700;
+}
+
+/* notes */
+.cst .cst-flag {
+	font-size: 7.5pt;
+	color: #7c7c7c;
+	margin: 3px 0;
+}
+.cst .cst-note {
+	font-size: 7.5pt;
+	color: #7c7c7c;
+	margin: 0 0 1px;
+	line-height: 1.3;
+}
+.cst .cst-end {
+	margin-top: 5px;
+	page-break-inside: avoid;
+	break-inside: avoid;
+}
+
+/* signatures: a free area over the lines; the stamp is placed from the line and stays clear of the labels */
+/* the area is higher than the stamp (25mm) plus its highest lift (3mm): the stamp never reaches the notes */
+.cst .cst-zone {
+	position: relative;
+	height: 29.5mm;
+}
+.cst .cst-lines {
+	table-layout: fixed;
+}
+.cst .cst-lines td {
+	border: none;
+	padding: 0 7mm;
+	text-align: center;
+	vertical-align: top;
+	color: #7c7c7c;
+}
+.cst[dir="rtl"] .cst-lines td:first-child,
+.cst[dir="ltr"] .cst-lines td:last-child {
+	padding-right: 0;
+}
+.cst[dir="rtl"] .cst-lines td:last-child,
+.cst[dir="ltr"] .cst-lines td:first-child {
+	padding-left: 0;
+}
+.cst .cst-line {
+	display: block;
+	border-top: 1px solid #171717;
+}
+.cst .cst-names td {
+	padding-top: 3.2mm;
+	white-space: nowrap;
+}
+.cst .cst-stamp {
+	position: absolute;
+	width: 25mm;
+	height: auto;
+	opacity: 0.92;
+}
+.cst .cst-signature {
+	position: absolute;
+	width: 22mm;
+	height: auto;
+}
+
+/* attachments: one image a page, under its caption */
+.cst .cst-att {
+	page-break-before: always;
+	break-before: page;
+	page-break-inside: avoid;
+	break-inside: avoid;
+}
+.cst .cst-cap {
+	font-size: 8.6pt;
+	font-weight: 700;
+	color: #171717;
+	border-bottom: 1px solid #d1d8dd;
+	padding: 0 0 4px;
+	margin: 0 0 6px;
+}
+.cst .cst-img {
+	text-align: center;
+}
+.cst .cst-img img {
+	max-width: 100%;
+	max-height: 205mm;
+	object-fit: contain;
+}

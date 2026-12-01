@@ -18,7 +18,13 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-01 — New customer and supplier statement prints, in the language you choose.** The printed statement
+  has a new layout on the company Letter Head: who the statement is for, the approved cards of the period with VAT,
+  the account movements with a running balance, the aging of what is still due, the amount in words and three
+  signature lines. Choose **Print language** in the report filters and the whole page prints in Arabic or in
+  English, whatever your own language is. The customer statement can attach the client-signed timesheet image of
+  each card, one page each. Draft cards never print on a customer statement. A company stamp can be added to a
+  print only by the one user that Card Settings names for the company. Card posts no accounting entry for this.
 
 ## v4.19.0 — 2026-12-01
 

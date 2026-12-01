@@ -145,6 +145,15 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Loads on daily logs | `daily_log_loads` | Check |  |  |
 
 
+**Statement stamp**
+
+| Label | Field name | Type | Options / link | Required |
+|---|---|---|---|---|
+| User allowed to stamp statements | `stamp_user` | Link | User |  |
+| Stamp image | `stamp_image` | Attach Image |  |  |
+| Signature image | `signature_image` | Attach Image |  |  |
+
+
 ## Permissions
 
 No own permissions: access follows the parent document.

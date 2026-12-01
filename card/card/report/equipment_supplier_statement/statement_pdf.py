@@ -1,34 +1,32 @@
 # Copyright (c) 2026, Shams Dubai Contracting Est. (SDCE) and contributors
 # For license information, please see LICENSE
-"""PDF of the Equipment Supplier Statement with the Frappe Chrome PDF generator.
+"""PDF and print body of the Equipment Supplier Statement.
 
-The report's PDF action posts only the filters. The server runs the report with
-the user's permissions, builds the statement HTML itself (the same markup as the
-browser print template, with the CSS read from that template) and renders it with
-``frappe.utils.pdf.get_chrome_pdf`` — the generator the CARD print formats use,
-which shapes Arabic correctly (the standard report PDF uses wkhtmltopdf).
+The standard report PDF uses wkhtmltopdf, which breaks Arabic letter joins, so the report's PDF action
+posts only the filters to ``download_pdf``. The server runs the report with the user's permissions, in
+the print language of the request, and builds the statement itself: the supplier's own rows, totals and
+payments (this module) in the visual system shared with the customer statement
+(``card.statement_render``). The "Equipment Supplier Statement A4" print format prints the same body.
 
-The endpoint never accepts HTML from the browser: the Chrome generator runs the
-page's JavaScript and lets requests to other hosts through, so client HTML could
-make the server fetch internal addresses."""
+The endpoint never accepts HTML from the browser: the Chrome generator runs the page's JavaScript and
+lets requests to other hosts through, so client HTML could make the server fetch internal addresses."""
 
 import calendar
-import functools
 import math
-import re
 
 import frappe
 from frappe import _
-from frappe.core.doctype.access_log.access_log import make_access_log
 from frappe.desk.query_report import get_report_doc, run
+from frappe.translate import print_language
 from frappe.utils import cint, flt, fmt_money, formatdate, getdate, today
-from frappe.utils.jinja_globals import is_rtl
 
+from card import statement_print, statement_render
 from card.report_access import resolve_company
 from card.settings import setting
+from card.statement_customer import iso, period_name
+from card.statement_render import CENTER, NUM, TEXT
 
-REPORT = "Equipment Supplier Statement"
-TEMPLATE = ("card", "card", "report", "equipment_supplier_statement", "equipment_supplier_statement.html")
+REPORT = statement_print.SUPPLIER_REPORT
 
 MONEY_FIELDS = (
 	("label", 25, "text"),
@@ -73,102 +71,191 @@ KEY_ORDER = {
 	),
 	4: ("equipment", "days", "hours", "net_cards"),
 }
-# the report's Link filters (script report filters live in its JS): frappe checks the user may read each value
-LINK_FILTERS = [
-	{"fieldname": "supplier", "fieldtype": "Link", "options": "Card Equipment Supplier"},
-	{"fieldname": "equipment", "fieldtype": "Link", "options": "Card Equipment"},
-	{"fieldname": "equipment_type", "fieldtype": "Link", "options": "Card Equipment Type"},
-]
-PAGE_MARGINS = {"margin-top": "10mm", "margin-bottom": "10mm", "margin-left": "10mm", "margin-right": "10mm"}
+# cell kinds of the shared renderer for the supplier's column kinds
+KIND = {"num": NUM, "int": CENTER, "date": CENTER, "text": TEXT}
 
 
 @frappe.whitelist(methods=["POST"])
-def download_pdf(filters: str | dict | None = None):
-	"""Send the statement as a PDF file (Chrome generator). Same permissions as
-	running and printing the report; the company is checked by the report."""
-	filters = frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else (filters or {}))
-	# filter values are plain values only: a list or object never reaches the page given to Chrome
-	if any(isinstance(value, list | dict) for value in filters.values()):
-		frappe.throw(_("Invalid filters"))
+def download_pdf(
+	filters: str | dict | None = None, letterhead: str | None = None, no_letterhead: int | str = 0
+):
+	"""Send the statement as a PDF file (Chrome generator). Same permissions as running and printing
+	the report; the company is checked by the report. ``letterhead`` is the Letter Head chosen on the
+	print page (the company's default when empty); ``no_letterhead`` prints without one."""
+	filters = statement_print.clean_filters(filters)
 	report = get_report_doc(REPORT)
 	if not frappe.has_permission(report.ref_doctype, "print"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	filters.company = resolve_company(filters)
+	lang = statement_print.statement_language(filters)
+	body = supplier_statement_body(filters, lang)
+	statement_print.download(REPORT, body, lang, filters.company, filters, letterhead, no_letterhead)
 
-	# the standard report run: report and filter-value permissions, rows filtered by the user's permissions
-	result = run(
-		REPORT, filters=frappe.as_json(filters), ignore_prepared_report=True, js_filters=LINK_FILTERS
-	)
+
+def _run(filters, lang):
+	"""The standard report run in one language: report and filter-value permissions, rows filtered by
+	the user's permissions, labels in that language."""
+	with print_language(lang):
+		return run(
+			REPORT,
+			filters=frappe.as_json(statement_print.report_filters(filters)),
+			ignore_prepared_report=True,
+			js_filters=statement_print.SUPPLIER_LINK_FILTERS,
+		)
+
+
+def supplier_statement_body(filters, lang) -> str:
+	filters = frappe._dict(filters)
+	filters.company = resolve_company(filters)
+	statement_print.check_stamp_request(filters, filters.company)
+	result = _run(filters, lang)
+	# the second-language labels of the totals come from the same report in the other language
+	other = _run(filters, statement_print.other_language(lang))
 	if filters.get("include_draft") is None:
 		# the same fallback as the report, so the print says when draft cards are included
 		filters.include_draft = setting("include_draft_in_reports")
-	html = build_html(
-		filters,
-		result.get("columns"),
-		result.get("result"),
-		result.get("message"),
-		result.get("report_summary"),
-	)
-	make_access_log(report_name=REPORT, file_type="PDF", method="PDF", filters=frappe.as_json(filters))
-
-	from frappe.utils.pdf import get_chrome_pdf
-
-	pdf = get_chrome_pdf(None, html, dict(PAGE_MARGINS), None, pdf_generator="chrome")
-	if not pdf:
-		frappe.throw(_("The PDF could not be created. Check the Chrome PDF generator."))
-	frappe.local.response.filename = _(REPORT) + ".pdf"
-	frappe.local.response.filecontent = pdf
-	frappe.local.response.type = "pdf"
+	with print_language(lang):
+		model = build_model(
+			filters,
+			result.get("columns"),
+			result.get("result"),
+			result.get("message"),
+			result.get("report_summary"),
+			lang,
+			second_summary=other.get("report_summary"),
+		)
+	model["stamp"] = statement_print.stamp_for(filters, filters.company, model["statement_no"], lang)
+	return statement_render.render(model)
 
 
-@functools.cache
-def template_style():
-	"""The <style> block of the browser print template (one source for both paths)."""
-	template = frappe.read_file(frappe.get_app_path(*TEMPLATE)) or ""
-	match = re.search(r"<style>.*?</style>", template, flags=re.S)
-	if not match:
-		frappe.throw(_("The statement print template has no style block."))
-	return match.group(0)
+def build_html(filters, columns, data, message, summary) -> str:
+	"""The statement body for a finished report run, in the print language of ``filters`` (the user's
+	language when none is chosen). The print paths use ``supplier_statement_body``, which also runs
+	the report."""
+	filters = frappe._dict(filters)
+	lang = statement_print.statement_language(filters)
+	with print_language(lang):
+		model = build_model(filters, columns, data, message, summary, lang)
+	return statement_print.statement_style() + statement_render.render(model)
 
 
-def build_html(filters, columns, data, message, summary):
-	esc = frappe.utils.escape_html
+def build_model(filters, columns, data, message, summary, lang, second_summary=None) -> dict:
+	"""The page model of the supplier statement (see ``card.statement_render``). Call it in the print
+	language: the supplier's own texts are translated here."""
+	texts = statement_print.labels_in(lang)
+	second_texts = statement_print.labels_in(statement_print.other_language(lang))
 	label_of = {c.get("fieldname"): c.get("label") for c in columns or [] if c and c.get("fieldname")}
 	money = bool(label_of.get("net"))
 	rows = [r for r in data or [] if r and not r.get("payment")]
 	payments = [r for r in data or [] if r and r.get("payment") and r.get("parent_row")]
-
 	fields = _shown_fields(MONEY_FIELDS if money else OWNED_FIELDS, rows)
-	totals_width = _totals_width(fields, "hourly_rate" if money else "last_date")
-	totals = _totals(summary or [], money)
 
 	stype = filters.get("statement_type") or ("مورد" if money else "معدات ملك")
 	stype = {"مورد": _("Supplier"), "معدات ملك": _("Owned equipment")}.get(stype, stype)
-	company = filters.get("company") or ""
-	direction = "rtl" if is_rtl() else "ltr"
+	period_from, period_to, period_title, second_title, start, end = _period_texts(
+		filters, texts, second_texts
+	)
+	supplier = filters.get("supplier") or ""
+	statement_no = statement_print.statement_number("SST", supplier, filters.get("company") or "", start, end)
 
-	out = [f'<div class="ess" dir="{direction}">']
-	out.append(f'<div class="ess-co">{esc(company)}</div>')
-	out.append(f'<div class="ess-title"><h2>{esc(_(REPORT))}</h2></div>')
-	out.append('<table class="ess-meta">')
-	out.append(_meta_row(_("Company"), company, _("Statement type"), stype))
-	out.append(_meta_row(_("Supplier"), filters.get("supplier") or "", _("Issue date"), formatdate(today())))
-	period_from, period_to = _period(filters)
-	out.append(_meta_row(_("From"), period_from, _("To"), period_to))
-	out.append("</table>")
+	notes_top = []
 	if filters.get("include_draft"):
-		out.append(f'<p class="ess-note"><b>{esc(_("Includes draft cards"))}</b></p>')
+		notes_top.append(_("Includes draft cards"))
 	# #295: also without the money level (no current_due), whenever payments are listed
 	if payments or any(s and s.get("key") == "current_due" for s in summary or []):
-		note = _("Payments are submitted accounting entries only; draft journal entries are not counted.")
-		out.append(f'<p class="ess-note">{esc(note)}</p>')
+		notes_top.append(
+			_("Payments are submitted accounting entries only; draft journal entries are not counted.")
+		)
 	if message and len(rows) < 2:
-		out.append(f'<p class="ess-note">{esc(str(message))}</p>')
+		notes_top.append(frappe.utils.strip_html(str(message)))
 
-	out.append('<table class="ess-rows"><thead><tr><th style="width: 3%">#</th>')
-	for fieldname, width, _kind in fields:
-		out.append(f'<th style="width: {_num_css(width)}%">{esc(label_of.get(fieldname) or "")}</th>')
-	out.append("</tr></thead><tbody>")
+	totals = _totals(summary or [], money)
+	second_totals = _totals(second_summary or [], money)
+	due = next((s for s in summary or [] if s and s.get("key") == "current_due"), None)
+	grid = [
+		(texts["supplier"], statement_print.name_in(supplier, lang), texts["statement_no"], statement_no),
+		(texts["statement_type"], stype, texts["issue_date"], iso(getdate(today()))),
+		("", "", texts["period"], texts["date_range"].format(period_from, period_to)),
+	]
+	if due:
+		currency = frappe.db.get_value("Company", filters.get("company"), "default_currency") or ""
+		grid.append(("", "", texts["balance_due"].format(currency), _num(due.get("value")), 2))
+
+	heading = texts["section_supplier_cards" if money else "section_owned_cards"]
+	sections = [
+		{
+			"heading": heading.format(period_title),
+			"columns": [("#", CENTER, 3)]
+			+ [(label_of.get(f[0]) or "", KIND.get(f[2], TEXT), f[1]) for f in fields],
+			"rows": _model_rows(rows, fields),
+			"totals": [
+				(
+					item.get("label") or "",
+					_total_value(item),
+					(second_totals[index].get("label") or "") if index < len(second_totals) else "",
+					index == len(totals) - 1,
+				)
+				for index, item in enumerate(totals)
+			],
+			"notes": [
+				f"{item.get('label') or ''}: {_num(item.get('value'))}"
+				for item in summary or []
+				if item and item.get("key") in RANGE_INFO and flt(item.get("value"))
+			],
+		}
+	]
+	if payments:
+		sections.append(_payments_section(payments, texts))
+
+	signs = [texts["sign_accountant"], texts["sign_finance"]]
+	if money:
+		signs.append(texts["sign_supplier"])
+	return {
+		"lang": lang,
+		"statement_no": statement_no,
+		"title": texts["supplier_title"].format(period_title),
+		"subtitle": second_texts["supplier_title"].format(second_title),
+		"grid": grid,
+		"notes_top": notes_top,
+		"sections": sections,
+		"signs": signs,
+	}
+
+
+def _period_texts(filters, texts, second_texts):
+	"""The period as printed dates, its name for the title in both languages, and its first and last day.
+	First day of the start month to the last day of the end month; a date range prints its own dates."""
+	if filters.get("from_date") and filters.get("to_date"):
+		start, end = getdate(filters.get("from_date")), getdate(filters.get("to_date"))
+		title = texts["date_range"].format(iso(start), iso(end))
+		return (
+			iso(start),
+			iso(end),
+			title,
+			second_texts["date_range"].format(iso(start), iso(end)),
+			start,
+			end,
+		)
+	month, year = cint(filters.get("from_month")), cint(filters.get("from_year"))
+	if not month or not year:
+		return "", "", "", "", getdate(today()), None
+	to_month = cint(filters.get("to_month")) or month
+	to_year = cint(filters.get("to_year")) or year
+	start = getdate(f"{year}-{month:02d}-01")
+	end = getdate(f"{to_year}-{to_month:02d}-{calendar.monthrange(to_year, to_month)[1]:02d}")
+	return (
+		iso(start),
+		iso(end),
+		period_name(texts, start, end),
+		period_name(second_texts, start, end),
+		start,
+		end,
+	)
+
+
+def _model_rows(rows, fields):
+	"""Projects, equipment, every card, then the grand total: the supplier statement's own row order."""
+	out = []
 	n = 0
 	parents = {r.get("parent_row") for r in rows}
 	for row in rows:
@@ -178,52 +265,42 @@ def build_html(filters, columns, data, message, summary):
 		numbered = not is_total and not is_group and not is_eq
 		if numbered:
 			n += 1
-		css = "ess-total" if is_total else ("ess-group" if is_group else ("ess-eq" if is_eq else "ess-card"))
-		out.append(f'<tr class="{css}"><td class="ess-c">{n if numbered else ""}</td>')
-		for field in fields:
-			kind = field[2]
-			cell_css = "ess-num" if kind == "num" else ("ess-c" if kind in ("int", "date") else "ess-t")
-			out.append(f'<td class="{cell_css}">{_cell(row, field)}</td>')
-		out.append("</tr>")
-	out.append("</tbody></table>")
+		kind = "total" if is_total else ("group" if is_group else ("sub" if is_eq else "plain"))
+		out.append({"kind": kind, "cells": [n if numbered else "", *[_cell(row, field) for field in fields]]})
+	return out
 
-	if totals:
-		out.append(f'<table class="ess-totals" style="width: {_num_css(totals_width)}%">')
-		out.append(f'<thead><tr><th colspan="2">{esc(_("Statement totals"))}</th></tr></thead><tbody>')
-		for item in totals:
-			value = item.get("value")
-			if item.get("datatype") == "Int":
-				shown = esc("" if value is None else str(value))
-			else:
-				shown = _num(value)
-			out.append(
-				f'<tr><td class="ess-k">{esc(item.get("label") or "")}</td><td class="ess-v">{shown}</td></tr>'
-			)
-		out.append("</tbody></table>")
 
-	for item in summary or []:
-		if item and item.get("key") in RANGE_INFO and flt(item.get("value")):
-			out.append(
-				f'<p class="ess-note"><b>{esc(item.get("label") or "")}: {_num(item.get("value"))}</b></p>'
-			)
-	if payments:
-		out.append(_payments_table(payments))
+def _total_value(item):
+	value = item.get("value")
+	if item.get("datatype") == "Int":
+		return "" if value is None else str(value)
+	return _num(value)
 
-	signs = [_("Accountant signature"), _("Reviewer signature")]
-	if money:
-		signs.append(_("Supplier signature"))
-	out.append('<div class="ess-end"><table class="ess-signs"><tr>')
-	for sign in signs:
-		out.append(f'<td><span class="ess-line"></span>{esc(sign)}</td>')
-	out.append("</tr></table>")
-	issued = _("Issued by the electronic system of {0}").format(company)
-	out.append(f'<p class="ess-issued">{esc(issued)}</p></div></div>')
 
-	lang = esc(frappe.local.lang or "en")
-	return (
-		f'<!DOCTYPE html><html lang="{lang}" dir="{direction}"><head><meta charset="utf-8">'
-		f"<title>{esc(_(REPORT))}</title>{template_style()}</head><body>{''.join(out)}</body></html>"
-	)
+def _payments_section(payments, texts):
+	"""The supplier debits of the range (date, voucher, remark, amount) — submitted entries only."""
+	return {
+		"heading": texts["section_payments"],
+		"columns": [
+			("#", CENTER, 3),
+			(_("Payment date"), CENTER, 12),
+			(_("Voucher"), CENTER, 20),
+			(_("Remarks"), TEXT, 50),
+			(_("Payment amount"), NUM, 15),
+		],
+		"rows": [
+			{
+				"cells": [
+					n,
+					formatdate(p.get("posting_date")) if p.get("posting_date") else "",
+					p.get("voucher_no") or "",
+					p.get("remarks") or "",
+					_num(p.get("net")),
+				]
+			}
+			for n, p in enumerate(payments, start=1)
+		],
+	}
 
 
 def _with_stopped_hours(fields, rows):
@@ -246,17 +323,6 @@ def _shown_fields(fields, rows):
 	shown = [f for f in fields if f[0] not in OPTIONAL_FIELDS or any(flt(r.get(f[0])) for r in rows)]
 	total = sum(f[1] for f in shown)
 	return [(f[0], math.floor(f[1] * 9700 / total + 0.5) / 100, f[2]) for f in shown]
-
-
-def _totals_width(fields, start):
-	width = 0
-	counting = False
-	for fieldname, field_width, _kind in fields:
-		if fieldname == start:
-			counting = True
-		if counting:
-			width += field_width
-	return max(35, min(60, math.floor(width + 0.5)))
 
 
 def _totals(summary, money):
@@ -292,72 +358,20 @@ def _totals(summary, money):
 	return totals or [s for s in summary if s]
 
 
-def _payments_table(payments):
-	"""The supplier debits of the range (date, voucher, remark, amount) — submitted entries only."""
-	esc = frappe.utils.escape_html
-	out = ['<table class="ess-rows ess-pay"><thead><tr><th style="width: 3%">#</th>']
-	for label, width in (
-		(_("Payment date"), 12),
-		(_("Voucher"), 20),
-		(_("Remarks"), 50),
-		(_("Payment amount"), 15),
-	):
-		out.append(f'<th style="width: {width}%">{esc(label)}</th>')
-	out.append("</tr></thead><tbody>")
-	for n, p in enumerate(payments, start=1):
-		out.append(
-			f'<tr class="ess-card"><td class="ess-c">{n}</td>'
-			f'<td class="ess-c">{esc(formatdate(p.get("posting_date")) if p.get("posting_date") else "")}</td>'
-			f'<td class="ess-t">{esc(p.get("voucher_no") or "")}</td>'
-			f'<td class="ess-t">{esc(p.get("remarks") or "")}</td>'
-			f'<td class="ess-num">{_num(p.get("net"))}</td></tr>'
-		)
-	out.append("</tbody></table>")
-	return f'<p class="ess-sub">{esc(_("Payments in the period"))}</p>' + "".join(out)
-
-
-def _period(filters):
-	"""First day of the start month to the last day of the end month; a date range prints its own dates."""
-	if filters.get("from_date") and filters.get("to_date"):
-		return formatdate(getdate(filters.get("from_date"))), formatdate(getdate(filters.get("to_date")))
-
-	def day(month, year, last):
-		month, year = cint(month), cint(year)
-		if not month or not year:
-			return ""
-		d = calendar.monthrange(year, month)[1] if last else 1
-		return formatdate(getdate(f"{year}-{month:02d}-{d:02d}"))
-
-	to_month = filters.get("to_month") or filters.get("from_month")
-	to_year = filters.get("to_year") or filters.get("from_year")
-	return day(filters.get("from_month"), filters.get("from_year"), False), day(to_month, to_year, True)
-
-
-def _meta_row(label1, value1, label2, value2):
-	esc = frappe.utils.escape_html
-	return (
-		f'<tr><td class="ess-ml">{esc(label1)}</td><td>{esc(value1)}</td>'
-		f'<td class="ess-ml">{esc(label2)}</td><td>{esc(value2)}</td></tr>'
-	)
-
-
 def _cell(row, field):
+	"""The printed text of one cell (the renderer escapes it)."""
 	fieldname, _width, kind = field
 	value = row.get(fieldname)
 	if kind == "date":
-		return frappe.utils.escape_html(formatdate(value)) if value else ""
+		return formatdate(value) if value else ""
 	if kind == "num":
 		return _num(value)
 	if kind == "int":
-		return "" if value is None else frappe.utils.escape_html(str(value))
+		return "" if value is None else str(value)
 	if fieldname == "label" and row.get("card") and row.get("shift"):
 		value = (value or "") + " — " + _(row.get("shift"))
-	return frappe.utils.escape_html("" if value is None else str(value))
+	return "" if value is None else str(value)
 
 
 def _num(value):
 	return "" if value is None or value == "" else fmt_money(flt(value), precision=2)
-
-
-def _num_css(value):
-	return f"{value:g}"

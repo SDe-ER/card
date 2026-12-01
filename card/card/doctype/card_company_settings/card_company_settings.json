@@ -65,7 +65,12 @@
   "partner_reports_section",
   "partner_equipment_split",
   "daily_log_loads_section",
-  "daily_log_loads"
+  "daily_log_loads",
+  "statement_stamp_section",
+  "stamp_user",
+  "column_break_statement_stamp",
+  "stamp_image",
+  "signature_image"
  ],
  "fields": [
   {
@@ -502,13 +507,44 @@
    "fieldtype": "Check",
    "label": "Loads on daily logs",
    "permlevel": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "statement_stamp_section",
+   "fieldtype": "Section Break",
+   "label": "Statement stamp",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "stamp_user",
+   "fieldtype": "Link",
+   "label": "User allowed to stamp statements",
+   "options": "User",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "column_break_statement_stamp",
+   "fieldtype": "Column Break",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "stamp_image",
+   "fieldtype": "Attach Image",
+   "label": "Stamp image",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "signature_image",
+   "fieldtype": "Attach Image",
+   "label": "Signature image",
+   "permlevel": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-11-25 18:00:00.000000",
+ "modified": "2026-12-01 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Card",
  "name": "Card Company Settings",

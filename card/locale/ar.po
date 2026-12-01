@@ -11612,3 +11612,580 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer Statement of Account – {0} Dues"
+msgstr "كشف حساب عميل – مستحقات شهر {0}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} to {1}"
+msgstr "{0} إلى {1}"
+
+#: card/statement_print.py
+msgctxt "Card Statement Dates"
+msgid "{0} to {1}"
+msgstr "من {0} إلى {1}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer"
+msgstr "اسم العميل"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer VAT No."
+msgstr "الرقم الضريبي للعميل"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Project"
+msgstr "المشروع"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Contract No."
+msgstr "رقم العقد"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Statement No."
+msgstr "رقم الكشف"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Issue Date"
+msgstr "تاريخ الإصدار"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Period"
+msgstr "الفترة"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Balance Due ({0})"
+msgstr "الرصيد المستحق ({0})"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "1. Operation Dues – {0} (per approved timesheets)"
+msgstr "أولاً: مستحقات التشغيل – {0} (حسب كروت التشغيل المعتمدة)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "2. Account Movements"
+msgstr "ثانياً: حركة الحساب"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "3. Aging of Balance Due – as of {0}"
+msgstr "ثالثاً: أعمار الرصيد المستحق – حتى تاريخ {0}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Timesheet No."
+msgstr "رقم الكارت"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Equipment"
+msgstr "المعدة"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Shift"
+msgstr "الوردية"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Work Days"
+msgstr "أيام العمل"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Work Hours"
+msgstr "ساعات العمل"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Stopped Hours"
+msgstr "ساعات التوقف"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "No. of Loads"
+msgstr "عدد الردود"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Volume (m³)"
+msgstr "الحجم (م³)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Daily Rate"
+msgstr "السعر اليومي"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Rate"
+msgstr "السعر"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Timesheet Amount"
+msgstr "مبلغ الكارت"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Additions"
+msgstr "الإضافات"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Deductions"
+msgstr "الخصومات"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Net"
+msgstr "الصافي"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Amount"
+msgstr "المبلغ"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Total"
+msgstr "الإجمالي"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Subtotal"
+msgstr "الإجمالي قبل الضريبة"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "VAT {0}%"
+msgstr "ضريبة القيمة المضافة {0}%"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} Dues incl. VAT"
+msgstr "مستحقات {0} شاملة الضريبة"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Period Dues incl. VAT"
+msgstr "مستحقات الفترة شاملة الضريبة"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "No approved timesheets in this period."
+msgstr "لا توجد كروت تشغيل معتمدة في هذه الفترة."
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Date"
+msgstr "التاريخ"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Document Type"
+msgstr "نوع المستند"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Document No."
+msgstr "رقم المستند"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Description"
+msgstr "البيان"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Debit"
+msgstr "مدين"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Credit"
+msgstr "دائن"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Balance"
+msgstr "الرصيد"
+
+#: card/statement_print.py
+msgctxt "Card Statement Row"
+msgid "Opening Balance"
+msgstr "رصيد افتتاحي"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Opening Balance"
+msgstr "الرصيد الافتتاحي"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Total Debit"
+msgstr "إجمالي المدين"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Total Credit"
+msgstr "إجمالي الدائن"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Closing Balance Due"
+msgstr "الرصيد الختامي المستحق"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Sales Invoice"
+msgstr "فاتورة مبيعات"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Credit Note"
+msgstr "إشعار دائن"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Debit Note"
+msgstr "إشعار مدين"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Receipt"
+msgstr "سند قبض"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Refund"
+msgstr "رد مبلغ"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Journal Entry"
+msgstr "قيد يومية"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Monthly Dues"
+msgstr "مستحقات الشهر"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Sales invoice (incl. VAT)"
+msgstr "فاتورة مبيعات (شامل الضريبة)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Invoice for {0} (incl. VAT)"
+msgstr "فاتورة مستحقات {0} (شامل الضريبة)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Credit note against {0}"
+msgstr "إشعار دائن مقابل {0}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Debit note (incl. VAT)"
+msgstr "إشعار مدين (شامل الضريبة)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Payment from customer"
+msgstr "دفعة من العميل"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Refund to customer"
+msgstr "رد مبلغ للعميل"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Journal entry"
+msgstr "قيد يومية"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} operation dues – Section 1"
+msgstr "مستحقات تشغيل {0} – البند أولاً"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} Timesheets"
+msgstr "كروت {0}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} timesheet dues"
+msgstr "مستحقات كروت {0}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Not allocated to a document"
+msgstr "غير مخصص لمستند"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Document"
+msgstr "المستند"
+
+#: card/statement_print.py
+msgctxt "Card Statement Column"
+msgid "Period"
+msgstr "الفترة"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "0 – 30 Days"
+msgstr "0 – 30 يوم"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "31 – 60 Days"
+msgstr "31 – 60 يوم"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "61 – 90 Days"
+msgstr "61 – 90 يوم"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Over 90 Days"
+msgstr "أكثر من 90 يوم"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Amount in words: {0}"
+msgstr "المبلغ بالحروف: {0}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Please review this statement and notify us of any discrepancy within 24 hours of the issue date; otherwise the balance shall be deemed correct and accepted."
+msgstr "يُرجى مراجعة الكشف وإبلاغنا بأي ملاحظات خلال 24 ساعة من تاريخ الإصدار، وإلا يُعد الرصيد صحيحًا ومعتمدًا."
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Attachments: client-signed reference timesheets ({0}) – pages {1} to {2}."
+msgstr "المرفقات: كروت التشغيل المرجعية المعتمدة من العميل ({0} كروت) – الصفحات {1} إلى {2}."
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Attachments: client-signed reference timesheets ({0})."
+msgstr "المرفقات: كروت التشغيل المرجعية المعتمدة من العميل ({0} كروت)."
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Attachment {0}: Timesheet {1} – {2} – {3} shift"
+msgstr "مرفق {0}: كارت التشغيل {1} – {2} – وردية {3}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Accountant"
+msgstr "المحاسب"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Finance Manager"
+msgstr "المدير المالي"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer Acceptance (Signature & Stamp)"
+msgstr "اعتماد العميل (توقيع وختم)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Supplier Acceptance (Signature & Stamp)"
+msgstr "اعتماد المورد (توقيع وختم)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "January"
+msgstr "يناير"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "February"
+msgstr "فبراير"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "March"
+msgstr "مارس"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "April"
+msgstr "أبريل"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "May"
+msgstr "مايو"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "June"
+msgstr "يونيو"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "July"
+msgstr "يوليو"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "August"
+msgstr "أغسطس"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "September"
+msgstr "سبتمبر"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "October"
+msgstr "أكتوبر"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "November"
+msgstr "نوفمبر"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "December"
+msgstr "ديسمبر"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Supplier Statement of Account – {0}"
+msgstr "كشف حساب مورد – {0}"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Supplier"
+msgstr "اسم المورد"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Statement Type"
+msgstr "نوع الكشف"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "1. Equipment Dues – {0} (per timesheets)"
+msgstr "أولاً: مستحقات المعدات – {0} (حسب كروت التشغيل)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "1. Equipment Operation – {0} (per timesheets)"
+msgstr "أولاً: تشغيل المعدات – {0} (حسب كروت التشغيل)"
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "2. Payments in the Period"
+msgstr "ثانياً: المدفوعات خلال الفترة"
+
+#: card/statement_print.py
+msgid "You are not permitted to put the company stamp on a print."
+msgstr "غير مصرح لك بوضع ختم الشركة على المطبوعات."
+
+#: card/statement_print.py
+msgid "Card Settings for company {0} has no stamp image."
+msgstr "إعدادات Card للشركة {0} لا تحتوي على صورة الختم."
+
+#: card/statement_print.py
+msgid "Card Settings for company {0} has no signature image."
+msgstr "إعدادات Card للشركة {0} لا تحتوي على صورة التوقيع."
+
+#: card/card/doctype/card_settings/card_settings.py
+msgid "Only a System Manager changes the statement stamp settings."
+msgstr "تعديل إعدادات ختم الكشوف متاح لمدير النظام فقط."
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Print language"
+msgstr "لغة الطباعة"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Same as my language"
+msgstr "نفس لغتي"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Arabic"
+msgstr "العربية"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "English"
+msgstr "الإنجليزية"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Company stamp"
+msgstr "ختم الشركة"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "No stamp"
+msgstr "بدون ختم"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Stamp only"
+msgstr "ختم فقط"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Stamp and signature"
+msgstr "ختم وتوقيع"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Attach the reference timesheets"
+msgstr "إرفاق كروت التشغيل المرجعية"
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "Statement stamp"
+msgstr "ختم الكشوف"
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "User allowed to stamp statements"
+msgstr "المستخدم المصرح له بختم الكشوف"
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "Stamp image"
+msgstr "صورة الختم"
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "Signature image"
+msgstr "صورة التوقيع"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Reference timesheets"
+msgstr "كروت التشغيل المرجعية"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Without attachments"
+msgstr "بدون مرفقات"

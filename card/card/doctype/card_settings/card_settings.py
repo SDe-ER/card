@@ -498,6 +498,31 @@ class CardSettings(Document):
 				frappe.throw(_("Duplicate project in transport prices: {0}").format(row.project))
 			projects.add(row.project)
 		self._validate_adjustment_types()
+		self._validate_statement_stamp()
+
+	def _validate_statement_stamp(self):
+		"""The statement stamp of a company: only a System Manager changes who may stamp or the two
+		images, and each image is a private image file (never a public URL)."""
+		from card.attachment_validator import IMAGE_KINDS, check_attachment_content
+
+		fields = ("stamp_user", "stamp_image", "signature_image")
+		before = self.get_doc_before_save()
+		old_rows = {r.name: r for r in (before.get("company_settings") or [])} if before else {}
+		for row in self._rows("company_settings"):
+			old = old_rows.get(row.name)
+			changed = [f for f in fields if (row.get(f) or "") != ((old.get(f) if old else None) or "")]
+			# a row that holds stamp values keeps its company: moving it would move the stamp with it
+			if old and old.company != row.company and any(row.get(f) for f in fields):
+				changed.append("company")
+			if not changed:
+				continue
+			if "System Manager" not in frappe.get_roles():
+				frappe.throw(
+					_("Only a System Manager changes the statement stamp settings."), frappe.PermissionError
+				)
+			for fieldname in ("stamp_image", "signature_image"):
+				if fieldname in changed and row.get(fieldname):
+					check_attachment_content(row.get(fieldname), IMAGE_KINDS)
 		self._validate_diesel_price_schedule()
 		self._validate_diesel_variance_thresholds()
 		self._validate_approval_tier_thresholds()

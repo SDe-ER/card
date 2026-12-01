@@ -45,6 +45,7 @@ sidebar:
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
+| [`card.statement_print`](#card-statement-print) | 1 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
 
@@ -139,14 +140,14 @@ sidebar:
 
 | مسار الدالة | طرق HTTP | المعاملات |
 |---|---|---|
-| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`letterhead: str \| None = None`<br/>`no_letterhead: int \| str = 0` |
 
 
 <h2 id="card-card-report-equipment-supplier-statement-statement-pdf"><code>card.card.report.equipment_supplier_statement.statement_pdf</code></h2>
 
 | مسار الدالة | طرق HTTP | المعاملات |
 |---|---|---|
-| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`letterhead: str \| None = None`<br/>`no_letterhead: int \| str = 0` |
 
 
 <h2 id="card-card-value"><code>card.card_value</code></h2>
@@ -363,6 +364,13 @@ sidebar:
 | `card.open_month.reopen_card` | POST | `name: str`<br/>`reason: str` |
 | `card.open_month.approve_open_month_card` | POST | `name: str` |
 | `card.open_month.reopen_open_month_cards` | POST | `year: int`<br/>`month: str`<br/>`dry_run: int = 1`<br/>`reason: str \| None = None` |
+
+
+<h2 id="card-statement-print"><code>card.statement_print</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.statement_print.print_options` | GET | `company: str \| None = None` |
 
 
 <h2 id="card-tool-custody"><code>card.tool_custody</code></h2>

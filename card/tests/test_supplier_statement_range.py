@@ -466,12 +466,6 @@ class TestSupplierStatementRange(_PostingBase):
 		r = self._run(from_date="2026-09-01", to_date="2026-09-05", equipment=a.name)
 		html = build_html(filters, r.columns, r.rows, r.message, r.summary)
 		self.assertIn("Payments not allocated to an equipment (not deducted)", html)
-		template = frappe.read_file(
-			frappe.get_app_path(
-				"card", "card", "report", "equipment_supplier_statement", "equipment_supplier_statement.html"
-			)
-		)
-		self.assertIn("unallocated_paid", template)
 
 	# ---- R5: double-count guard and VAT of CARD purchase invoices ----
 	def test_card_invoice_credit_is_not_counted_twice_and_its_vat_is_added(self):
@@ -523,19 +517,17 @@ class TestSupplierStatementRange(_PostingBase):
 		# zero VAT / other credits are hidden; the period prints its own dates; no ERPNext wording
 		self.assertNotIn("VAT on Card purchase invoices", html)
 		self.assertNotIn("Other supplier credits", html)
-		self.assertIn(frappe.utils.formatdate("2026-09-05"), html)
+		self.assertIn("2026-09-05", html)
 		self.assertNotIn("ERPNext", html)
 		# the payment row is not repeated in the work table
 		self.assertEqual(html.count(je.name), 1)
 
-	def test_browser_template_reads_the_range_keys(self):
-		template = frappe.read_file(
-			frappe.get_app_path(
-				"card", "card", "report", "equipment_supplier_statement", "equipment_supplier_statement.html"
-			)
-		)
-		for key in ("previous_due", "period_net", "period_paid", "current_due", "filters.from_date"):
-			self.assertIn(key, template)
+	def test_print_reads_the_range_keys(self):
+		from card.card.report.equipment_supplier_statement import statement_pdf
+
+		for key in ("previous_due", "period_net", "period_paid", "current_due"):
+			self.assertIn(key, statement_pdf.RANGE_KEYS)
+		self.assertIn("unallocated_paid", statement_pdf.RANGE_INFO)
 
 	# ---- R6: the exact rate of the card form ----
 	def test_exact_hourly_rate_matches_the_card_pricing(self):
