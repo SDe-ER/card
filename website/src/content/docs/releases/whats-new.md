@@ -18,6 +18,12 @@ per site.
 
 ## Next release (merged, not yet released)
 
+_Nothing yet._
+
+## v4.19.0 — 2026-12-01
+
+Minor release on top of v4.18.0. It adds maintenance reports per machine, makes Card Mobile an installable app and adds the monthly cards to it. It adds one new document type (Card Maintenance Report) with its own permissions and no role, and Card posts no accounting entry. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
 - **2026-11-30 — Report a machine problem from the phone, and see when the next service is due.** In Card Mobile, an
   operator can report a problem on a machine he operates (what happened, preventive or corrective, and whether the
   machine stopped) and read that machine's maintenance history. A Card Supervisor sets the report **Under repair**;
@@ -27,10 +33,6 @@ per site.
   amount. This adds one new document type, **Card Maintenance Report**, with its own permissions; no existing role or
   permission changed, and Card creates or changes nothing in the ERPNext Asset or repair documents.
   See [Card Mobile](/card/features/card-mobile/#maintenance-reports).
-
-## v4.19.0 — 2026-12-01
-
-Minor release on top of v4.18.0. It makes Card Mobile an installable app and adds the monthly cards to it. It adds no role and no permission, changes no DocType, and Card posts no accounting entry. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
 
 - **2026-11-30 — Card Mobile can be installed as an app.** Card Mobile is now an installable app. On Windows (Edge or Chrome) and on Android the Profile screen has an
   **Install the app** button; the installed app is named Card, opens in its own window and shows the Card icon. It
