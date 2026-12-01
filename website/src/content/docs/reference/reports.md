@@ -148,6 +148,9 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Equipment | `equipment` | Link → Card Equipment |  |
 | Equipment type | `equipment_type` | Link → Card Equipment Type |  |
 | Include drafts | `include_draft` | Check |  |
+| Print language | `print_language` | Select |  |
+| Company stamp | `stamp` | Select |  |
+| Attach the reference timesheets | `include_attachments` | Check |  |
 
 
 <h2 id="equipment-customers-summary">Equipment Customers Summary</h2>
@@ -333,6 +336,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Equipment | `equipment` | Link → Card Equipment |  |
 | Equipment type | `equipment_type` | Link → Card Equipment Type |  |
 | Include drafts | `include_draft` | Check |  |
+| Print language | `print_language` | Select |  |
+| Company stamp | `stamp` | Select |  |
 
 
 <h2 id="equipment-suppliers-summary">Equipment Suppliers Summary</h2>

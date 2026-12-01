@@ -45,6 +45,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
+| [`card.statement_print`](#card-statement-print) | 1 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
 
@@ -179,18 +180,18 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`letterhead: str \| None = None`<br/>`no_letterhead: int \| str = 0` |
 
-- `download_pdf` — Send the statement as a PDF file (Chrome generator). Same permissions as running and printing the report; the company is checked by the report.
+- `download_pdf` — Send the statement as a PDF file (Chrome generator). Same permissions as running and printing the report; the company is checked by the report. ``letterhead`` is the Letter Head chosen on the print page (the company's default when empty); ``no_letterhead`` prints without one.
 
 
 <h2 id="card-card-report-equipment-supplier-statement-statement-pdf"><code>card.card.report.equipment_supplier_statement.statement_pdf</code></h2>
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`letterhead: str \| None = None`<br/>`no_letterhead: int \| str = 0` |
 
-- `download_pdf` — Send the statement as a PDF file (Chrome generator). Same permissions as running and printing the report; the company is checked by the report.
+- `download_pdf` — Send the statement as a PDF file (Chrome generator). Same permissions as running and printing the report; the company is checked by the report. ``letterhead`` is the Letter Head chosen on the print page (the company's default when empty); ``no_letterhead`` prints without one.
 
 
 <h2 id="card-card-value"><code>card.card_value</code></h2>
@@ -507,6 +508,15 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `reopen_card` — Reopen one approved card of an unfinished month on its own name (System Manager).
 - `approve_open_month_card` — Final approval of an open-month card (manual only; refused before the card's month ends).
 - `reopen_open_month_cards` — Recovery (System Manager): reopen every submitted card of (year, month) on its ORIGINAL name. Never creates, cancels or amends a card. A card with a posting or a linked financial document is refused and reported; a card already open is a no-op. Each card is reopened in its own savepoint (an error rolls that card back only). ``dry_run`` (default) returns the plan and changes nothing.
+
+
+<h2 id="card-statement-print"><code>card.statement_print</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.statement_print.print_options` | GET | `company: str \| None = None` |
+
+- `print_options` — What the statement print offers this user for a company: only whether the stamp option shows. Read-only; the stamp itself is checked again when a print asks for it.
 
 
 <h2 id="card-tool-custody"><code>card.tool_custody</code></h2>

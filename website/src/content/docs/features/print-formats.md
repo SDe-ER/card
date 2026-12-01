@@ -41,6 +41,7 @@ Arabic and other right-to-left languages, left to right otherwise.
 | **Project Diesel Fill Print** | Project Diesel Fill | Yes |
 | **Tool Handover Receipt** | Employee Tool Custody | — |
 | **Equipment Supplier Statement A4** | Equipment Supplier Statement report | Report print (A4 portrait) |
+| **Equipment Customer Statement A4** | Equipment Customer Statement report | Report print (A4 portrait) |
 
 Draft documents print with *(Draft)* after the title and cancelled documents with *(Cancelled)*.
 
@@ -96,28 +97,32 @@ For an **Employee Tool Custody** movement (Handover, Return, Transfer, Loss or D
 - Two signatures, *Handed over by* and *Received by*, with the names of the giver and the taker of that movement
   (for a Return the worker gives and the store receives).
 
-### Equipment Supplier Statement A4
+### Statement prints (customer and supplier)
 
-The print and PDF of the [Equipment Supplier Statement](/card/reports/parties-statements/) report, on one A4
-portrait page for a normal period.
+**Equipment Customer Statement A4** and **Equipment Supplier Statement A4** are the print and PDF of the
+[Equipment Customer Statement and Equipment Supplier Statement](/card/reports/parties-statements/) reports. Both use
+one layout on A4 portrait and are built on the server.
 
-- **Header** — company, title *Equipment Supplier Statement*, statement type (Supplier or Owned equipment),
-  supplier, issue date, and the period as full dates (first day of the start month to the last day of the end
-  month). *Includes draft cards* is printed when the report includes drafts.
-- **Rows** — every row of the period: projects, equipment and every card (labelled with its shift), then the grand
-  total. Columns for a supplier statement: label, first date, last date, working days, hours, hourly rate, amount,
-  additions, deductions and net. For owned equipment: label, first and last date, working days and hours.
-- **Dynamic columns** — additions and deductions print only when a row has a value, and billable stopped hours print
-  after the hours only when a row has them; the other columns share the freed width.
-- **Statement totals** — placed under the amount columns: *Cards net for the period* and, when positive, *Work done
-  not yet invoiced (before VAT)*. For owned equipment: equipment, days and hours.
-- **Signatures** — accountant and reviewer, plus supplier on a money statement; and the line *Issued by the
-  electronic system of \<company\>*.
-
-The report's **PDF** action sends only the filters to the server, which runs the report with the user's permissions
-and renders the page with the Chrome PDF generator so Arabic letters join correctly. The statement uses the Noto
-Sans Arabic font and keeps it even when a site print style sets another font. Each PDF download is recorded in the
-Access Log.
+- **Letter Head and page numbers** — the Letter Head chosen on the print page (the company default when none is
+  chosen) prints at the top and the bottom of every page, with *Page n of N*.
+- **Print language** — the report filter **Print language** sets the language of the whole page: direction, titles,
+  labels, shift values, document types, month names, the amount in words and the signature labels. A small line
+  under the title and the last column of each totals table repeat the text in the other language. A customer,
+  project or equipment name prints as it is stored, unless the site holds a translation of that name.
+- **Customer statement** — a header grid (customer, customer VAT number, project, contract number, statement number,
+  issue date, period, balance due); **1.** the approved cards of the period with subtotal, VAT and total;
+  **2.** the account movements with a running balance, and the dues of the period that no submitted Sales Invoice
+  covers yet; **3.** the aging of the balance due (0–30, 31–60, 61–90, over 90 days); the amount in words; a review
+  note; three signature lines. Draft cards never print.
+- **Supplier statement** — the same layout around the supplier's own rows (project, equipment, card), totals and,
+  for a date range, the balance lines and the payments of the range.
+- **Attachments (customer statement)** — with **Attach the reference timesheets** on, each approved card that has an
+  image attached adds one page with its newest image. A card you may not read adds no page.
+- **Company stamp** — the filter **Company stamp** shows only to the user that Card Settings names for the company
+  (*User allowed to stamp statements*). The server refuses the stamp for every other user. The stamp sits in the
+  signature area; its place and angle differ a little from one statement to the next and between the two languages.
+- **VAT** — the rate comes from the company's sales tax template in Card Settings. Card posts no accounting entry
+  when a statement prints.
 
 ### Language and direction
 

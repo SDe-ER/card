@@ -15,6 +15,53 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Changed
+- **Customer and supplier statement prints redesigned; print language, company stamp and attachments (FR-206).**
+  Reason: the Owner approved a new statement layout (2026-12-01) and asked that the whole print follow the language
+  chosen for that print, not the language of the user.
+  - **Print formats.** "Equipment Customer Statement A4" and "Equipment Supplier Statement A4" are now standard
+    **Jinja** report print formats. Each calls one server method (`card_customer_statement`,
+    `card_supplier_statement`, registered in `hooks.jinja`), so the page is built in one place. The two browser
+    templates (`equipment_customer_statement.html`, `equipment_supplier_statement.html`) are removed. The page
+    uses the Letter Head chosen on the print page (the company default when none is chosen) on every page, with
+    "Page n of N". The line "Issued by the electronic system of …" is removed.
+  - **Customer statement content.** Title with a second-language line; a label and value grid (customer, customer
+    VAT number, project, contract number when every equipment of the statement carries the same one, statement
+    number, issue date, period, balance due); section 1 the approved cards with a totals table (subtotal, VAT at the
+    rate of the company's sales tax template in Card Settings, total with VAT); section 2 the customer's ledger
+    movements of the period with a running balance, and one row per month for approved cards that no submitted
+    Sales Invoice covers yet; section 3 the aging of the balance (0–30, 31–60, 61–90, over 90 days) per open
+    document, aged from the end of the service period when the invoice is linked to cards (GL Posting Log), else
+    from the posting date; the amount in words; the review note; signature lines. **Draft cards never print**,
+    whatever the "Include drafts" filter or the site default says.
+  - **Supplier statement.** Same visual system, signatures, stamp option and language behaviour. Its rows, totals,
+    date-range balance lines and payment rules are unchanged.
+  - **New report filters (print only; the report ignores them):** `print_language` (Arabic, English, or the user's
+    language), `stamp` (none, stamp only, stamp and signature) and, on the customer statement,
+    `include_attachments` (on by default: one page per approved card with the newest image attached to it).
+  - **Affected functions:** new `card/statement_math.py`, `card/statement_render.py`, `card/statement_customer.py`,
+    `card/statement_print.py`, `card/statement_print.css`; rewritten `statement_pdf.py` of both reports
+    (`download_pdf` keeps its route and now also takes `letterhead` and `no_letterhead`);
+    `CardSettings._validate_statement_stamp`; both report scripts.
+  - **Permissions.** No role and no DocPerm change. The stamp prints only for the user named in the company's Card
+    Settings row (`stamp_user`); every other user, the Administrator included, is refused on the server. Only a
+    System Manager changes `stamp_user`, `stamp_image` or `signature_image`. The existing gates stay: report
+    permission, company scope, the card money level and GL read for the ledger sections. An attachment prints only
+    for a card the user may read.
+  - **Accounting.** None. The statement reads GL Entry and Payment Ledger Entry; it posts nothing. The VAT line is
+    a display figure for dues not yet invoiced.
+  - **Data and schema.** Three new fields on `Card Company Settings` (`stamp_user`, `stamp_image`,
+    `signature_image`) and one section break; `bench migrate` adds the columns. No patch, no change to stored data.
+    The stamp image is a private file attached in Card Settings; it is not shipped in this repository.
+  - **API.** New read-only `card.statement_print.print_options` (GET). `download_pdf` of both reports accepts two
+    optional arguments.
+  - **Known limits.** English names of customers, projects and equipment print only when the site holds a
+    Translation record for them. The statement number ends with a check value, not a stored customer code. Dues
+    are counted for the months of the statement period only. With more than 18 printed rows the attachments line
+    names no page range.
+  - **Rollback.** Revert the commit and run `bench migrate`; the three settings columns stay in the database unused.
+    Pull request: this one.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

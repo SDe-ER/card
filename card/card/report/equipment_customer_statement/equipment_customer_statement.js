@@ -46,6 +46,33 @@
 	// joins (issue 324). The button of this statement goes to the same server route as report.pdf_report; every
 	// other report keeps the standard button. The class is loaded with the print page, after this script, so the
 	// patch is applied in the capture phase of a click: before the handler of the button runs.
+	// the stamp option shows only to the user Card Settings names for the company (asked again when the company
+	// changes); the server refuses every other user whatever the page sends
+	function card_statement_stamp_option(report) {
+		const company = report && report.get_filter_value("company");
+		if (!report || report.card_stamp_company === company) return;
+		report.card_stamp_company = company;
+		frappe
+			.call({ method: "card.statement_print.print_options", type: "GET", args: { company } })
+			.then((r) => {
+				const stamp = report.get_filter("stamp");
+				if (!stamp) return;
+				const allowed = !!(r && r.message && r.message.can_stamp);
+				stamp.df.hidden = allowed ? 0 : 1;
+				stamp.refresh();
+				if (!allowed && stamp.get_value()) stamp.set_value("");
+			});
+	}
+
+	// the server PDF prints on the Letter Head chosen on the print page (the company's default when none is sent)
+	function card_statement_pdf_args(filters, print_settings) {
+		const settings = print_settings || {};
+		const args = { filters };
+		if (settings.letter_head_name) args.letterhead = settings.letter_head_name;
+		if (settings.with_letter_head === 0) args.no_letterhead = 1;
+		return args;
+	}
+
 	function card_statement_print_page_pdf(report_name, method) {
 		frappe.card_statement_pdf_routes = frappe.card_statement_pdf_routes || {};
 		frappe.card_statement_pdf_routes[report_name] = method;
@@ -63,7 +90,11 @@
 				// required filters are checked here, like the report run; the page is a fixed A4 statement
 				const filters = this.report.get_filter_values(true);
 				if (!filters) return;
-				open_url_post(`/api/method/${route}`, { filters }, true);
+				open_url_post(
+					`/api/method/${route}`,
+					card_statement_pdf_args(filters, this.print_settings),
+					true,
+				);
 			};
 			View.prototype.card_statement_pdf = true;
 		};
@@ -137,6 +168,36 @@
 				options: "Card Equipment Type",
 			},
 			{ fieldname: "include_draft", label: __("Include drafts"), fieldtype: "Check" },
+			{
+				fieldname: "print_language",
+				label: __("Print language", null, "Card Statement"),
+				fieldtype: "Select",
+				options: [
+					{ value: "", label: __("Same as my language", null, "Card Statement") },
+					{ value: "ar", label: __("Arabic", null, "Card Statement") },
+					{ value: "en", label: __("English", null, "Card Statement") },
+				],
+			},
+			{
+				fieldname: "stamp",
+				label: __("Company stamp", null, "Card Statement"),
+				fieldtype: "Select",
+				hidden: 1,
+				options: [
+					{ value: "", label: __("No stamp", null, "Card Statement") },
+					{ value: "stamp", label: __("Stamp only", null, "Card Statement") },
+					{
+						value: "stamp_signature",
+						label: __("Stamp and signature", null, "Card Statement"),
+					},
+				],
+			},
+			{
+				fieldname: "include_attachments",
+				label: __("Attach the reference timesheets", null, "Card Statement"),
+				fieldtype: "Check",
+				default: 1,
+			},
 		],
 		onload(report) {
 			// the PDF dialog opens with the A4 statement selected; the Print dialog uses the same layout
@@ -154,7 +215,7 @@
 					if (!filters) return;
 					open_url_post(
 						"/api/method/card.card.report.equipment_customer_statement.statement_pdf.download_pdf",
-						{ filters },
+						card_statement_pdf_args(filters, print_settings),
 						true,
 					);
 				};
@@ -165,6 +226,7 @@
 				"Equipment Customer Statement",
 				"card.card.report.equipment_customer_statement.statement_pdf.download_pdf",
 			);
+			card_statement_stamp_option(report);
 			// Seed the UI default from Card Settings (server also falls back to the
 			// same setting for API callers). The user can still override.
 			frappe.call({ method: "card.api.report_defaults", type: "GET" }).then((r) => {
@@ -177,7 +239,10 @@
 		name_field: "row_id",
 		parent_field: "parent_row",
 		initial_depth: 1,
-		after_datatable_render: card_rtl_datatable,
+		after_datatable_render(datatable) {
+			card_rtl_datatable(datatable);
+			card_statement_stamp_option(frappe.query_report);
+		},
 		formatter(value, row, column, data, default_formatter) {
 			value = default_formatter(value, row, column, data);
 			if (data && data.bold) value = `<b>${value}</b>`;

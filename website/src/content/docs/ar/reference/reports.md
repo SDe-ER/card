@@ -162,6 +162,9 @@ sidebar:
 | المعدات | `equipment` | Link → المعدات |  |
 | نوع المعدة | `equipment_type` | Link → نوع المعدة |  |
 | تشمل المسودات | `include_draft` | Check |  |
+| Print language | `print_language` | Select |  |
+| Company stamp | `stamp` | Select |  |
+| Attach the reference timesheets | `include_attachments` | Check |  |
 
 
 <h2 id="equipment-customers-summary">ملخص العملاء</h2>
@@ -371,6 +374,8 @@ sidebar:
 | المعدات | `equipment` | Link → المعدات |  |
 | نوع المعدة | `equipment_type` | Link → نوع المعدة |  |
 | تشمل المسودات | `include_draft` | Check |  |
+| Print language | `print_language` | Select |  |
+| Company stamp | `stamp` | Select |  |
 
 
 <h2 id="equipment-suppliers-summary">ملخص الموردين</h2>

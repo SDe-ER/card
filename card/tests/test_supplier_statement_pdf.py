@@ -11,6 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from card import statement_print
 from card.card.report.equipment_supplier_statement import statement_pdf
 from card.tests.test_controllers import _days, _ensure_masters
 
@@ -129,18 +130,51 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		args, kwargs = chrome.call_args
 		self.assertIsNone(args[0])
 		self.assertEqual(kwargs, {"pdf_generator": "chrome"})
-		html = args[1]
-		self.assertEqual(args[2]["margin-top"], "10mm")
-		# the CSS is the browser template's own style block: one source for both paths
-		self.assertIn(statement_pdf.template_style(), html)
-		self.assertIn("size: A4 portrait", html)
+		html, options = args[1], args[2]
+		self.assertEqual(
+			(options["page-size"], options["margin-left"], options["margin-right"]), ("A4", "0mm", "0mm")
+		)
+		# one style sheet for the print format and the PDF, shared with the customer statement
+		self.assertIn(statement_print.statement_style(), html)
+		self.assertIn('id="footer-html"', html)
 		# every card is listed and numbered, with its shift
 		for card in (day, night):
 			self.assertIn(card.name + " — ", html)
-		self.assertIn('<td class="ess-c">1</td>', html)
-		self.assertIn('<td class="ess-c">2</td>', html)
-		self.assertIn('<div class="ess-end">', html)
+		self.assertIn('<td class="cst-c">1</td>', html)
+		self.assertIn('<td class="cst-c">2</td>', html)
+		self.assertIn('<div class="cst-end">', html)
 		self.assertNotIn("<script", html)
+		self.assertNotIn("ERPNext", html)
+		self.assertNotIn("Issued by", html)
+
+	def test_pdf_follows_the_print_language_of_the_request(self):
+		self._card("A", [8, 8], "نهاري")
+		with patch(CHROME, return_value=b"%PDF-1.4 test") as chrome:
+			statement_pdf.download_pdf(self._filters(print_language="ar"))
+			arabic = chrome.call_args.args[1]
+			statement_pdf.download_pdf(self._filters(print_language="en"))
+			english = chrome.call_args.args[1]
+		self.assertIn('<div class="cst" dir="rtl" lang="ar">', arabic)
+		self.assertIn("كشف حساب مورد", arabic)
+		self.assertIn("اعتماد المورد (توقيع وختم)", arabic)
+		self.assertIn('<div class="cst" dir="ltr" lang="en">', english)
+		self.assertIn("Supplier Statement of Account", english)
+		self.assertIn("Supplier Acceptance (Signature &amp; Stamp)", english)
+		# the last column of the totals is the label in the other language
+		self.assertIn('class="cst-k2"', english)
+		self.assertEqual(frappe.local.lang, "en")
+
+	def test_only_the_authorized_user_may_stamp(self):
+		values = {"stamp_user": "someone@example.com", "stamp_image": "/private/files/s.png"}
+		with (
+			patch(
+				"card.settings.company_setting", side_effect=lambda company, fieldname: values.get(fieldname)
+			),
+			patch(CHROME) as chrome,
+			self.assertRaises(frappe.PermissionError),
+		):
+			statement_pdf.download_pdf(self._filters(stamp="stamp"))
+		chrome.assert_not_called()
 
 	def test_report_permission_is_required(self):
 		self._card("A", [8], "نهاري")
@@ -189,7 +223,7 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		frappe.clear_document_cache("Card Settings", "Card Settings")
 		with patch(CHROME, return_value=b"%PDF-1.4 test") as chrome:
 			statement_pdf.download_pdf(self._filters())
-		self.assertIn("ess-note", chrome.call_args.args[1])
+		self.assertIn('class="cst-flag"', chrome.call_args.args[1])
 
 	def test_non_scalar_filter_values_are_refused(self):
 		with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
@@ -240,11 +274,12 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		self.assertNotIn(">ADDITIONS<", html)
 		self.assertNotIn(">DEDUCTIONS<", html)
 		# the not-invoiced line prints only when positive
-		self.assertEqual(html.count('class="ess-k"'), 1)
+		self.assertEqual(html.count('class="cst-k"'), 1)
 		# the period is full dates: 1 Feb to 28 Feb 2026
-		self.assertIn(frappe.utils.formatdate("2026-02-28"), html)
-		self.assertIn('<td class="ess-c">1</td>', html)
-		self.assertNotIn('<td class="ess-c">2</td>', html)
+		self.assertIn("2026-02-01", html)
+		self.assertIn("2026-02-28", html)
+		self.assertIn('<td class="cst-c">1</td>', html)
+		self.assertNotIn('<td class="cst-c">2</td>', html)
 
 	def test_report_js_routes_only_this_report_to_the_server_pdf(self):
 		with open(
@@ -277,4 +312,4 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		self.assertIn("if (!route) return standard.call(this);", js)
 		# the class is loaded with the print page, after the report script: the patch is applied before any click
 		self.assertIn('document.addEventListener("click", patch, true);', js)
-		self.assertIn("open_url_post(`/api/method/${route}`, { filters }, true);", js)
+		self.assertIn("card_statement_pdf_args(filters, this.print_settings)", js)

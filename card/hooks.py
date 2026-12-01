@@ -90,6 +90,8 @@ jinja = {
 		"card.print_utils.card_amount_in_words",
 		"card.print_utils.card_print_is_rtl",
 		"card.field_privacy.card_print_can_view_money",
+		"card.statement_print.card_customer_statement",
+		"card.statement_print.card_supplier_statement",
 	]
 }
 

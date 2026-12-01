@@ -143,6 +143,12 @@ before VAT)**, **Not invoiced through Card**, **ERPNext invoices outside Card â€
 
 **Access.** System Manager, Card Manager, Card User, Accounts Manager.
 
+**Print and PDF.** The **Equipment Customer Statement A4** print format is pre-selected. It prints the approved
+cards only, the account movements, the aging of the balance and, when **Attach the reference timesheets** is on, one
+page per card image. The filters **Print language**, **Company stamp** and **Attach the reference timesheets** shape
+the print only; the report on the screen ignores them. See
+[Statement prints](/card/features/print-formats/#statement-prints-customer-and-supplier).
+
 ## Equipment Customers Summary
 
 **Purpose.** One row per customer with submitted billing cards in the period, sorted by accrued amount, with a link to

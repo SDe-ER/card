@@ -584,6 +584,16 @@ CASES = {
 		cross=lambda c: {"filters": {"company": c.B, "from_month": "01", "from_year": 2026}},
 		own=lambda c: {"filters": {"company": c.A, "from_month": "01", "from_year": 2026}},
 	),
+	# FR-206: whether the stamp option shows on the statement print; the stamp itself is checked at print time
+	"card.statement_print.print_options": Case(
+		method=GET,
+		roles=("Card User",),
+		gate="assert_report_role",
+		isolation="permitted_companies (Company User Permission): a company the user may not see answers can_stamp false",
+		cross=lambda c: {"company": c.B},
+		expect="no_leak",
+		own=lambda c: {"company": c.A},
+	),
 	"card.card_value.supplier_cost_last_month": Case(**NUMBER_CARD, control=True),
 	"card.card_value.customer_value_last_month": Case(**NUMBER_CARD, control=True),
 	"card.card_value.internal_value_last_month": Case(**NUMBER_CARD),

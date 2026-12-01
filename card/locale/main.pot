@@ -14683,3 +14683,570 @@ msgstr ""
 #: card/public/js/customer_invoice_link.js
 msgid "Linked to monthly cards: {0} and {1} more"
 msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer Statement of Account – {0} Dues"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} to {1}"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement Dates"
+msgid "{0} to {1}"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer VAT No."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Project"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Contract No."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Statement No."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Issue Date"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Period"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Balance Due ({0})"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "1. Operation Dues – {0} (per approved timesheets)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "2. Account Movements"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "3. Aging of Balance Due – as of {0}"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Timesheet No."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Equipment"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Shift"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Work Days"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Work Hours"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Stopped Hours"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Loads"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Volume (m³)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Daily Rate"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Rate"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Timesheet Amount"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Additions"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Deductions"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Net"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Amount"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Total"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Subtotal"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "VAT {0}%"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} Dues incl. VAT"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Period Dues incl. VAT"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "No approved timesheets in this period."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Date"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Document Type"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Document No."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Description"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Debit"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Credit"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Balance"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement Row"
+msgid "Opening Balance"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Opening Balance"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Total Debit"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Total Credit"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Closing Balance Due"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Sales Invoice"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Credit Note"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Debit Note"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Receipt"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Refund"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Journal Entry"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Monthly Dues"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Sales invoice (incl. VAT)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Invoice for {0} (incl. VAT)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Credit note against {0}"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Debit note (incl. VAT)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Payment from customer"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Refund to customer"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Journal entry"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} operation dues – Section 1"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} Timesheets"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "{0} timesheet dues"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Not allocated to a document"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Document"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement Column"
+msgid "Period"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "0 – 30 Days"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "31 – 60 Days"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "61 – 90 Days"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Over 90 Days"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Amount in words: {0}"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Please review this statement and notify us of any discrepancy within 24 hours of the issue date; otherwise the balance shall be deemed correct and accepted."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Attachments: client-signed reference timesheets ({0}) – pages {1} to {2}."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Attachments: client-signed reference timesheets ({0})."
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Attachment {0}: Timesheet {1} – {2} – {3} shift"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Accountant"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Finance Manager"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Customer Acceptance (Signature & Stamp)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Supplier Acceptance (Signature & Stamp)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "January"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "February"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "March"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "April"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "May"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "June"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "July"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "August"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "September"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "October"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "November"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "December"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Supplier Statement of Account – {0}"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Supplier"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "Statement Type"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "1. Equipment Dues – {0} (per timesheets)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "1. Equipment Operation – {0} (per timesheets)"
+msgstr ""
+
+#: card/statement_print.py
+msgctxt "Card Statement"
+msgid "2. Payments in the Period"
+msgstr ""
+
+#: card/statement_print.py
+msgid "You are not permitted to put the company stamp on a print."
+msgstr ""
+
+#: card/statement_print.py
+msgid "Card Settings for company {0} has no stamp image."
+msgstr ""
+
+#: card/statement_print.py
+msgid "Card Settings for company {0} has no signature image."
+msgstr ""
+
+#: card/card/doctype/card_settings/card_settings.py
+msgid "Only a System Manager changes the statement stamp settings."
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Print language"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Same as my language"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Arabic"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "English"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Company stamp"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "No stamp"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Stamp only"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Stamp and signature"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Attach the reference timesheets"
+msgstr ""
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "Statement stamp"
+msgstr ""
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "User allowed to stamp statements"
+msgstr ""
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "Stamp image"
+msgstr ""
+
+#: card/card/doctype/card_company_settings/card_company_settings.json
+msgid "Signature image"
+msgstr ""
