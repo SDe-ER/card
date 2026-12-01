@@ -39,6 +39,99 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   7); whether an estimate may ever reach them is not decided.
 
 
+## [4.19.0] — 2026-12-01
+
+> **Prepared 2026-12-01** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.18.0. Card Mobile gets maintenance reports per machine (PR #390, FR-203), becomes an installable app
+> with an update banner (PR #393, FR-204) and gets the monthly cards with Desk parity (PR #394, FR-205). It also carries a security fix: the service worker no
+> longer stores page copies (found in the security review of #393). The amount rule for Card Mobile changes by Owner
+> decision DEC-20261130-002 (documentation only in #393; #394 applies it to the monthly cards). No new role, no change to an
+> existing DocPerm, no accounting entry, no patch. **Schema: one new DocType, `Card Maintenance Report` (an empty
+> table is created by `bench migrate`; no other DocType or field changes).** Card Mobile must be rebuilt for
+> the change to show: run `bench build --app card`.
+
+### Added
+- **Card Mobile: maintenance reports per machine** (issue #362, FR-203; Owner decision DEC-20261129-003 item 6, schema
+  addition approved). New DocType `Card Maintenance Report` (module Card, `CMR-.#####`, not submittable, no Workflow):
+  an operator reports a problem on a machine he operates, a Card Supervisor sets it **Under repair**, only a Card
+  Manager (or System Manager) **closes** it. The controller enforces the order (`Reported` to `Under repair` to
+  `Closed`), the role of each step and the server-written fields (company, project, reporter, who and when of each
+  step, the hour snapshots), so Desk, REST and the phone obey the same rules; a closed report is frozen. An optional
+  `Asset Repair` link (permission level 1, Card Manager and System Manager) is only read: it must belong to the same
+  company and to the equipment's Asset, and CARD never creates, edits or submits an Asset, Asset Repair, Asset
+  Maintenance or Asset Maintenance Log. No amount, cost, stock or GL field exists on the report.
+  Separation of duties (Owner principle DEC-20261129-003 item 2e, applied to this record): the person who reported a
+  report can never close it, even as Card Manager or System Manager (controller, so REST obeys it too). The row rule
+  also applies the Project User Permission to the stored project of a saved report and to the machine's own project
+  for a new one (never the project the client sends), and an operator keeps reading the reports he wrote after the
+  monthly card of the machine changes. Linking an Asset Repair needs read on it, and every refusal reads alike.
+  New module `card/maintenance_hours.py`: the next service of a machine is derived on every read (never stored) from the
+  service interval, the last service (the later of the latest closed Preventive report and the machine's own
+  `last_service_*` fields), the latest submitted meter reading and the submitted card hours after it (the meter value of
+  a closed report is worked out at read time from the readings and the card days submitted so far, not from the
+  snapshot stored at the close; a service meter newer than the latest reading falls back to the card hours since the
+  service date); a warning shows
+  when 50 h or fewer remain, overdue below zero; a meter reset or a reading below the baseline gives no number.
+  New endpoints in `card/mobile_maintenance.py`: GET `list_maintenance_equipment`, `get_maintenance_summary`,
+  `list_maintenance`, `get_maintenance`; POST `report_maintenance` (idempotent for ten minutes) and
+  `set_maintenance_status`. Row rules in the DocType hooks: company scope plus, for an operator, his own machines
+  only (`card.daily_log._operator_equipment_on`). New Card Mobile screens (`/cdms/maintenance`). Pull request #390.
+  Permissions: new DocPerms on the new DocType only (Card Operator read and create; Card Supervisor read, write and
+  create; Card Manager read, write, create and report; System Manager also delete; permission level 1: Card Manager
+  and System Manager read and write); no existing DocPerm or role changed; nobody holds share, export or print. Data:
+  one new table, no patch, no backfill. Accounting: none. API: six new methods with explicit `methods=`. Rollback:
+  revert the pull request; the empty table can stay (a site with reports keeps them until a person deletes them).
+- **Card Mobile is an installable app (PWA) and the amount rule changes (docs only), FR-204** (Owner decision
+  DEC-20261130-002, phase 0 of the Card Mobile parity program). Manifest: name and short name `Card`, icons 144, 192,
+  256, 384, 512 and a maskable 512 (the 144, 256 and 384 files are new, scaled from the existing 512 file), standalone,
+  start page and scope `/cdms/`, `lang` ar and `dir` rtl by default (the page still sets English left to right at run
+  time), colours from the Card Mobile tokens. The service worker still precaches built files only; it now waits for the
+  user (`SKIP_WAITING` message) instead of taking over at once, and a new "A new version of Card is available" banner
+  with an Update button; only the tab where Update is pressed reloads (once), other tabs keep working and keep the banner,
+  and the first visit never reloads. The button reads the waiting worker at click time. The build-output check in CI now also asserts the manifest name and sizes
+  and that the built worker holds no API url (its source has no runtime route: tested). Install button on the Profile screen: unchanged (it
+  already existed and hides when installed or unsupported). Files: `frontend/src/pwaManifest.ts`, `update.ts`,
+  `components/UpdateBanner.vue`, `public/sw.js`, `vite.config.ts`, tests `pwa.spec.ts` and `update.spec.ts`.
+  Permissions: none changed. API: none changed. Data: none; the worker stores no server answer. Accounting: none.
+  Rollback: revert the pull request (code only; a browser keeps the old worker until its next load).
+- **Security fix: the service worker no longer stores page copies (found in the security review of #393; also present in
+  v4.18.0 and earlier).** The built worker listed relative precache URLs (`assets/x.js`); the browser resolved them against
+  `/cdms/sw.js` to `/cdms/assets/x.js`, which Frappe answers with the rendered page (boot data with the session CSRF
+  token), so about 60 page copies sat in Cache Storage and survived logout. Now every entry is the real static URL
+  `/assets/card/frontend/...` (`modifyURLPrefix`), `manifest.webmanifest` is no longer precached, the cache has a new name,
+  and on activation the worker deletes every other cache and every entry that is not a static file, so copies already on
+  devices go when the new worker activates. Logout also deletes any non-static cache entry. Both purges touch only Card's own caches (the old `workbox-precache-v2-<origin>/cdms/` and `card-mobile-*`); caches of other apps on the same origin, such as Frappe HR, are never touched. `card/pwa.py` serves the worker
+  only at `/cdms/sw.js` (the alias `/cdms-sw` could be registered with a whole-origin scope). CI runs
+  `frontend/scripts/check-sw.mjs` on the built worker: every entry under `/assets/card/frontend/`, only js, css, woff2 or
+  png, no html, no API url. No data, permission or API change. Rollback: revert the pull request (code only).
+- **Amount rule for Card Mobile, documentation only.** DEC-20261128-004 ("no money on Card Mobile") is superseded by
+  DEC-20261130-002: an amount in Card Mobile follows exactly the server-side permissions of the same user on Desk
+  (permlevels, card-amount read rules, report access); a Card Operator never sees an amount; each parity phase applies
+  the rule to its own screens. No endpoint changes in this pull request and no screen shows an amount yet. Updated:
+  FEATURE-REGISTRY (FR-204), ROLE-ACTION-MATRIX, the Card Mobile pages (EN and AR) and What's new.
+- **Card Mobile: monthly cards with Desk parity (phase a of DEC-20261130-002, FR-205).** A user whose roles read
+  Card Monthly Card in Desk now has the same work in Card Mobile at `/cdms/monthly-cards`: the list with the Desk
+  filters (year, month, state, text), a card form with the days grid and the additions and deductions, create and edit
+  a draft, submit (the approval), the workflow actions, final approval of an open-month card, return for correction,
+  cancel with a reason, amend, reopen for the open month (System Manager), delete a draft (System Manager) and print
+  (the standard PDF of the card print format). New `card/mobile_monthly_cards.py`: GET `get_card_access`,
+  `list_cards`, `get_card`, `get_new_card_defaults`, `search_options`; POST `save_card`, `submit_card`,
+  `run_workflow_action`, `amend_card`, `delete_card`. Each write loads the stored card and calls its own `insert`,
+  `save`, `submit` or `delete`, so the month-end approval (FR-191), creator-never-approves (FR-143), the approval tier
+  (FR-159), the open-month rules, the workflow guards and the company and project scope run unchanged; Cancel,
+  final approval, reopen and return for correction call the same methods as the Desk buttons. No `ignore_permissions`.
+  **Amounts follow Desk exactly**: a field above the user's read level is never returned, so an amount reaches
+  only a user whose roles read permlevel 1 of the card (Card User, Card Manager, Accounts Manager, System Manager); a
+  Card Operator never gets one, and a Card Supervisor keeps the read-only hours list. Wide screens (1024 px and up)
+  use a table and a side panel; phones keep one column. Impact: permissions: none widened (no DocPerm, role or
+  permlevel change); the Card Mobile entry gate (`card.mobile.has_app_permission`) now also admits a user who reads
+  Card Monthly Card by DocPerm, so an Accounts Manager can open the app (the session context gets `monthly_cards`).
+  A save of an existing card, a submit and a workflow action must carry the `modified` the user saw and are refused
+  (TimestampMismatchError) when it is missing or old; a repeated child row name is refused. Accounting: none (the controller rules decide; Card still posts nothing). Data: none, no patch. API: 10 new
+  whitelisted methods (matrix rows added). Rollback: revert the pull request and rebuild Card Mobile; no data
+  change to undo. Not in this phase: cash payment actions (phase f), the loads column of a per-m3 card, changing the
+  equipment or month of a saved draft, the card image, comments, sharing and history.
+
 ## [4.18.0] — 2026-11-30
 
 > **Prepared 2026-11-30** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).

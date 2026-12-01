@@ -29,10 +29,19 @@ READ_ONLY = (
 	"card.mobile_daily_log.get_review_actions",
 	"card.mobile_notifications.list_notifications",
 	"card.mobile_notifications.get_unread_count",
+	"card.mobile_monthly_cards.get_card_access",
+	"card.mobile_monthly_cards.list_cards",
+	"card.mobile_monthly_cards.get_card",
+	"card.mobile_monthly_cards.get_new_card_defaults",
+	"card.mobile_monthly_cards.search_options",
 	"card.mobile_my_cards.list_my_cards",
 	"card.mobile_my_cards.get_my_card",
 	"card.mobile_diesel.get_equipment_diesel",
 	"card.mobile_diesel.list_equipment_fills",
+	"card.mobile_maintenance.list_maintenance_equipment",
+	"card.mobile_maintenance.get_maintenance_summary",
+	"card.mobile_maintenance.list_maintenance",
+	"card.mobile_maintenance.get_maintenance",
 )
 
 

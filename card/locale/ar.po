@@ -2953,6 +2953,13 @@ msgstr "لا توجد طلبات بعد."
 msgid "Install the app"
 msgstr "ثبّت التطبيق"
 
+msgid "A new version of Card is available."
+msgstr "يتوفر إصدار جديد من Card."
+
+msgctxt "Card Mobile"
+msgid "Update"
+msgstr "تحديث"
+
 msgid "On iPhone, tap Share, then Add to Home Screen."
 msgstr "على iPhone: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»."
 
@@ -10963,6 +10970,222 @@ msgid "No fills recorded."
 msgstr "لا توجد تعبئات مسجلة."
 
 #: frontend/src/pages/EquipmentDiesel.vue
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Choose the equipment."
+msgstr "اختر المعدة."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Equipment {0} has no company; set its company before reporting a problem."
+msgstr "المعدة {0} بلا شركة؛ حدّد شركتها قبل الإبلاغ عن عطل."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Equipment {0} has ended; a problem cannot be reported on it."
+msgstr "المعدة {0} منتهية؛ لا يمكن الإبلاغ عن عطل عليها."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "You can only report a problem on the equipment you operate."
+msgstr "يمكنك الإبلاغ عن عطل في المعدات التي تشغّلها فقط."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "A maintenance report is created as Reported."
+msgstr "يُنشأ بلاغ الصيانة بحالة تم الإبلاغ."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Choose the maintenance type."
+msgstr "اختر نوع الصيانة."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "A closed maintenance report cannot be reopened."
+msgstr "لا يمكن إعادة فتح بلاغ صيانة مغلق."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Only a Card Supervisor or Card Manager can set a report under repair."
+msgstr "مشرف الكروت أو مدير الكروت فقط يمكنه تحويل البلاغ إلى قيد الإصلاح."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Only a Card Manager can close a maintenance report."
+msgstr "مدير الكروت فقط يمكنه إغلاق بلاغ الصيانة."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "A report moves from Reported to Under repair to Closed, in that order."
+msgstr "ينتقل البلاغ من تم الإبلاغ إلى قيد الإصلاح ثم إلى مغلق بهذا الترتيب."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Describe what happened."
+msgstr "صف ما حدث."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "The text is too long: {0} characters at most."
+msgstr "النص طويل جدًا: {0} حرفًا كحد أقصى."
+
+#: card/mobile_maintenance.py
+msgid "Choose a valid status."
+msgstr "اختر حالة صحيحة."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Card Maintenance Report"
+msgstr "بلاغ صيانة"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Maintenance type"
+msgstr "نوع الصيانة"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Machine stopped"
+msgstr "المعدة متوقفة"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "What happened"
+msgstr "ما الذي حدث"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Closing notes"
+msgstr "ملاحظات الإغلاق"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Hours at report"
+msgstr "الساعات عند الإبلاغ"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Hours at close"
+msgstr "الساعات عند الإغلاق"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Who and when"
+msgstr "من ومتى"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Reported by"
+msgstr "أبلغ بواسطة"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Reported on"
+msgstr "تاريخ البلاغ"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Repair started by"
+msgstr "بدأ الإصلاح بواسطة"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Repair started on"
+msgstr "بدأ الإصلاح في"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Closed by"
+msgstr "أُغلق بواسطة"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Closed on"
+msgstr "أُغلق في"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Linked repair"
+msgstr "الإصلاح المرتبط"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Reported"
+msgstr "تم الإبلاغ"
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.json
+msgid "Under repair"
+msgstr "قيد الإصلاح"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Closed"
+msgstr "مغلق"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Closing notes"
+msgstr "ملاحظات الإغلاق"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Corrective"
+msgstr "تصحيحية"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Counted from the card hours since the last service."
+msgstr "محسوبة من ساعات الكارت منذ آخر صيانة."
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Due at {0} h"
+msgstr "موعدها عند {0} ساعة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Estimated from the card hours since the last reading."
+msgstr "تقدير من ساعات الكارت منذ آخر قراءة."
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Every {0} h"
+msgstr "كل {0} ساعة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Machine stopped"
+msgstr "المعدة متوقفة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Maintenance"
+msgstr "الصيانة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Next service"
+msgstr "الصيانة القادمة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "No maintenance reports yet."
+msgstr "لا توجد بلاغات صيانة بعد."
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "No service interval is set for this machine."
+msgstr "لم يُحدَّد فاصل صيانة لهذه المعدة."
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Preventive"
+msgstr "وقائية"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Report a problem"
+msgstr "الإبلاغ عن عطل"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Reported"
+msgstr "تم الإبلاغ"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Send report"
+msgstr "إرسال البلاغ"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Service overdue by {0} h"
+msgstr "الصيانة متأخرة {0} ساعة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Set under repair"
+msgstr "تحويل إلى قيد الإصلاح"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Close the report"
+msgstr "إغلاق البلاغ"
+
+#: frontend/src/pages/MaintenanceView.vue
 msgctxt "Card Mobile"
 msgid "Show more"
 msgstr "عرض المزيد"
@@ -11092,3 +11315,300 @@ msgstr "معرّف طلب العميل"
 #: card/mobile_diesel.py
 msgid "This form was already saved as fill {0} with other values. Open it in Card Desk to change it."
 msgstr "هذا النموذج حُفظ من قبل كتعبئة {0} بقيم مختلفة. افتحها في Card Desk لتعديلها."
+
+#: frontend/src/pages/MonthlyCards.vue (phase a, DEC-20261130-002)
+
+msgctxt "Card Mobile"
+msgid "A card already exists for the same equipment and month:"
+msgstr "يوجد كارت لنفس المعدة والشهر:"
+
+msgctxt "Card Mobile"
+msgid "Add a row"
+msgstr "إضافة صف"
+
+msgctxt "Card Mobile"
+msgid "Additions"
+msgstr "الإضافات"
+
+msgctxt "Card Mobile"
+msgid "Additions and deductions"
+msgstr "الإضافات والخصومات"
+
+msgctxt "Card Mobile"
+msgid "Adjustment type"
+msgstr "نوع التسوية"
+
+msgctxt "Card Mobile"
+msgid "Amend"
+msgstr "تعديل بكارت جديد"
+
+msgctxt "Card Mobile"
+msgid "Amount"
+msgstr "المبلغ"
+
+msgctxt "Card Mobile"
+msgid "Approve this card?"
+msgstr "اعتماد هذا الكارت؟"
+
+msgctxt "Card Mobile"
+msgid "Approved by"
+msgstr "اعتمده"
+
+msgctxt "Card Mobile"
+msgid "Approved by its own preparer; marked for review."
+msgstr "اعتمده من أعدّه؛ مُعلَّم للمراجعة."
+
+msgctxt "Card Mobile"
+msgid "Cancel the card"
+msgstr "إلغاء الكارت"
+
+msgctxt "Card Mobile"
+msgid "Cancel with this reason"
+msgstr "إلغاء بهذا السبب"
+
+msgctxt "Card Mobile"
+msgid "Card number"
+msgstr "رقم الكارت"
+
+msgctxt "Card Mobile"
+msgid "Card number or equipment"
+msgstr "رقم الكارت أو المعدة"
+
+msgctxt "Card Mobile"
+msgid "Card side"
+msgstr "جهة الكارت"
+
+msgctxt "Card Mobile"
+msgid "Cash payment"
+msgstr "دفعة نقدية"
+
+msgctxt "Card Mobile"
+msgid "Choose the equipment and the month to list the days."
+msgstr "اختر المعدة والشهر لعرض الأيام."
+
+msgctxt "Card Mobile"
+msgid "Close"
+msgstr "إغلاق"
+
+msgctxt "Card Mobile"
+msgid "Customer net amount"
+msgstr "صافي العميل"
+
+msgctxt "Card Mobile"
+msgid "Day status"
+msgstr "حالة اليوم"
+
+msgctxt "Card Mobile"
+msgid "Deductions"
+msgstr "الخصومات"
+
+msgctxt "Card Mobile"
+msgid "Delete"
+msgstr "حذف"
+
+msgctxt "Card Mobile"
+msgid "Delete this draft card?"
+msgstr "حذف هذا الكارت المسودة؟"
+
+msgctxt "Card Mobile"
+msgid "Description"
+msgstr "الوصف"
+
+msgctxt "Card Mobile"
+msgid "Every state"
+msgstr "كل الحالات"
+
+msgctxt "Card Mobile"
+msgid "Its days and amounts are then frozen."
+msgstr "بعدها تتجمد أيامه ومبالغه."
+
+msgctxt "Card Mobile"
+msgid "Location"
+msgstr "الموقع"
+
+msgctxt "Card Mobile"
+msgid "Net amount"
+msgstr "الصافي"
+
+msgctxt "Card Mobile"
+msgid "New card"
+msgstr "كارت جديد"
+
+msgctxt "Card Mobile"
+msgid "New monthly card"
+msgstr "كارت شهري جديد"
+
+msgctxt "Card Mobile"
+msgid "No additions or deductions."
+msgstr "لا توجد إضافات أو خصومات."
+
+msgctxt "Card Mobile"
+msgid "No days to record: the machine has no approved transport in this month."
+msgstr "لا توجد أيام للتسجيل: ليس للمعدة نقل معتمد في هذا الشهر."
+
+msgctxt "Card Mobile"
+msgid "No results."
+msgstr "لا توجد نتائج."
+
+msgctxt "Card Mobile"
+msgid "No stop reason"
+msgstr "بدون سبب توقف"
+
+msgctxt "Card Mobile"
+msgid "Operator"
+msgstr "المشغّل"
+
+msgctxt "Card Mobile"
+msgid "Print"
+msgstr "طباعة"
+
+msgctxt "Card Mobile"
+msgid "Provisional: the month is open and the card is not finally approved."
+msgstr "مؤقت: الشهر مفتوح والكارت لم يُعتمد نهائيًا."
+
+msgctxt "Card Mobile"
+msgid "Reopen"
+msgstr "إعادة فتح"
+
+msgctxt "Card Mobile"
+msgid "Reopen for open month"
+msgstr "إعادة الفتح للشهر المفتوح"
+
+msgctxt "Card Mobile"
+msgid "Returned for correction"
+msgstr "أُعيد للتصحيح"
+
+msgctxt "Card Mobile"
+msgid "Save"
+msgstr "حفظ"
+
+msgctxt "Card Mobile"
+msgid "Search"
+msgstr "بحث"
+
+msgctxt "Card Mobile"
+msgid "Shift type"
+msgstr "نوع الوردية"
+
+msgctxt "Card Mobile"
+msgid "State"
+msgstr "الحالة"
+
+msgctxt "Card Mobile"
+msgid "Stop details"
+msgstr "تفاصيل التوقف"
+
+msgctxt "Card Mobile"
+msgid "Stop reason"
+msgstr "سبب التوقف"
+
+msgctxt "Card Mobile"
+msgid "Stopped hours"
+msgstr "ساعات التوقف"
+
+msgctxt "Card Mobile"
+msgid "Submit"
+msgstr "اعتماد"
+
+msgctxt "Card Mobile"
+msgid "Submit this card?"
+msgstr "اعتماد هذا الكارت؟"
+
+msgctxt "Card Mobile"
+msgid "Submitting is the approval of the card. Its days and amounts are then frozen."
+msgstr "الاعتماد هو موافقة الكارت. بعده تتجمد أيامه ومبالغه."
+
+msgctxt "Card Mobile"
+msgid "The search failed. Try again."
+msgstr "فشل البحث. حاول مرة أخرى."
+
+msgctxt "Card Mobile"
+msgid "Type"
+msgstr "النوع"
+
+#: card/mobile_monthly_cards.py
+
+msgid "Only a cancelled monthly card is amended."
+msgstr "لا يُعدَّل إلا كارت شهري ملغى."
+
+msgid "Monthly card {0} was already amended."
+msgstr "الكارت الشهري {0} تم تعديله من قبل."
+
+msgid "Monthly card {0} cannot be edited in its current state."
+msgstr "لا يمكن تعديل الكارت الشهري {0} في حالته الحالية."
+
+msgid "Only a draft monthly card is deleted."
+msgstr "لا يُحذف إلا كارت شهري مسودة."
+
+msgid "No workflow is active for monthly cards."
+msgstr "لا يوجد سير عمل مفعّل للكروت الشهرية."
+
+msgctxt "Card Mobile"
+msgid "Rebuild the days? The hours typed are cleared."
+msgstr "إعادة إنشاء الأيام؟ سيتم مسح الساعات المكتوبة."
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "The last service of this machine is not recorded yet."
+msgstr "لم تُسجَّل آخر صيانة لهذه المعدة بعد."
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "There are not enough meter readings to work out the next service."
+msgstr "لا توجد قراءات عداد كافية لحساب الصيانة القادمة."
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "Under repair"
+msgstr "قيد الإصلاح"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "What happened"
+msgstr "ما الذي حدث"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "{0} h left to the next service"
+msgstr "متبقي {0} ساعة للصيانة القادمة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "{0} h"
+msgstr "{0} ساعة"
+
+#: frontend/src/pages/MaintenanceView.vue
+msgctxt "Card Mobile"
+msgid "{0} open"
+msgstr "{0} مفتوح"
+
+#: frontend/src/components/NextServiceCard.vue
+msgctxt "Card Mobile"
+msgid "The meter was reset after the last service, so the next service cannot be worked out."
+msgstr "تمت إعادة ضبط العداد بعد آخر صيانة، لذلك لا يمكن حساب الصيانة القادمة."
+
+#: frontend/src/components/NextServiceCard.vue
+msgctxt "Card Mobile"
+msgid "The latest meter reading is below the meter at the last service."
+msgstr "آخر قراءة للعداد أقل من قراءة العداد عند آخر صيانة."
+
+#: frontend/src/components/NextServiceCard.vue
+msgctxt "Card Mobile"
+msgid "No meter reading is recorded for this machine yet."
+msgstr "لا توجد قراءة عداد لهذه المعدة بعد."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "Choose an Asset Repair of this equipment's Asset in the same company."
+msgstr "اختر إصلاح أصل يخص أصل هذه المعدة في نفس الشركة."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "The person who reported a maintenance report cannot close it."
+msgstr "لا يستطيع من أبلغ بلاغ الصيانة إغلاقه."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "A maintenance report cannot be shared with everyone."
+msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
+
+#: card/card/doctype/card_maintenance_report/card_maintenance_report.py
+msgid "This maintenance report cannot be shared with that user."
+msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."

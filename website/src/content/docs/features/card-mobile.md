@@ -121,16 +121,37 @@ English, Bengali and Hindi left to right. Generic words (Home, Quantity, Logout�
 *Card Mobile*, so Card never overrides Frappe's or ERPNext's own translations. The app name is Card in every
 language. See [Languages](/card/features/languages/).
 
-### Install on a phone
+### Install on a phone or a Windows computer
 
-- **Android (Chrome)** — when the browser offers it, the Profile screen shows **Install the app**.
+- **Android (Chrome) and Windows (Edge or Chrome)** — when the browser offers it, the Profile screen shows
+  **Install the app**. On Windows the browser also shows its own *Install app* icon in the address bar.
 - **iPhone (Safari)** — the Profile screen shows the hint *On iPhone, tap Share, then Add to Home Screen.*
-- Once installed, the app opens standalone with the name **Card Mobile** (short name **Card**) and the Card icon.
-  The hint is hidden when the app already runs installed.
+- Once installed, the app opens standalone with the name **Card** and the Card icon. The install button is hidden
+  when the app already runs installed or the browser cannot install it.
 
-The web app manifest, app icons and iPhone home-screen settings are included. The service worker is served at
-`/cdms/sw.js`, so it controls `/cdms` and nothing wider; the browser checks it again on every load, so a new
-build is picked up.
+The web app manifest (name Card, icons from 144 to 512 px and a maskable icon, standalone, start page and scope
+`/cdms/`, Arabic right to left by default) and the iPhone home-screen settings are included. The app itself switches
+to English left to right for an English user. The service worker is served at `/cdms/sw.js`, so it controls `/cdms`
+and nothing wider. It keeps only the built app files (scripts, styles, fonts and icons, all from `/assets/card/frontend/`) so the app opens fast; it never keeps a copy of a page, and it deletes any older copy it finds. It
+never stores a server answer: amounts, personal data and every other record always come live from the server, and
+the app does not work offline. The sign-in is the normal Frappe session; installing adds no other way to sign in.
+
+When a new version of Card Mobile is ready, a banner says *A new version of Card is available* with an **Update**
+button. Only the tab where **Update** is pressed reloads, once. Other open tabs keep working, nothing changes under a form that is
+being filled, and they keep showing the banner until the user presses **Update** there too.
+
+### Amounts on Card Mobile
+
+Owner decision DEC-20261130-002 replaces the earlier rule that Card Mobile shows no money (DEC-20261128-004). The
+rule from now on:
+
+- An amount shows in Card Mobile exactly when the same user could read it on Card Desk. The server applies the same
+  permission levels, the same card-amount read rules and the same report access as on Desk. A user who cannot read an
+  amount on Desk does not get it in the app.
+- A **Card Operator never sees an amount**, on any screen.
+- Each phase of the Card Mobile program applies the rule to its own screens when it builds them.
+
+This rule is documentation only so far. The screens that exist today show no amount, and this change adds none.
 
 ### Layout rules
 
@@ -221,6 +242,36 @@ Added after release v4.17.0. An operator opens **My monthly cards** from the hom
 - A card holds one shift and one total of working hours. The split into day and night hours exists only on the
   [daily log](/card/features/daily-logs/).
 
+### Monthly cards (full editor)
+
+Added in release v4.19.0. A user who can work on monthly cards in Card Desk can do the same in Card Mobile, with the
+same permissions. Open **Monthly cards** from the home screen or from the bottom bar (`/cdms/monthly-cards`).
+
+| Screen | What it does |
+|---|---|
+| Monthly cards | The list with the Desk filters: year, month, state and a search by card number or equipment. A phone shows one row per card; a wide screen (1024 px and up) shows a table |
+| Monthly card | The machine, period, project, shift, location and operator; the **days** grid (day status, hours, stopped hours, stop reason, notes); the **additions and deductions**; the state and totals in a side panel on a wide screen |
+
+What each button does follows the card's state and the user's roles, exactly as in Desk:
+
+| Action | Who and when |
+|---|---|
+| New card, Save | A user with the create and write rights (Card User, Card Manager, System Manager). A new card lists the days the machine was on its project in that month; the server calculates every total on save |
+| Submit | A draft card, a user with the submit right (Card Manager, System Manager). Submitting is the approval. It is refused before the card's month has ended, and when the user prepared the card and the company rule is **Refuse** |
+| Workflow actions | When a workflow is active for monthly cards, its actions replace Submit; **Return for Correction** asks for a reason |
+| Approve | An open-month card (reopened for its month) after the month has ended |
+| Reopen for open month | System Manager, a card of a month that has not ended |
+| Cancel the card | A submitted card; the reason is required |
+| Amend | A cancelled card that was not amended yet: a new draft that copies it |
+| Delete | A draft card, System Manager only |
+| Print | The standard PDF of the card print format |
+
+Amounts follow the Desk permissions exactly. The amount, additions, deductions and net amount of a card are shown only
+to a user whose roles read the money fields of the card in Desk (Card User, Card Manager, Accounts Manager and System
+Manager). A Card Operator never sees an amount, and a Card Supervisor keeps the read-only hours list. The server removes
+a field the user cannot read before it answers; the screen does not hide it. An Accounts Manager can read and print a
+card but not change it. Cash payments of a row are shown, and are handled in a later phase.
+
 ### Diesel of one machine
 
 Open a machine from **Fleet** (review roles) or from your own machine list on the home screen to see its **Diesel**
@@ -250,6 +301,35 @@ price, an amount or a supplier here.
 
 Every figure and every fill in the log respects the user's Project User Permissions. An operator sees a machine from the day he was put on it (the assignment date of the machine, or the first day of the earliest month whose monthly card names him), never its earlier history. Each time the form opens it makes a key, so a double tap or a retry saves one draft and says it was already saved (a retry with other litres or another date is refused), while a second fill of the same litres from a new form is saved. One fill is at most 5000 litres. A fill dated in the past goes to the project the machine was on that day, and a notice appears when the machine had no assignment on that project.
 
+### Maintenance reports
+
+Added with issue #362. Card Mobile opens **Maintenance** from the home screen (from the management links for a
+supervisor or manager). It lists the machines the user may open: an operator gets his own machines, a review role the
+machines of the companies and projects the user may see. A machine shows:
+
+| Part | What it shows |
+|---|---|
+| Next service | The hours left to the next service, the meter value it is due at, and the service interval. A warning shows when 50 hours or fewer remain, and **Service overdue** below zero. When the interval or the last service is not recorded, or the meter data is not enough, it says so instead of showing a number |
+| History | The reports of the machine, newest first, with a **Preventive** and **Corrective** filter and **Show more** |
+| Report a problem | Type, what happened, and whether the machine stopped. Card fills the company, project, reporter, time and engine hours |
+
+A report moves in one order, and the server checks the role of each step again:
+
+| Step | Who | Result |
+|---|---|---|
+| Reported | Card Operator (own machine), Card Supervisor, Card Manager | The report exists with the reporter and the time |
+| Under repair | Card Supervisor, Card Manager | Who started the repair and when are recorded |
+| Closed | Card Manager, System Manager, but never the person who reported it | Who closed it and when are recorded, with optional closing notes; a closed report cannot be changed or reopened |
+
+**How the next service is worked out.** The service interval and the last service are read from the machine (**Maintenance
+every (hour)**, **Last maintenance date**, **Meter reading at last maintenance**), or from the latest closed
+**Preventive** report when that is newer. The current value is the latest submitted meter reading plus the submitted
+card hours after it (shown as an estimate); a machine with no reading counts the card hours since the last service
+instead. A plain meter reading never counts as a service. Nothing is stored and no notification is sent.
+
+Maintenance reports hold no cost and no amount. A Card Manager can link an ERPNext **Asset Repair** to a report in
+Desk; Card only reads that link and never creates, changes or submits an Asset or an Asset Repair. Costs, parts and
+completion stay in ERPNext. 
 ### Planned screens
 
 Planned, not implemented:
@@ -272,8 +352,8 @@ available and uses the same request logic.
 
 | Role | Card Mobile access |
 |---|---|
-| Card Operator | Full app with an Active Employee: his machines, new requests, his requests |
-| Card Supervisor, Card Manager, System Manager | Full app, plus a link to the review in Desk; daily logs for any machine, with review and approval of every operator's logs. An Active Employee is not needed for the daily log screens |
+| Card Operator | Full app with an Active Employee: his machines, new requests, his requests, and the maintenance reports of his machines |
+| Card Supervisor, Card Manager, System Manager | Full app, plus a link to the review in Desk; daily logs for any machine, with review and approval of every operator's logs, and maintenance of every machine they may see. An Active Employee is not needed for the daily log and maintenance screens |
 | Card User (without a portal role) | Catalog and Profile only; no Employee needed |
 | Other users | No access |
 

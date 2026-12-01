@@ -41,7 +41,7 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
   <div class="space-y-5 p-4">
     <p class="text-lg font-medium" data-testid="employee">{{ ctx?.employee?.employee_name }}</p>
 
-    <ManagementLinks v-if="home?.reviewer" />
+    <ManagementLinks v-if="home?.reviewer" :cards="!!ctx?.monthly_cards" />
 
     <HomeKpis v-if="home" :home="home" />
 
@@ -130,6 +130,20 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
         data-testid="my-cards-link"
       >
         <span>{{ __('My monthly cards', [], 'Card Mobile') }}</span>
+        <span
+          class="lucide-chevron-right size-4 text-ink-gray-5 rtl:rotate-180"
+          aria-hidden="true"
+        />
+      </RouterLink>
+
+      <RouterLink
+        v-if="home && !home.reviewer"
+        :to="{ name: 'MaintenanceMachines' }"
+        class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
+        style="--i: 4"
+        data-testid="maintenance-link"
+      >
+        <span>{{ __('Maintenance', [], 'Card Mobile') }}</span>
         <span
           class="lucide-chevron-right size-4 text-ink-gray-5 rtl:rotate-180"
           aria-hidden="true"

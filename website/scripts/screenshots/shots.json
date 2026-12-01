@@ -1,5 +1,5 @@
 {
-  "_comment": "Screenshot list for the CARD docs. path is relative to the site; {company} is replaced. scroll is a CSS selector or text to bring into view; mobile uses a phone viewport. scrollSel and scrollText fail the shot when the target is missing; scrollBlock sets where scrollSel puts its target (start by default, or center). click clicks a CSS selector, for example a form tab. expandSection opens a collapsible form section by its fieldname. clickTextAfter clicks after setSelect. waitSel must become visible before the capture. allowDuplicateOf names the shot whose image this one may equal (check_images.py).",
+  "_comment": "Screenshot list for the CARD docs. path is relative to the site; {company} is replaced. scroll is a CSS selector or text to bring into view; mobile uses a phone viewport. scrollSel and scrollText fail the shot when the target is missing; scrollBlock sets where scrollSel puts its target (start by default, or center). click clicks a CSS selector, for example a form tab. expandSection opens a collapsible form section by its fieldname. clickTextAfter clicks after setSelect. waitSel must become visible before the capture. allowDuplicateOf names the shot whose image this one may equal (check_images.py). size is [width, height] of a desktop shot (default 1440x900); fixedDate fixes the browser date, so a screen that opens on the current month shows the month of the fictitious data (the server clock is unchanged).",
   "shots": [
     {
       "name": "introduction-workspace",
@@ -316,6 +316,33 @@
       "waitSel": "[data-testid='fills']"
     },
     {
+      "name": "card-mobile-maintenance-machine",
+      "path": "/cdms/maintenance/machine/{eq:EX-01}",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='record']"
+    },
+    {
+      "name": "card-mobile-maintenance-report",
+      "path": "/cdms/maintenance/machine/{eq:EX-01}/new",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='send']"
+    },
+    {
+      "name": "card-mobile-maintenance-manager-record",
+      "path": "/cdms/maintenance/record/CMR-DEMO-0001",
+      "mobile": true,
+      "waitSel": "[data-action]"
+    },
+    {
+      "name": "card-mobile-maintenance-operator-record",
+      "path": "/cdms/maintenance/record/CMR-DEMO-0001",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='history']"
+    },
+    {
       "name": "card-mobile-profile",
       "path": "/cdms/profile",
       "mobile": true,
@@ -431,6 +458,129 @@
         ".inner-group-button[data-label=\"Card\"] button",
         "[role=\"menuitem\"]"
       ]
+    },
+    {
+      "name": "pr-p0-profile-phone-before",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "mobile": true
+    },
+    {
+      "name": "pr-p0-profile-phone-install",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-install",
+      "waitSel": "button:has-text('ثبّت التطبيق')",
+      "mobile": true,
+      "scrollSel": "main section.card-surface:last-of-type",
+      "scrollBlock": "center"
+    },
+    {
+      "name": "pr-p0-update-phone",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-update",
+      "waitSel": "[role='status']:has-text('Card')",
+      "mobile": true
+    },
+    {
+      "name": "pr-p0-profile-desktop-before",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "name": "pr-p0-profile-desktop-install",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-install",
+      "waitSel": "button:has-text('ثبّت التطبيق')",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "name": "pr-p0-update-desktop",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-update",
+      "waitSel": "[role='status']:has-text('Card')",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "name": "pr-pa-before-cards-phone",
+      "path": "/cdms/cards",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "header h1"
+    },
+    {
+      "name": "pr-pa-before-cards-desktop",
+      "path": "/cdms/cards",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "header h1"
+    },
+    {
+      "name": "pr-pa-list-phone",
+      "path": "/cdms/monthly-cards",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='cards']"
+    },
+    {
+      "name": "pr-pa-list-desktop",
+      "path": "/cdms/monthly-cards",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='cards-table']"
+    },
+    {
+      "name": "pr-pa-draft-phone",
+      "path": "/cdms/monthly-cards/{card:EX-01}",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='days']"
+    },
+    {
+      "name": "pr-pa-draft-desktop",
+      "path": "/cdms/monthly-cards/{card:EX-01}",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='days']"
+    },
+    {
+      "name": "pr-pa-approved-phone",
+      "path": "/cdms/monthly-cards/{card:WL-02}",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='net-amount']"
+    },
+    {
+      "name": "pr-pa-approved-desktop",
+      "path": "/cdms/monthly-cards/{card:WL-02}",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='net-amount']"
     }
   ]
 }

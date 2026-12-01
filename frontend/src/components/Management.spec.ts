@@ -83,11 +83,12 @@ describe('management view gating (issue #358)', () => {
     }
   })
 
-  it('the entry points name fleet, projects and monthly cards', async () => {
+  it('the entry points name fleet, projects, monthly cards and maintenance', async () => {
     const app = createSSRApp({ render: () => h(ManagementLinks) })
     app.config.globalProperties.__ = __
     app.component('RouterLink', RouterLink)
     const html = await renderToString(app)
-    for (const label of ['Fleet', 'Projects', 'Monthly cards']) expect(html).toContain(label)
+    for (const label of ['Fleet', 'Projects', 'Monthly cards', 'Maintenance'])
+      expect(html).toContain(label)
   })
 })

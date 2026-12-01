@@ -41,6 +41,26 @@ export const router = createRouter({
       name: 'MyCardView',
       component: () => import('./pages/MyCardView.vue'),
     },
+    // phase (a), DEC-20261130-002: the monthly cards of a user who reads them in Desk (list, form, actions). A wide
+    // screen gets the full width; no Employee record is needed (`monthlyCards`: the server decides every call)
+    {
+      path: '/monthly-cards',
+      name: 'MonthlyCards',
+      meta: { monthlyCards: true, wide: true },
+      component: () => import('./pages/MonthlyCards.vue'),
+    },
+    {
+      path: '/monthly-cards/new',
+      name: 'MonthlyCardNew',
+      meta: { monthlyCards: true, wide: true },
+      component: () => import('./pages/MonthlyCardForm.vue'),
+    },
+    {
+      path: '/monthly-cards/:name',
+      name: 'MonthlyCardView',
+      meta: { monthlyCards: true, wide: true },
+      component: () => import('./pages/MonthlyCardForm.vue'),
+    },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
     // issue #358: management view, reviewers only (the server refuses everyone else too)
     {
@@ -68,6 +88,31 @@ export const router = createRouter({
       name: 'ManagementCards',
       meta: { reviewer: true },
       component: () => import('./pages/ManagementCards.vue'),
+    },
+    // issue #362: maintenance reports per machine. `reviewerOk`: a reviewer without an Employee enters too
+    {
+      path: '/maintenance',
+      name: 'MaintenanceMachines',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/MaintenanceMachines.vue'),
+    },
+    {
+      path: '/maintenance/machine/:equipment',
+      name: 'EquipmentMaintenance',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/EquipmentMaintenance.vue'),
+    },
+    {
+      path: '/maintenance/machine/:equipment/new',
+      name: 'MaintenanceReportNew',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/MaintenanceReportNew.vue'),
+    },
+    {
+      path: '/maintenance/record/:name',
+      name: 'MaintenanceView',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/MaintenanceView.vue'),
     },
     // issue #360: the in-app notifications inbox (the server lists only the user's own)
     {
@@ -99,6 +144,8 @@ router.beforeEach(async (to) => {
   }
   // an expired session: Frappe answers as Guest and resets the user_id cookie
   if (!ctx && !sessionUser()) return { name: 'Login' }
+  // whoever reads Monthly Cards in Desk opens them here, with or without an Employee or a portal role
+  if (to.meta.monthlyCards && ctx?.monthly_cards) return true
   if (ctx?.catalog_only) return CATALOG_ONLY_PAGES.includes(String(to.name)) || { name: 'Catalog' }
   if (!ctx || !canEnter(ctx, !!to.meta.reviewer || !!to.meta.reviewerOk))
     return { name: 'NoAccess' }
