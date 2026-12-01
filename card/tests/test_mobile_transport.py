@@ -18,7 +18,7 @@ from card import mobile_docs as md
 from card import mobile_transport as mt
 from card.cancel_reason import cancel_with_reason
 from card.tests.test_customer import _CustomerCardsBase
-from card.tests.transport_parties import company_paid
+from card.tests.transport_parties import company_paid, company_paid_values
 
 TRN = "Equipment Transport"
 EVERY_ROLE = (
@@ -34,6 +34,11 @@ EVERY_ROLE = (
 READERS = ("Card User", "Card Manager", "Accounts Manager", "System Manager")
 NON_READERS = ("Card Operator", "Card Supervisor", "Accounts User")
 LEVEL1 = {"Card Manager", "Accounts Manager", "System Manager"}
+
+
+def _paid(company):
+	"""The company pays and bears the cost: the case the transport price rule applies to."""
+	return {"responsibility": "Company bears the cost", **company_paid_values(company)}
 
 
 def _as(user, fn, *args, **kwargs):
@@ -378,12 +383,12 @@ class TestMobileTransport(_CustomerCardsBase):
 			with self.subTest(role=role):
 				frappe.set_user(self.users[role])
 				try:
-					payload = self._new_payload(amount=777)
+					payload = self._new_payload(amount=777, **_paid(self.company))
 					app = self._result_of(lambda: md.save_doc(TRN, payload))
 
 					def on_desk():
 						doc = frappe.new_doc(TRN)
-						doc.update(self._values(self.equipment, amount=777))
+						doc.update(self._values(self.equipment, amount=777, **_paid(self.company)))
 						doc.append("items", {"card_equipment": self.equipment.name})
 						doc.insert()
 

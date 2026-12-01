@@ -36,6 +36,14 @@ from card.mobile_docs import _check_modified, _has, _load, _messages, _require
 DOCTYPE = "Equipment Transport"
 PRINT_FORMAT = "Equipment Transport Print"
 ACCOUNTS_ROLE = "Accounts Manager"
+ROW_SERVER_FIELDS = (
+	"previous_assignment",
+	"created_assignment",
+	"movement",
+	"from_project",
+	"from_type",
+	"from_location",
+)
 
 
 def _workflow_info(doc):
@@ -155,6 +163,11 @@ def amend_transport(name: str):
 	doc = frappe.copy_doc(origin, ignore_no_copy=False)
 	doc.docstatus = 0
 	doc.amended_from = origin.name
+	# what the submit wrote on the machine rows (the assignments it made or closed) is not copied: the controller
+	# recomputes it on submit, and the cancel removed those assignments
+	for row in doc.get("items") or []:
+		for fieldname in ROW_SERVER_FIELDS:
+			row.set(fieldname, None)
 	doc.insert()
 	doc.reload()
 	return {"name": doc.name, "modified": str(doc.modified), "docstatus": 0, "messages": _messages()}
