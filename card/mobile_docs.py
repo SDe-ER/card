@@ -59,6 +59,32 @@ CONFIG = {
 		"search_fields": ("name", "equipment_name", "plate_no", "serial_no"),
 		"order_by": "equipment_name asc, name asc",
 	},
+	# phase (c), FR-207: the transport list (the amount is permlevel 0 on this DocType, so every reader sees it, as on
+	# Desk; the financial decision fields are permlevel 1 and read only)
+	"Equipment Transport": {
+		"list_fields": (
+			"name",
+			"date",
+			"project",
+			"company",
+			"transport_supplier",
+			"destination_type",
+			"responsibility",
+			"amount",
+			"docstatus",
+			"workflow_state",
+		),
+		"filter_fields": (
+			"company",
+			"project",
+			"transport_supplier",
+			"destination_type",
+			"responsibility",
+			"docstatus",
+		),
+		"search_fields": ("name", "project", "transport_supplier", "remarks"),
+		"order_by": "date desc, name desc",
+	},
 	"Card Equipment Assignment": {
 		"list_fields": (
 			"name",
@@ -235,6 +261,8 @@ def get_doc_form(doctype: str):
 
 
 def _field_readable(doctype, fieldname):
+	if fieldname == "docstatus":  # a standard column, not a DocField: filterable on a submittable DocType
+		return bool(frappe.get_meta(doctype).is_submittable)
 	df = frappe.get_meta(doctype).get_field(fieldname)
 	return bool(df) and _readable(doctype, df)
 
@@ -290,6 +318,10 @@ def list_docs(
 			continue
 		if not isinstance(value, str | int):
 			frappe.throw(_("Unsupported filter value"), frappe.ValidationError)
+		if key == "docstatus":
+			if str(value) not in ("0", "1", "2"):
+				frappe.throw(_("Unsupported filter value"), frappe.ValidationError)
+			value = int(value)
 		where[key] = value
 	text = cstr(txt).strip()
 	or_filters = None
@@ -536,6 +568,9 @@ def save_doc(doctype: str, data: str):
 		doc = _load(doctype, name)
 		doc.check_permission("write")
 		_check_modified(doc, payload.get("modified"))
+		if cint(doc.docstatus) != 0:
+			# a submitted or cancelled record changes only through its own actions (cancel, amend)
+			frappe.throw(_("Only a draft can be edited here."), frappe.ValidationError)
 		_apply(doc, payload)
 		doc.save()
 	else:

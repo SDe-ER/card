@@ -33,6 +33,7 @@ READ_ONLY = (
 	"card.mobile_docs.list_docs",
 	"card.mobile_docs.get_doc",
 	"card.mobile_docs.search_link",
+	"card.mobile_transport.get_transport_actions",
 	"card.mobile_monthly_cards.get_card_access",
 	"card.mobile_monthly_cards.list_cards",
 	"card.mobile_monthly_cards.get_card",
