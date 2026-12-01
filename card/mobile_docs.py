@@ -153,7 +153,7 @@ def _typed_fields(meta):
 def _column(parent, df, write_levels):
 	out = {
 		"fieldname": df.fieldname,
-		"label": _(df.label or df.fieldname),
+		"label": _(df.label or df.fieldname, context=parent),
 		"fieldtype": df.fieldtype,
 		"reqd": cint(df.reqd),
 		"read_only": cint(df.read_only),
@@ -183,7 +183,7 @@ def _form(doctype):
 		if df.fieldtype in LAYOUT:
 			if current["fields"]:
 				sections.append(current)
-			current = {"label": _(df.label) if df.label else "", "fields": []}
+			current = {"label": _(df.label, context=doctype) if df.label else "", "fields": []}
 			continue
 		if cint(df.permlevel) not in read:
 			continue

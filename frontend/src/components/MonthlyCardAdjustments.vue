@@ -66,6 +66,7 @@ const remove = (i: number) => (rows.value = rows.value.filter((_, at) => at !== 
           <FormControl
             v-model="row.adjustment_type"
             type="select"
+            :placeholder="__('Select', [], 'Card Mobile')"
             size="md"
             :options="typeOptions"
             :label="__('Type', [], 'Card Mobile')"
@@ -73,6 +74,7 @@ const remove = (i: number) => (rows.value = rows.value.filter((_, at) => at !== 
           <FormControl
             v-model="row.adjustment_date"
             type="date"
+            :placeholder="__('Select date', [], 'Card Mobile')"
             size="md"
             :label="__('Date', [], 'Card Mobile')"
           />
@@ -89,6 +91,7 @@ const remove = (i: number) => (rows.value = rows.value.filter((_, at) => at !== 
           <FormControl
             v-model="row.side"
             type="select"
+            :placeholder="__('Select', [], 'Card Mobile')"
             size="md"
             :options="sideOptions"
             :label="__('Card side', [], 'Card Mobile')"
@@ -105,6 +108,7 @@ const remove = (i: number) => (rows.value = rows.value.filter((_, at) => at !== 
             v-if="typeNames.length"
             :model-value="row.adjustment_type_ref || ''"
             type="select"
+            :placeholder="__('Select', [], 'Card Mobile')"
             size="md"
             :options="refOptions"
             :label="__('Adjustment type', [], 'Card Mobile')"

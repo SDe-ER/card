@@ -692,6 +692,7 @@ class TestMobileDocs(_CustomerCardsBase):
 		frappe.set_user(user)
 		try:
 			app = {o["value"] for o in md.search_link(EQUIPMENT, "cost_center", "")}
+			self.assertTrue(app, "the picker is not empty for a select-only user")
 			self.assertNotIn(other_cc, app)
 			self.assertEqual(app, self._desk_link("Cost Center", "", EQUIPMENT))
 		finally:
@@ -778,7 +779,7 @@ class TestMobileDocs(_CustomerCardsBase):
 				doc.insert()
 
 			self.assertEqual(app, self._result_of(on_desk))
-			self.assertNotEqual(app, "ok")
+			self.assertEqual(app, "PermissionError")
 		finally:
 			frappe.set_user("Administrator")
 

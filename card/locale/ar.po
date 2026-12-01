@@ -11705,3 +11705,11 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+msgctxt "Card Mobile"
+msgid "Select"
+msgstr "اختر"
+
+msgctxt "Card Mobile"
+msgid "Select date"
+msgstr "اختر التاريخ"
