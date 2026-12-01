@@ -7,14 +7,17 @@ import UpdateBanner from './components/UpdateBanner.vue'
 
 const route = useRoute()
 const withNav = computed(() => !['Login', 'NoAccess', 'NotFound'].includes(String(route.name)))
+// a page that uses the width of a wide screen (tables, a side panel) says so in its route meta
+const wide = computed(() => !!route.meta.wide)
 </script>
 
 <template>
   <FrappeUIProvider>
-    <!-- Phone UI only: on a wide screen the same UI sits in a centered 480 px column. -->
+    <!-- Phone UI: on a wide screen the same UI sits in a centered 480 px column, except a `wide` page. -->
     <div class="min-h-dvh bg-card-section">
       <div
-        class="app-column relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-card-canvas text-card-ink shadow-sm"
+        class="app-column relative mx-auto flex min-h-dvh w-full flex-col bg-card-canvas text-card-ink shadow-sm"
+        :class="wide ? 'max-w-[480px] lg:max-w-[1280px]' : 'max-w-[480px]'"
       >
         <UpdateBanner />
         <main class="flex-1 overflow-x-clip" :class="withNav ? 'pb-nav' : ''">
@@ -27,7 +30,7 @@ const withNav = computed(() => !['Login', 'NoAccess', 'NotFound'].includes(Strin
             </Transition>
           </RouterView>
         </main>
-        <BottomNav v-if="withNav" />
+        <BottomNav v-if="withNav" :class="wide ? 'lg:hidden' : ''" />
       </div>
     </div>
   </FrappeUIProvider>

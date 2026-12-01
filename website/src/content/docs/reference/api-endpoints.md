@@ -40,6 +40,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
+| [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
@@ -404,7 +405,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 - `get_equipment_diesel` — The diesel figures of one machine over a rolling window of 7 to 90 days. Everyone gets ``BASE_KEYS``; only a Card Manager or System Manager also gets the standard rate, the deviation and the threshold (``MANAGER_KEYS``) and the warning state. A role without them gets ``state`` ``measured`` or ``not_enough_data`` only. No money. ``today`` is the server date (the form's latest date) and ``max_litres`` the limit of one fill.
 - `list_equipment_fills` — The fill log of one machine, newest first, as ``{"rows", "has_more"}``: ``name``, ``date``, ``litres``, ``docstatus`` (0 is a draft waiting for approval in Desk, 1 is submitted) and ``project``. Cancelled fills are left out, and the user's Project User Permissions apply. Never a price, an amount, a supplier or an invoice.
-- `register_diesel_fill` — Record a diesel fill of one machine as a DRAFT Project Diesel Fill, for a Card Manager or System Manager only. Nothing is submitted or approved: the operations review and the submit stay in CARD Desk. The draft is saved with the normal permissions and rules of the Desk form; the price is set by the server from the company price and never returned. The fill goes to the project the machine was on that day. ``request_id`` is the key the form made when it opened: the same key for the same machine returns the draft already made (``status`` ``existing``), checked under a lock on the machine; a second fill with the same litres but another key is a new fill. Answers ``{"name", "status", "warnings"}``, ``warnings`` being the project-assignment notices of the save.
+- `register_diesel_fill` — Record a diesel fill of one machine as a DRAFT Project Diesel Fill, for a Card Manager or System Manager only. Nothing is submitted or approved: the operations review and the submit stay in CARD Desk. The draft is saved with the normal permissions and rules of the Desk form; the price is set by the server from the company price and never returned. The fill goes to the project the machine was on that day, which must be one of the user's permitted projects. ``request_id`` is the key the form made when it opened: the same key for the same machine returns the draft already made (``status`` ``existing``) when litres and date are the same, and is refused when they differ, checked with locking reads under a lock on the machine; a second fill with the same litres but another key is a new fill. Answers ``{"name", "status", "warnings"}``, ``warnings`` being the project-assignment notices of the save.
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>
@@ -420,6 +421,33 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `list_all_equipment` — Every machine that is not ended (stopped and in-maintenance machines stay in the fleet) in the user's permitted companies and projects, whoever operates it, with optional filters, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS machines matched). No money. ``ownership`` (permlevel 1) is returned, offered and accepted only for a user who reads that level.
 - `list_monthly_cards` — Monthly cards of a period (default: the current month), draft and submitted, as ``{"rows", "truncated"}`` (``truncated`` is true when more than MAX_ROWS cards matched). No amount for any role (DEC-20261128-004); a Card Supervisor gets only the allowlisted fields (DEC-20261128-003).
 - `list_projects` — One row per project of the permitted scope: machines now on it and the period's working hours and cards. No revenue, cost or result for any role (DEC-20261128-004).
+
+
+<h2 id="card-mobile-monthly-cards"><code>card.mobile_monthly_cards</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_monthly_cards.get_card_access` | GET | none |
+| `card.mobile_monthly_cards.list_cards` | GET | `company: str \| None = None`<br/>`project: str \| None = None`<br/>`equipment: str \| None = None`<br/>`year: int \| None = None`<br/>`month: str \| None = None`<br/>`shift: str \| None = None`<br/>`docstatus: int \| None = None`<br/>`workflow_state: str \| None = None`<br/>`txt: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_monthly_cards.get_card` | GET | `name: str` |
+| `card.mobile_monthly_cards.search_options` | GET | `doctype: str`<br/>`txt: str \| None = None` |
+| `card.mobile_monthly_cards.get_new_card_defaults` | GET | `equipment: str`<br/>`month: str`<br/>`year: int`<br/>`project: str \| None = None` |
+| `card.mobile_monthly_cards.save_card` | POST | `data: str` |
+| `card.mobile_monthly_cards.amend_card` | POST | `name: str` |
+| `card.mobile_monthly_cards.submit_card` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_monthly_cards.run_workflow_action` | POST | `name: str`<br/>`action: str`<br/>`reason: str \| None = None`<br/>`modified: str \| None = None` |
+| `card.mobile_monthly_cards.delete_card` | POST | `name: str` |
+
+- `get_card_access` — Which Monthly Cards screen the signed-in user gets and what the roles allow (the screen only draws it; every write endpoint checks again). Reads only.
+- `list_cards` — The monthly cards the user may read, newest period first, as Desk's list shows them (``{"rows", "start", "page_length", "has_more"}``). The amounts are in a row only for a user who reads permlevel 1.
+- `get_card` — One monthly card with its day rows and additions/deductions, as Desk's form loads it for this user, and the actions the user may take on it. Reads only.
+- `search_options` — Desk's link search of the equipment and operator fields (``frappe.get_list``: the user's own read right, Company and Employee User Permissions), as ``[{"value", "label"}]``. Reads only.
+- `get_new_card_defaults` — For a new card: what Desk's form fills in once the equipment, month and year are chosen: the projects the approved transports put the machine on, the days it was on the project, the machine's own location and operator (fields the user may read), the cards that already exist for the same period, and the stop reasons and addition/deduction types of the machine's company. Reads only; needs create on Monthly Cards.
+- `save_card` — Create a draft card, save a draft, or save the days/additions/deductions/location of an open-month card.
+- `amend_card` — Desk's Amend of a cancelled card: a new draft that copies it (``amended_from`` = the cancelled card, the server computed and approval fields not copied), then saved at once; edit it as any draft. Needs the amend right on the cancelled card and the create right on Monthly Cards (the insert checks it); a card is amended once.
+- `submit_card` — Desk's Submit (the card's approval) on a draft card, when no Workflow is active. The month-end rule, the creator-never-approves rule and the approval tier are the controller's, run by ``submit``.
+- `run_workflow_action` — Desk's Workflow action button (Send for Review, Approve, Return for Correction) when a Workflow is active. Return for Correction goes through the card's own method with its mandatory reason; the others through Frappe's ``apply_workflow``, which checks the transition, the role and the document permission.
+- `delete_card` — Desk's Delete of a draft card (the right is the DocType's: System Manager).
 
 
 <h2 id="card-mobile-my-cards"><code>card.mobile_my_cards</code></h2>

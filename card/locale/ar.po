@@ -11099,3 +11099,234 @@ msgstr "معرّف طلب العميل"
 #: card/mobile_diesel.py
 msgid "This form was already saved as fill {0} with other values. Open it in Card Desk to change it."
 msgstr "هذا النموذج حُفظ من قبل كتعبئة {0} بقيم مختلفة. افتحها في Card Desk لتعديلها."
+
+#: frontend/src/pages/MonthlyCards.vue (phase a, DEC-20261130-002)
+
+msgctxt "Card Mobile"
+msgid "A card already exists for the same equipment and month:"
+msgstr "يوجد كارت لنفس المعدة والشهر:"
+
+msgctxt "Card Mobile"
+msgid "Add a row"
+msgstr "إضافة صف"
+
+msgctxt "Card Mobile"
+msgid "Additions"
+msgstr "الإضافات"
+
+msgctxt "Card Mobile"
+msgid "Additions and deductions"
+msgstr "الإضافات والخصومات"
+
+msgctxt "Card Mobile"
+msgid "Adjustment type"
+msgstr "نوع التسوية"
+
+msgctxt "Card Mobile"
+msgid "Amend"
+msgstr "تعديل بكارت جديد"
+
+msgctxt "Card Mobile"
+msgid "Amount"
+msgstr "المبلغ"
+
+msgctxt "Card Mobile"
+msgid "Approve this card?"
+msgstr "اعتماد هذا الكارت؟"
+
+msgctxt "Card Mobile"
+msgid "Approved by"
+msgstr "اعتمده"
+
+msgctxt "Card Mobile"
+msgid "Approved by its own preparer; marked for review."
+msgstr "اعتمده من أعدّه؛ مُعلَّم للمراجعة."
+
+msgctxt "Card Mobile"
+msgid "Cancel the card"
+msgstr "إلغاء الكارت"
+
+msgctxt "Card Mobile"
+msgid "Cancel with this reason"
+msgstr "إلغاء بهذا السبب"
+
+msgctxt "Card Mobile"
+msgid "Card number"
+msgstr "رقم الكارت"
+
+msgctxt "Card Mobile"
+msgid "Card number or equipment"
+msgstr "رقم الكارت أو المعدة"
+
+msgctxt "Card Mobile"
+msgid "Card side"
+msgstr "جهة الكارت"
+
+msgctxt "Card Mobile"
+msgid "Cash payment"
+msgstr "دفعة نقدية"
+
+msgctxt "Card Mobile"
+msgid "Choose the equipment and the month to list the days."
+msgstr "اختر المعدة والشهر لعرض الأيام."
+
+msgctxt "Card Mobile"
+msgid "Close"
+msgstr "إغلاق"
+
+msgctxt "Card Mobile"
+msgid "Customer net amount"
+msgstr "صافي العميل"
+
+msgctxt "Card Mobile"
+msgid "Day status"
+msgstr "حالة اليوم"
+
+msgctxt "Card Mobile"
+msgid "Deductions"
+msgstr "الخصومات"
+
+msgctxt "Card Mobile"
+msgid "Delete"
+msgstr "حذف"
+
+msgctxt "Card Mobile"
+msgid "Delete this draft card?"
+msgstr "حذف هذا الكارت المسودة؟"
+
+msgctxt "Card Mobile"
+msgid "Description"
+msgstr "الوصف"
+
+msgctxt "Card Mobile"
+msgid "Every state"
+msgstr "كل الحالات"
+
+msgctxt "Card Mobile"
+msgid "Its days and amounts are then frozen."
+msgstr "بعدها تتجمد أيامه ومبالغه."
+
+msgctxt "Card Mobile"
+msgid "Location"
+msgstr "الموقع"
+
+msgctxt "Card Mobile"
+msgid "Net amount"
+msgstr "الصافي"
+
+msgctxt "Card Mobile"
+msgid "New card"
+msgstr "كارت جديد"
+
+msgctxt "Card Mobile"
+msgid "New monthly card"
+msgstr "كارت شهري جديد"
+
+msgctxt "Card Mobile"
+msgid "No additions or deductions."
+msgstr "لا توجد إضافات أو خصومات."
+
+msgctxt "Card Mobile"
+msgid "No days to record: the machine has no approved transport in this month."
+msgstr "لا توجد أيام للتسجيل: ليس للمعدة نقل معتمد في هذا الشهر."
+
+msgctxt "Card Mobile"
+msgid "No results."
+msgstr "لا توجد نتائج."
+
+msgctxt "Card Mobile"
+msgid "No stop reason"
+msgstr "بدون سبب توقف"
+
+msgctxt "Card Mobile"
+msgid "Operator"
+msgstr "المشغّل"
+
+msgctxt "Card Mobile"
+msgid "Print"
+msgstr "طباعة"
+
+msgctxt "Card Mobile"
+msgid "Provisional: the month is open and the card is not finally approved."
+msgstr "مؤقت: الشهر مفتوح والكارت لم يُعتمد نهائيًا."
+
+msgctxt "Card Mobile"
+msgid "Reopen"
+msgstr "إعادة فتح"
+
+msgctxt "Card Mobile"
+msgid "Reopen for open month"
+msgstr "إعادة الفتح للشهر المفتوح"
+
+msgctxt "Card Mobile"
+msgid "Returned for correction"
+msgstr "أُعيد للتصحيح"
+
+msgctxt "Card Mobile"
+msgid "Save"
+msgstr "حفظ"
+
+msgctxt "Card Mobile"
+msgid "Search"
+msgstr "بحث"
+
+msgctxt "Card Mobile"
+msgid "Shift type"
+msgstr "نوع الوردية"
+
+msgctxt "Card Mobile"
+msgid "State"
+msgstr "الحالة"
+
+msgctxt "Card Mobile"
+msgid "Stop details"
+msgstr "تفاصيل التوقف"
+
+msgctxt "Card Mobile"
+msgid "Stop reason"
+msgstr "سبب التوقف"
+
+msgctxt "Card Mobile"
+msgid "Stopped hours"
+msgstr "ساعات التوقف"
+
+msgctxt "Card Mobile"
+msgid "Submit"
+msgstr "اعتماد"
+
+msgctxt "Card Mobile"
+msgid "Submit this card?"
+msgstr "اعتماد هذا الكارت؟"
+
+msgctxt "Card Mobile"
+msgid "Submitting is the approval of the card. Its days and amounts are then frozen."
+msgstr "الاعتماد هو موافقة الكارت. بعده تتجمد أيامه ومبالغه."
+
+msgctxt "Card Mobile"
+msgid "The search failed. Try again."
+msgstr "فشل البحث. حاول مرة أخرى."
+
+msgctxt "Card Mobile"
+msgid "Type"
+msgstr "النوع"
+
+#: card/mobile_monthly_cards.py
+
+msgid "Only a cancelled monthly card is amended."
+msgstr "لا يُعدَّل إلا كارت شهري ملغى."
+
+msgid "Monthly card {0} was already amended."
+msgstr "الكارت الشهري {0} تم تعديله من قبل."
+
+msgid "Monthly card {0} cannot be edited in its current state."
+msgstr "لا يمكن تعديل الكارت الشهري {0} في حالته الحالية."
+
+msgid "Only a draft monthly card is deleted."
+msgstr "لا يُحذف إلا كارت شهري مسودة."
+
+msgid "No workflow is active for monthly cards."
+msgstr "لا يوجد سير عمل مفعّل للكروت الشهرية."
+
+msgctxt "Card Mobile"
+msgid "Rebuild the days? The hours typed are cleared."
+msgstr "إعادة إنشاء الأيام؟ سيتم مسح الساعات المكتوبة."

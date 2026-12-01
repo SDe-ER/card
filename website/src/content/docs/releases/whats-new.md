@@ -27,6 +27,14 @@ the server. When a new version is ready, a banner offers an **Update** button. S
 amounts in Card Mobile will follow exactly what the same user can read on Card Desk, and that a Card Operator never
 sees an amount. No screen shows an amount yet, and this change adds none.
 
+- **2026-11-30 — Card Mobile has the monthly cards, with the same permissions as Card Desk.** A user who can work on
+  monthly cards in Desk can now list them, create and edit a draft, enter the days and the additions and deductions,
+  submit, return for correction, cancel with a reason, amend and print them on the phone, and on a wide screen with a
+  table and a side panel. The month-end rule and the rule that the preparer of a card cannot approve it apply as in Desk.
+  Amounts appear only for the roles that read them in Desk (Card User, Card Manager, Accounts Manager, System
+  Manager); a Card Operator never sees an amount. No role or permission is added. After the update, an administrator
+  must rebuild Card Mobile with `bench build --app card`.
+
 ## v4.18.0 — 2026-11-30
 
 Minor release on top of v4.17.0. It adds a notifications inbox, a diesel screen for each machine and a read-only view of an operator's own monthly cards to Card Mobile. It adds no role and no permission, Card posts no accounting entry, and Card Mobile shows no money. `Project Diesel Fill` gets one new hidden field, `client_request_id`; `bench migrate` adds it. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.

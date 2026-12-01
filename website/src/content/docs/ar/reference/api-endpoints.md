@@ -40,6 +40,7 @@ sidebar:
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
+| [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
@@ -306,6 +307,22 @@ sidebar:
 | `card.mobile_management.list_all_equipment` | GET | `ownership: str \| None = None`<br/>`project: str \| None = None`<br/>`status: str \| None = None` |
 | `card.mobile_management.list_monthly_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
 | `card.mobile_management.list_projects` | GET | `year: int \| None = None`<br/>`month: int \| None = None` |
+
+
+<h2 id="card-mobile-monthly-cards"><code>card.mobile_monthly_cards</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_monthly_cards.get_card_access` | GET | لا يوجد |
+| `card.mobile_monthly_cards.list_cards` | GET | `company: str \| None = None`<br/>`project: str \| None = None`<br/>`equipment: str \| None = None`<br/>`year: int \| None = None`<br/>`month: str \| None = None`<br/>`shift: str \| None = None`<br/>`docstatus: int \| None = None`<br/>`workflow_state: str \| None = None`<br/>`txt: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_monthly_cards.get_card` | GET | `name: str` |
+| `card.mobile_monthly_cards.search_options` | GET | `doctype: str`<br/>`txt: str \| None = None` |
+| `card.mobile_monthly_cards.get_new_card_defaults` | GET | `equipment: str`<br/>`month: str`<br/>`year: int`<br/>`project: str \| None = None` |
+| `card.mobile_monthly_cards.save_card` | POST | `data: str` |
+| `card.mobile_monthly_cards.amend_card` | POST | `name: str` |
+| `card.mobile_monthly_cards.submit_card` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_monthly_cards.run_workflow_action` | POST | `name: str`<br/>`action: str`<br/>`reason: str \| None = None`<br/>`modified: str \| None = None` |
+| `card.mobile_monthly_cards.delete_card` | POST | `name: str` |
 
 
 <h2 id="card-mobile-my-cards"><code>card.mobile_my_cards</code></h2>

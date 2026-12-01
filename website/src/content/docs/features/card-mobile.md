@@ -242,6 +242,36 @@ Added after release v4.17.0. An operator opens **My monthly cards** from the hom
 - A card holds one shift and one total of working hours. The split into day and night hours exists only on the
   [daily log](/card/features/daily-logs/).
 
+### Monthly cards (full editor)
+
+Added after release v4.18.0. A user who can work on monthly cards in Card Desk can do the same in Card Mobile, with the
+same permissions. Open **Monthly cards** from the home screen or from the bottom bar (`/cdms/monthly-cards`).
+
+| Screen | What it does |
+|---|---|
+| Monthly cards | The list with the Desk filters: year, month, state and a search by card number or equipment. A phone shows one row per card; a wide screen (1024 px and up) shows a table |
+| Monthly card | The machine, period, project, shift, location and operator; the **days** grid (day status, hours, stopped hours, stop reason, notes); the **additions and deductions**; the state and totals in a side panel on a wide screen |
+
+What each button does follows the card's state and the user's roles, exactly as in Desk:
+
+| Action | Who and when |
+|---|---|
+| New card, Save | A user with the create and write rights (Card User, Card Manager, System Manager). A new card lists the days the machine was on its project in that month; the server calculates every total on save |
+| Submit | A draft card, a user with the submit right (Card Manager, System Manager). Submitting is the approval. It is refused before the card's month has ended, and when the user prepared the card and the company rule is **Refuse** |
+| Workflow actions | When a workflow is active for monthly cards, its actions replace Submit; **Return for Correction** asks for a reason |
+| Approve | An open-month card (reopened for its month) after the month has ended |
+| Reopen for open month | System Manager, a card of a month that has not ended |
+| Cancel the card | A submitted card; the reason is required |
+| Amend | A cancelled card that was not amended yet: a new draft that copies it |
+| Delete | A draft card, System Manager only |
+| Print | The standard PDF of the card print format |
+
+Amounts follow the Desk permissions exactly. The amount, additions, deductions and net amount of a card are shown only
+to a user whose roles read the money fields of the card in Desk (Card User, Card Manager, Accounts Manager and System
+Manager). A Card Operator never sees an amount, and a Card Supervisor keeps the read-only hours list. The server removes
+a field the user cannot read before it answers; the screen does not hide it. An Accounts Manager can read and print a
+card but not change it. Cash payments of a row are shown, and are handled in a later phase.
+
 ### Diesel of one machine
 
 Open a machine from **Fleet** (review roles) or from your own machine list on the home screen to see its **Diesel**
