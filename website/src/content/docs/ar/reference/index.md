@@ -15,9 +15,9 @@ sidebar:
 
 | | |
 |---|---|
-| [أنواع المستندات](/card/ar/reference/doctypes/card-adjustment-type/) | 49 |
+| [أنواع المستندات](/card/ar/reference/doctypes/card-adjustment-type/) | 50 |
 | [التقارير](/card/ar/reference/reports/) | 28 |
-| [نقاط الـ API](/card/ar/reference/api-endpoints/) | 121 |
+| [نقاط الـ API](/card/ar/reference/api-endpoints/) | 127 |
 
 
 ## أنواع المستندات
@@ -47,6 +47,7 @@ sidebar:
 | [مورد المعدات](/card/ar/reference/doctypes/card-equipment-supplier/) | مستند |
 | [نوع المعدة](/card/ar/reference/doctypes/card-equipment-type/) | مستند |
 | [مركز تكلفة المكان](/card/ar/reference/doctypes/card-location-cost-center/) | جدول فرعي (صفوف داخل مستند آخر) |
+| [بلاغ صيانة](/card/ar/reference/doctypes/card-maintenance-report/) | مستند |
 | [كارت التشغيل الشهري](/card/ar/reference/doctypes/card-monthly-card/) | قابل للتقديم (مسودة ← مقدَّم ← ملغى) |
 | [إضافة/خصم الكارت الشهري](/card/ar/reference/doctypes/card-monthly-card-adjustment/) | جدول فرعي (صفوف داخل مستند آخر) |
 | [يوم الكارت الشهري](/card/ar/reference/doctypes/card-monthly-card-day/) | جدول فرعي (صفوف داخل مستند آخر) |

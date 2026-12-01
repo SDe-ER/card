@@ -39,6 +39,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
+| [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
@@ -406,6 +407,25 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_equipment_diesel` — The diesel figures of one machine over a rolling window of 7 to 90 days. Everyone gets ``BASE_KEYS``; only a Card Manager or System Manager also gets the standard rate, the deviation and the threshold (``MANAGER_KEYS``) and the warning state. A role without them gets ``state`` ``measured`` or ``not_enough_data`` only. No money. ``today`` is the server date (the form's latest date) and ``max_litres`` the limit of one fill.
 - `list_equipment_fills` — The fill log of one machine, newest first, as ``{"rows", "has_more"}``: ``name``, ``date``, ``litres``, ``docstatus`` (0 is a draft waiting for approval in Desk, 1 is submitted) and ``project``. Cancelled fills are left out, and the user's Project User Permissions apply. Never a price, an amount, a supplier or an invoice.
 - `register_diesel_fill` — Record a diesel fill of one machine as a DRAFT Project Diesel Fill, for a Card Manager or System Manager only. Nothing is submitted or approved: the operations review and the submit stay in CARD Desk. The draft is saved with the normal permissions and rules of the Desk form; the price is set by the server from the company price and never returned. The fill goes to the project the machine was on that day, which must be one of the user's permitted projects. ``request_id`` is the key the form made when it opened: the same key for the same machine returns the draft already made (``status`` ``existing``) when litres and date are the same, and is refused when they differ, checked with locking reads under a lock on the machine; a second fill with the same litres but another key is a new fill. Answers ``{"name", "status", "warnings"}``, ``warnings`` being the project-assignment notices of the save.
+
+
+<h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_maintenance.list_maintenance_equipment` | GET | none |
+| `card.mobile_maintenance.get_maintenance_summary` | GET | `equipment: str` |
+| `card.mobile_maintenance.list_maintenance` | GET | `equipment: str`<br/>`maintenance_type: str \| None = None`<br/>`status: str \| None = None`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_maintenance.get_maintenance` | GET | `name: str` |
+| `card.mobile_maintenance.report_maintenance` | POST | `equipment: str`<br/>`maintenance_type: str`<br/>`description: str`<br/>`machine_stopped: int = 0` |
+| `card.mobile_maintenance.set_maintenance_status` | POST | `name: str`<br/>`status: str`<br/>`closing_notes: str \| None = None` |
+
+- `list_maintenance_equipment` — The machines the caller can open the maintenance view of, as ``{"rows", "truncated"}``: an operator's own machines, a reviewer's fleet (not ended). Each row carries the number of open (not closed) reports.
+- `get_maintenance_summary` — One machine's maintenance view: the next-service block (derived hours, see ``card.maintenance_hours``), the counts of its reports by status and type, and what the caller may do. No money.
+- `list_maintenance` — The reports of one machine, newest first, paged on the server, as ``{"rows", "start", "page_length", "has_more"}``. The DocType permissions and row rules apply (``frappe.get_list``). No money.
+- `get_maintenance` — One report with who and when of each step and the actions the caller may take. No money.
+- `report_maintenance` — Report a problem on one machine. Everything else (company, project, reporter, time, hours) is set by the server. The same user repeating the same open report within ten minutes gets the existing one back.
+- `set_maintenance_status` — Move a report one step: Reported to Under repair (Card Supervisor, Card Manager) or Under repair to Closed (Card Manager only). The controller enforces the order and the role; this call only asks.
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>

@@ -56,6 +56,7 @@ ERPNext. وتُنفَّذ عمليات الترحيل والاعتماد بصل�
 | تعبئة ديزل للمشروع | System Manager وCard Manager وCard User وAccounts Manager | System Manager وCard Manager وCard User | System Manager وCard Manager |
 | اليومية | System Manager وCard Manager وCard Supervisor وCard User وCard Operator (سجلاته) | System Manager وCard Manager وCard Supervisor وCard Operator (سجلاته) | مثل الكتابة |
 | قراءة عداد المعدة | Card Manager وCard Supervisor وCard User | Card Manager وCard Supervisor | Card Manager وCard Supervisor |
+| بلاغ صيانة | Card Operator (معداته) وCard Supervisor وCard Manager وSystem Manager | الكتابة: Card Supervisor وCard Manager وSystem Manager. الإنشاء: Card Operator وCard Supervisor وCard Manager وSystem Manager. الحذف: System Manager. رابط إصلاح الأصل: Card Manager وSystem Manager | — (لا يُقدَّم) |
 | اتفاقية أسعار المعدة | System Manager وCard Manager وAccounts Manager وCard User | System Manager وCard Manager | System Manager وCard Manager |
 | سبب توقف المعدة | System Manager وCard Manager وCard Supervisor وCard User وAccounts Manager | System Manager وCard Manager | — |
 | طلب احتياجات معدة | System Manager وCard Manager وCard Supervisor وCard Operator وCard User | System Manager وCard Manager وCard Supervisor وCard Operator | الاعتماد: مثل الكتابة. الإلغاء: System Manager وCard Manager وCard Supervisor |

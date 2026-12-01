@@ -1285,6 +1285,73 @@ CASES = {
 		denied=((), ("Card Supervisor",), ("Card Operator",), ("Card User",)),
 		operator=True,
 	),
+	# ---------- maintenance reports (issue #362, FR-203) ----------
+	"card.mobile_maintenance.list_maintenance_equipment": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Operator (own machines, Active Employee), Card Supervisor, Card Manager or System Manager; no money",
+		isolation="card.mobile_scope.scoped_rows for a reviewer (permitted companies and Project User Permissions); an operator's own machines (card.daily_log._operator_equipment_on); open report counts through frappe.get_list",
+		cross=lambda c: {},
+		expect="no_leak",
+		denied=((), ("Card User",)),
+		operator=True,
+	),
+	"card.mobile_maintenance.get_maintenance_summary": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Operator (own machine only), Card Supervisor, Card Manager or System Manager; derived next-service hours only, never a meter reading row; no money",
+		isolation="equipment scope first (scoped_rows for a reviewer, own machines for an operator; another company's or an unknown machine is refused alike), then frappe.get_list on the DocType",
+		cross=lambda c: {"equipment": c.eq_b},
+		own=lambda c: {"equipment": c.eq_a},
+		denied=((), ("Card User",)),
+		operator=True,
+	),
+	"card.mobile_maintenance.list_maintenance": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Operator (own machine only), Card Supervisor, Card Manager or System Manager; server-side paging of at most 50 rows; no money",
+		isolation="equipment scope first (as get_maintenance_summary), then frappe.get_list on Card Maintenance Report (DocPerm, Company User Permission, operator row rule); people shown by full name only",
+		cross=lambda c: {"equipment": c.eq_b},
+		own=lambda c: {"equipment": c.eq_a},
+		denied=((), ("Card User",)),
+		operator=True,
+	),
+	"card.mobile_maintenance.get_maintenance": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Operator (own machine only), Card Supervisor, Card Manager or System Manager; read on the report; no money",
+		isolation="doc.check_permission(read): Company User Permission, the report's company scope and the operator row rule; an unknown name answers like another company's",
+		cross=lambda c: {"name": c.mnt_b},
+		own=lambda c: {"name": c.mnt_a},
+		denied=((), ("Card User",)),
+		operator=True,
+	),
+	"card.mobile_maintenance.report_maintenance": Case(
+		method=POST,
+		roles=("Card Supervisor",),
+		gate="Card Operator (own machine only), Card Supervisor, Card Manager or System Manager; create on Card Maintenance Report",
+		isolation="equipment scope first; the controller sets company, project, reporter, time and hours on the server and refuses a company the user may not use",
+		effects="Creates one Card Maintenance Report in status Reported (a repeat within ten minutes returns the existing one); no Asset, Asset Repair, stock or GL record",
+		writes=True,
+		cross=lambda c: {"equipment": c.eq_b, "maintenance_type": "Corrective", "description": "BOLA probe"},
+		own=lambda c: {"equipment": c.eq_a, "maintenance_type": "Corrective", "description": "BOLA allowed"},
+		denied=((), ("Card User",)),
+		operator=True,
+		allowed=True,
+	),
+	"card.mobile_maintenance.set_maintenance_status": Case(
+		method=POST,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager (a Card Operator is refused); write on the report; Under repair by a Card Supervisor or Card Manager, Closed by a Card Manager only and never by the person who reported it (checked again in the controller)",
+		isolation="doc.check_permission(read and write): Company User Permission, the report's company scope and the Project User Permission on the stored project",
+		effects="Moves one Card Maintenance Report one step and stamps who and when; never writes an Asset Repair",
+		writes=True,
+		cross=lambda c: {"name": c.mnt_b, "status": "Under repair"},
+		own=lambda c: {"name": c.mnt_a, "status": "Under repair"},
+		denied=((), ("Card Operator",), ("Card User",)),
+		operator=True,
+		allowed=True,
+	),
 	"card.mobile.set_language": Case(
 		method=POST,
 		roles=("Card Operator",),
@@ -1840,6 +1907,21 @@ class TestBolaMatrix(IntegrationTestCase):
 			for tag, company, project in (
 				("BOLA-A-" + token, c.A, c.proj_a),
 				(b, c.B, c.proj_b),
+			)
+		)
+		c.mnt_a, c.mnt_b = (
+			self._raw(
+				"Card Maintenance Report",
+				name,
+				company=company,
+				equipment=equipment,
+				maintenance_type="Corrective",
+				status="Reported",
+				description="BOLA fixture",
+			)
+			for name, company, equipment in (
+				(f"CMR-BOLA-A-{token}", c.A, c.eq_a),
+				(f"CMR-{b}", c.B, c.eq_b),
 			)
 		)
 		if not frappe.db.exists("Role", SERVICE_ROLE):

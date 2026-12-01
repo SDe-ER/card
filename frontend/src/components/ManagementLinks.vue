@@ -5,6 +5,7 @@ const links = [
   { to: { name: 'ManagementFleet' }, icon: 'lucide-truck', label: 'Fleet' },
   { to: { name: 'ManagementProjects' }, icon: 'lucide-folder-kanban', label: 'Projects' },
   { to: { name: 'ManagementCards' }, icon: 'lucide-calendar-days', label: 'Monthly cards' },
+  { to: { name: 'MaintenanceMachines' }, icon: 'lucide-wrench', label: 'Maintenance' },
 ]
 // a role that reads the cards in Desk gets the full editor (phase a); a Card Supervisor keeps the hours list
 const props = defineProps<{ cards?: boolean }>()

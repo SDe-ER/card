@@ -15,6 +15,38 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile: maintenance reports per machine** (issue #362, FR-203; Owner decision DEC-20261129-003 item 6, schema
+  addition approved). New DocType `Card Maintenance Report` (module Card, `CMR-.#####`, not submittable, no Workflow):
+  an operator reports a problem on a machine he operates, a Card Supervisor sets it **Under repair**, only a Card
+  Manager (or System Manager) **closes** it. The controller enforces the order (`Reported` to `Under repair` to
+  `Closed`), the role of each step and the server-written fields (company, project, reporter, who and when of each
+  step, the hour snapshots), so Desk, REST and the phone obey the same rules; a closed report is frozen. An optional
+  `Asset Repair` link (permission level 1, Card Manager and System Manager) is only read: it must belong to the same
+  company and to the equipment's Asset, and CARD never creates, edits or submits an Asset, Asset Repair, Asset
+  Maintenance or Asset Maintenance Log. No amount, cost, stock or GL field exists on the report.
+  Separation of duties (Owner principle DEC-20261129-003 item 2e, applied to this record): the person who reported a
+  report can never close it, even as Card Manager or System Manager (controller, so REST obeys it too). The row rule
+  also applies the Project User Permission to the stored project of a saved report and to the machine's own project
+  for a new one (never the project the client sends), and an operator keeps reading the reports he wrote after the
+  monthly card of the machine changes. Linking an Asset Repair needs read on it, and every refusal reads alike.
+  New module `card/maintenance_hours.py`: the next service of a machine is derived on every read (never stored) from the
+  service interval, the last service (the later of the latest closed Preventive report and the machine's own
+  `last_service_*` fields), the latest submitted meter reading and the submitted card hours after it (the meter value of
+  a closed report is worked out at read time from the readings and the card days submitted so far, not from the
+  snapshot stored at the close; a service meter newer than the latest reading falls back to the card hours since the
+  service date); a warning shows
+  when 50 h or fewer remain, overdue below zero; a meter reset or a reading below the baseline gives no number.
+  New endpoints in `card/mobile_maintenance.py`: GET `list_maintenance_equipment`, `get_maintenance_summary`,
+  `list_maintenance`, `get_maintenance`; POST `report_maintenance` (idempotent for ten minutes) and
+  `set_maintenance_status`. Row rules in the DocType hooks: company scope plus, for an operator, his own machines
+  only (`card.daily_log._operator_equipment_on`). New Card Mobile screens (`/cdms/maintenance`). Pull request #390.
+  Permissions: new DocPerms on the new DocType only (Card Operator read and create; Card Supervisor read, write and
+  create; Card Manager read, write, create and report; System Manager also delete; permission level 1: Card Manager
+  and System Manager read and write); no existing DocPerm or role changed; nobody holds share, export or print. Data:
+  one new table, no patch, no backfill. Accounting: none. API: six new methods with explicit `methods=`. Rollback:
+  revert the pull request; the empty table can stay (a site with reports keeps them until a person deletes them).
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

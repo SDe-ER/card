@@ -18,7 +18,15 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-11-30 — Report a machine problem from the phone, and see when the next service is due.** In Card Mobile, an
+  operator can report a problem on a machine he operates (what happened, preventive or corrective, and whether the
+  machine stopped) and read that machine's maintenance history. A Card Supervisor sets the report **Under repair**;
+  only a Card Manager closes it, and the screen shows who did each step and when. Each machine shows how many hours
+  are left to its next service, and a warning when 50 hours or fewer remain. The hours come from the machine's service
+  interval, its last service, its latest meter reading and its card hours. Maintenance reports hold no cost and no
+  amount. This adds one new document type, **Card Maintenance Report**, with its own permissions; no existing role or
+  permission changed, and Card creates or changes nothing in the ERPNext Asset or repair documents.
+  See [Card Mobile](/card/features/card-mobile/#maintenance-reports).
 
 ## v4.19.0 — 2026-12-01
 
