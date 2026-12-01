@@ -244,7 +244,7 @@ Added after release v4.17.0. An operator opens **My monthly cards** from the hom
 
 ### Monthly cards (full editor)
 
-Added after release v4.18.0. A user who can work on monthly cards in Card Desk can do the same in Card Mobile, with the
+Added in release v4.19.0. A user who can work on monthly cards in Card Desk can do the same in Card Mobile, with the
 same permissions. Open **Monthly cards** from the home screen or from the bottom bar (`/cdms/monthly-cards`).
 
 | Screen | What it does |

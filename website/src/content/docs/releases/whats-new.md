@@ -18,14 +18,18 @@ per site.
 
 ## Next release (merged, not yet released)
 
-### 2026-11-30 — Card Mobile can be installed as an app
+_Nothing yet._
 
-Card Mobile is now an installable app. On Windows (Edge or Chrome) and on Android the Profile screen has an
-**Install the app** button; the installed app is named Card, opens in its own window and shows the Card icon. It
-keeps only its own files for a fast start. It never stores amounts or personal data, and every record comes live from
-the server. When a new version is ready, a banner offers an **Update** button. Separately, the Owner decided that
-amounts in Card Mobile will follow exactly what the same user can read on Card Desk, and that a Card Operator never
-sees an amount. No screen shows an amount yet, and this change adds none.
+## v4.19.0 — 2026-12-01
+
+Minor release on top of v4.18.0. It makes Card Mobile an installable app and adds the monthly cards to it. It adds no role and no permission, changes no DocType, and Card posts no accounting entry. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
+- **2026-11-30 — Card Mobile can be installed as an app.** Card Mobile is now an installable app. On Windows (Edge or Chrome) and on Android the Profile screen has an
+  **Install the app** button; the installed app is named Card, opens in its own window and shows the Card icon. It
+  keeps only its own files for a fast start. It never stores amounts or personal data, and every record comes live from
+  the server. When a new version is ready, a banner offers an **Update** button. Separately, the Owner decided that
+  amounts in Card Mobile will follow exactly what the same user can read on Card Desk, and that a Card Operator never
+  sees an amount. This change on its own adds no amount; the monthly cards below show amounts only to the roles that read them in Desk.
 
 - **2026-11-30 — Card Mobile has the monthly cards, with the same permissions as Card Desk.** A user who can work on
   monthly cards in Desk can now list them, create and edit a draft, enter the days and the additions and deductions,
