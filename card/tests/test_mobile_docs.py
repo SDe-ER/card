@@ -148,17 +148,28 @@ class TestMobileDocs(_CustomerCardsBase):
 				self.assertEqual(2 in levels, role in LEVEL2)
 
 	# ---------- list ----------
-	def test_list_returns_what_desk_lists_and_no_unreadable_column(self):
+	def _every_name(self, doctype, **kwargs):
+		"""The names the app lists, page after page."""
+		names, start = [], 0
+		while True:
+			page = md.list_docs(doctype, start=start, page_length=100, **kwargs)
+			names += [r["name"] for r in page["rows"]]
+			if not page["has_more"]:
+				return names
+			start += 100
+
+	def test_list_returns_exactly_what_desk_lists_and_no_unreadable_column(self):
 		for role in EQUIPMENT_READERS:
 			with self.subTest(role=role):
 				frappe.set_user(self.users[role])
 				try:
-					desk = {r.name for r in frappe.get_list(EQUIPMENT, limit_page_length=0)}
-					app = md.list_docs(EQUIPMENT, page_length=100, txt=self.equipment.equipment_name)
-					names = {r["name"] for r in app["rows"]}
-					self.assertIn(self.equipment.name, names)
-					self.assertTrue(names <= desk)
-					row = next(r for r in app["rows"] if r["name"] == self.equipment.name)
+					desk = sorted(frappe.get_list(EQUIPMENT, pluck="name", limit_page_length=0))
+					self.assertEqual(sorted(self._every_name(EQUIPMENT)), desk)
+					row = next(
+						r
+						for r in md.list_docs(EQUIPMENT, page_length=100, txt=self.equipment.name)["rows"]
+						if r["name"] == self.equipment.name
+					)
 					# ownership and company are permlevel 1
 					self.assertEqual("ownership" in row, role in LEVEL1)
 					self.assertEqual("company" in row, role in LEVEL1)
@@ -183,26 +194,34 @@ class TestMobileDocs(_CustomerCardsBase):
 				_as(self.users[role], md.list_docs, EQUIPMENT)
 
 	# ---------- one record: the same fields as Desk's form ----------
+	@staticmethod
+	def _norm(value):
+		if isinstance(value, int | float) and not isinstance(value, bool):
+			return float(value)
+		return None if value in (None, "") else str(value)
+
 	def test_get_doc_returns_exactly_the_fields_desk_loads(self):
+		meta = frappe.get_meta(EQUIPMENT)
 		for role in EQUIPMENT_READERS:
 			with self.subTest(role=role):
 				frappe.set_user(self.users[role])
 				try:
 					desk = frappe.client.get(EQUIPMENT, self.equipment.name)
 					doc = md.get_doc(EQUIPMENT, self.equipment.name)["doc"]
-					described = self._fields_now()
-					for fieldname, level in described.items():
-						if level >= 1:
-							self.assertIn(role, LEVEL1 if level == 1 else LEVEL2, fieldname)
-					# nothing Desk hides is returned
-					for key in doc:
-						if key in ("name", "modified", "docstatus") or isinstance(doc[key], list):
+					# every value the app returns is the value Desk's document holds
+					for key, value in doc.items():
+						if key in ("name", "modified", "docstatus") or isinstance(value, list):
 							continue
-						self.assertIn(key, set(desk), key)
-					self.assertEqual("rate" in doc, role in LEVEL1)
-					self.assertEqual("internal_hourly_rate" in doc, role in LEVEL2)
-					if role in LEVEL1:
-						self.assertEqual(doc["rate"], desk.rate)
+						self.assertEqual(self._norm(value), self._norm(desk.get(key)), key)
+					# and a field is returned exactly when the role reads its level
+					for df in meta.fields:
+						if df.fieldtype not in md.TYPED or df.hidden:
+							continue
+						level = frappe.utils.cint(df.permlevel)
+						allowed = (
+							level == 0 or (level == 1 and role in LEVEL1) or (level == 2 and role in LEVEL2)
+						)
+						self.assertEqual(df.fieldname in doc, allowed, df.fieldname)
 					self.assertEqual(doc["site_location"], "Yard A")
 				finally:
 					frappe.set_user("Administrator")
@@ -544,3 +563,247 @@ class TestMobileDocs(_CustomerCardsBase):
 		"""Only the surrounding blanks go; a plain text field is not rewritten (Frappe sanitises HTML itself)."""
 		self.assertEqual(md._scalar("  a < b & c  "), "a < b & c")
 		self.assertIsNone(md._scalar("   "))
+
+	# ---------- parity proofs (Fable review of PR #397: F1-F4) ----------
+	def _other_company(self):
+		name = f"MD-B-{self.token}"
+		if not frappe.db.exists("Company", name):
+			company = frappe.new_doc("Company")
+			company.update(
+				{
+					"company_name": name,
+					"abbr": "MD" + self.token[:5].upper(),
+					"default_currency": frappe.db.get_value("Company", self.company, "default_currency"),
+					"country": frappe.db.get_value("Company", self.company, "country"),
+				}
+			)
+			company.name = name
+			company.db_insert()
+		return name
+
+	def _permission(self, user, allow, value, applicable_for=None):
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": allow,
+				"for_value": value,
+				"applicable_for": applicable_for,
+				"apply_to_all_doctypes": 0 if applicable_for else 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+
+	def _project(self, suffix):
+		proj = frappe.new_doc("Project")
+		proj.project_name = f"MD-PRJ-{suffix}-{self.token}"
+		proj.company = self.company
+		proj.cost_center = frappe.db.get_value(
+			"Cost Center", {"company": self.company, "is_group": 0}, "name"
+		)
+		proj.insert(ignore_permissions=True)
+		return proj.name
+
+	def _outcome(self, fn):
+		"""'ok' or the name of the exception, with the database as it was."""
+		frappe.db.savepoint("md_outcome")
+		try:
+			fn()
+			return "ok"
+		except Exception as e:
+			return type(e).__name__
+		finally:
+			frappe.db.rollback(save_point="md_outcome")
+			frappe.clear_messages()
+
+	def _desk_link(self, target, txt, reference):
+		"""What the link search of Desk lists for the signed-in user (frappe.desk.search.search_link)."""
+		from frappe.desk.search import search_link
+
+		frappe.response.pop("results", None)
+		result = search_link(target, txt, page_length=20, reference_doctype=reference)
+		if result is None:
+			result = frappe.response.get("results")
+		return {r["value"] for r in result or []}
+
+	def test_link_search_equals_the_picker_of_desk_per_role_and_for_a_restricted_user(self):
+		other = self._other_company()
+		restricted = self._user("Card Manager", restrict=other)
+		cases = [(role, self.users[role]) for role in ASSIGNMENT_READERS] + [("restricted", restricted)]
+		for role, user in cases:
+			with self.subTest(role=role):
+				frappe.set_user(user)
+				try:
+					app = {o["value"] for o in md.search_link(ASSIGNMENT, "equipment", self.equipment.name)}
+					self.assertEqual(app, self._desk_link(EQUIPMENT, self.equipment.name, ASSIGNMENT))
+					self.assertEqual(self.equipment.name in app, role != "restricted")
+				finally:
+					frappe.set_user("Administrator")
+
+	def test_a_user_permission_applicable_for_the_form_limits_the_link_search_as_in_desk(self):
+		wanted, other = self._project("a"), self._project("b")
+		user = self._user("Card Manager")
+		self._permission(user, "Project", wanted, applicable_for=ASSIGNMENT)
+		frappe.set_user(user)
+		try:
+			app = {o["value"] for o in md.search_link(ASSIGNMENT, "project", "")}
+			self.assertEqual(app, self._desk_link("Project", "", ASSIGNMENT))
+			self.assertIn(wanted, app)
+			self.assertNotIn(other, app)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_a_select_only_user_gets_the_picker_of_desk_with_the_company_restriction(self):
+		"""F1: a role with the select right only on the target lists what the picker of Desk lists: the User
+		Permission on company still applies (no ignore_permissions)."""
+		other = self._other_company()
+		other_cc = f"MD-CC-B-{self.token} - X"
+		frappe.get_doc(
+			{
+				"doctype": "Cost Center",
+				"name": other_cc,
+				"cost_center_name": other_cc,
+				"company": other,
+				"is_group": 0,
+			}
+		).db_insert()
+		role = "FR206 Select Only"
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
+		for doctype, rows in (
+			("Cost Center", ({"permlevel": 0, "select": 1},)),
+			(EQUIPMENT, ({"permlevel": 0, "read": 1}, {"permlevel": 2, "read": 1})),
+		):
+			for row in rows:
+				frappe.get_doc(
+					{
+						"doctype": "Custom DocPerm",
+						"parent": doctype,
+						"parenttype": "DocType",
+						"parentfield": "permissions",
+						"role": role,
+						**row,
+					}
+				).insert(ignore_permissions=True)
+			frappe.clear_cache(doctype=doctype)
+			self.addCleanup(frappe.clear_cache, doctype=doctype)
+		frappe.local.role_permissions = {}
+		user = self._user(role, restrict=self.company)
+		frappe.set_user(user)
+		try:
+			app = {o["value"] for o in md.search_link(EQUIPMENT, "cost_center", "")}
+			self.assertNotIn(other_cc, app)
+			self.assertEqual(app, self._desk_link("Cost Center", "", EQUIPMENT))
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_default_company_only_for_a_user_who_reads_the_company_field(self):
+		"""F3: a Card Supervisor (level 0 only) is not told the company; the assignment form has none."""
+		supervisor = self._user("Card Supervisor", restrict=self.company)
+		manager = self._user("Card Manager", restrict=self.company)
+		self.assertIsNone(_as(supervisor, md.get_doc_form, EQUIPMENT)["default_company"])
+		self.assertEqual(_as(manager, md.get_doc_form, EQUIPMENT)["default_company"], self.company)
+		self.assertIsNone(_as(manager, md.get_doc_form, ASSIGNMENT)["default_company"])
+
+	def test_assignments_across_companies_through_the_app(self):
+		other = self._other_company()
+		machine_b = self._equipment()
+		frappe.db.set_value(EQUIPMENT, machine_b.name, "company", other)
+		made = frappe.new_doc(ASSIGNMENT)
+		made.update(
+			{
+				"equipment": machine_b.name,
+				"project": self.project,
+				"from_date": "2026-09-01",
+				"to_date": "2026-09-30",
+			}
+		)
+		made.name = f"CEA-MD-B-{self.token}"
+		made.flags.ignore_links = True
+		made.db_insert()
+		in_a = self._user("Card Manager", restrict=self.company)
+		in_b = self._user("Card Manager", restrict=other)
+		for user, mine, theirs in (
+			(in_a, self.assignment.name, made.name),
+			(in_b, made.name, self.assignment.name),
+		):
+			with self.subTest(user=user):
+				frappe.set_user(user)
+				try:
+					desk = sorted(frappe.get_list(ASSIGNMENT, pluck="name", limit_page_length=0))
+					self.assertEqual(sorted(self._every_name(ASSIGNMENT)), desk)
+					self.assertIn(mine, desk)
+					self.assertNotIn(theirs, desk)
+					self.assertTrue(md.get_doc(ASSIGNMENT, mine)["doc"])
+					edit = {
+						"name": theirs,
+						"modified": self._stamp(ASSIGNMENT, theirs),
+						"values": {"notes": "x"},
+					}
+					for fn in (
+						lambda: md.get_doc(ASSIGNMENT, theirs),
+						lambda: md.delete_doc(ASSIGNMENT, theirs),
+						lambda: md.save_doc(ASSIGNMENT, json.dumps(edit)),
+					):
+						with self.assertRaises(frappe.PermissionError):
+							fn()
+				finally:
+					frappe.set_user("Administrator")
+
+	def test_a_project_user_permission_limits_the_assignments_as_in_desk(self):
+		wanted, other = self.project, self._project("other")
+		second = self._equipment()
+		hidden = frappe.new_doc(ASSIGNMENT)
+		hidden.update(
+			{"equipment": second.name, "project": other, "from_date": "2026-09-01", "to_date": "2026-09-30"}
+		)
+		hidden.insert(ignore_permissions=True)
+		user = self._user("Card Manager")
+		self._permission(user, "Project", wanted)
+		frappe.set_user(user)
+		try:
+			desk = sorted(frappe.get_list(ASSIGNMENT, pluck="name", limit_page_length=0))
+			self.assertEqual(sorted(self._every_name(ASSIGNMENT)), desk)
+			self.assertIn(self.assignment.name, desk)
+			self.assertNotIn(hidden.name, desk)
+			with self.assertRaises(frappe.PermissionError):
+				md.get_doc(ASSIGNMENT, hidden.name)
+			# a project outside the permission is refused on a new assignment as it is on Desk
+			values = {"equipment": self._equipment().name, "project": other, "from_date": "2026-10-01"}
+			app = self._outcome(lambda: md.save_doc(ASSIGNMENT, json.dumps({"values": values})))
+
+			def on_desk():
+				doc = frappe.new_doc(ASSIGNMENT)
+				doc.update(values)
+				doc.insert()
+
+			self.assertEqual(app, self._outcome(on_desk))
+			self.assertNotEqual(app, "ok")
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_moving_a_machine_to_another_company_is_refused_or_allowed_as_on_desk(self):
+		other = self._other_company()
+		restricted = self._user("Card Manager", restrict=self.company)
+		free = self.users["Card Manager"]
+		for label, user in (("restricted", restricted), ("unrestricted", free)):
+			with self.subTest(user=label):
+				frappe.set_user(user)
+				try:
+					payload = {
+						"name": self.equipment.name,
+						"modified": self._stamp(EQUIPMENT, self.equipment.name),
+						"values": {"company": other},
+					}
+					app = self._outcome(lambda: md.save_doc(EQUIPMENT, json.dumps(payload)))
+
+					def on_desk():
+						doc = frappe.get_doc(EQUIPMENT, self.equipment.name)
+						doc.company = other
+						doc.save()
+
+					self.assertEqual(app, self._outcome(on_desk))
+					if label == "restricted":
+						self.assertEqual(app, "PermissionError")
+				finally:
+					frappe.set_user("Administrator")

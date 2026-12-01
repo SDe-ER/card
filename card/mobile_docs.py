@@ -125,7 +125,8 @@ def _levels(doctype, ptype):
 	levels = {
 		cint(p.permlevel) for p in frappe.get_meta(doctype).permissions if p.get(ptype) and p.role in roles
 	}
-	# level 0 is read by everyone who passed the read check of the record (a Custom DocPerm is not in the meta table)
+	# level 0 is always readable here: every caller passed the read check of the DocType or of the record first (the
+	# meta permissions table already carries a Custom DocPerm, as Frappe's own get_permlevel_access reads it)
 	return {0, *levels} if ptype == "read" else levels
 
 
@@ -225,7 +226,10 @@ def get_doc_form(doctype: str):
 		**_access(doctype),
 		"title_field": meta.title_field,
 		"sections": _form(doctype),
-		"default_company": companies[0] if len(companies) == 1 else None,
+		# only for a user who reads the company field (Card Supervisor does not; the assignment has none)
+		"default_company": companies[0]
+		if len(companies) == 1 and _field_readable(doctype, "company")
+		else None,
 		"filters": [f for f in CONFIG[doctype]["filter_fields"] if _field_readable(doctype, f)],
 	}
 
@@ -380,17 +384,16 @@ def search_link(doctype: str, fieldname: str, txt: str | None = None, table: str
 	target = df.options
 	text = cstr(txt).strip()
 	if target == "Company":
-		# Desk lets every desk user pick a company; here: the companies the user's User Permissions allow for this
-		# DocType (all of them when the user has none), the rule of every CARD report
+		# the companies the user's User Permissions allow for this DocType (all of them when the user has none, the
+		# rule of every CARD report), and only for a user who may read or select Company, as Desk's link search
+		if not (frappe.has_permission("Company", "read") or frappe.has_permission("Company", "select")):
+			frappe.throw(_("Not permitted"), frappe.PermissionError)
 		names = [c for c in permitted_companies(doctype) if text.lower() in c.lower()]
 		return [{"value": c, "label": c} for c in names[:SEARCH_PAGE]]
-	# Desk's link search (frappe.desk.search.search_link) needs the read or the select right on the target; a user with
-	# select only gets the names it lists, as there; with neither the call fails closed
-	if frappe.has_permission(target, "read"):
-		select_only = False
-	elif frappe.has_permission(target, "select"):
-		select_only = True
-	else:
+	# Desk's link search (frappe.desk.search.search_link) needs the read or the select right on the target; with neither
+	# the call fails closed. get_list itself handles a user with select only (User Permissions and the target's
+	# permission hooks still apply), so no ignore_permissions here, as in Desk.
+	if not (frappe.has_permission(target, "read") or frappe.has_permission(target, "select")):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	target_meta = frappe.get_meta(target)
 	title = target_meta.title_field if target_meta.title_field and target_meta.title_field != "name" else None
@@ -403,7 +406,9 @@ def search_link(doctype: str, fieldname: str, txt: str | None = None, table: str
 		or_filters=or_filters,
 		order_by="modified desc",
 		limit_page_length=SEARCH_PAGE,
-		ignore_permissions=select_only,
+		# as Desk's picker: a User Permission "applicable for" this form's DocType (the child DocType for a table
+		# column) limits the list too
+		reference_doctype=meta.name if table else doctype,
 	)
 	return [{"value": r.name, "label": (title and r.get(title)) or r.name} for r in rows]
 
