@@ -389,10 +389,10 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 					),
 				]
 			elif doctype == "Journal Entry Account":
-				rows = [dict(parent=receipt, account="CASH")]
+				rows = [dict(parent=receipt, account="OTHER SIDE")]
 			elif doctype == "Account":
-				self.assertEqual(filters["account_type"], ["in", ["Bank", "Cash"]])
-				rows = [dict(name="CASH")] if cash else []
+				self.assertEqual(filters["root_type"], ["in", ["Income", "Expense"]])
+				rows = [] if cash else [dict(name="OTHER SIDE")]
 			if kw.get("pluck"):
 				return [row[kw["pluck"]] for row in rows]
 			return [frappe._dict(row) for row in rows]
@@ -421,7 +421,7 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		self.assertEqual(
 			[(m["type"], m["doc_no"], m["debit"], m["credit"], m["period"]) for m in ledger["movements"]],
 			[
-				# a journal entry that credits the customer through a cash account is a receipt
+				# a journal entry that credits the customer and touches no income or expense account is a receipt
 				("receipt", "ACC-JV-2026-05338", 0, 57000, None),
 				# the invoice was linked to the October cards: that is its service period
 				("invoice", "ACC-SINV-2026-00028", 65550, 0, (2026, 10)),
@@ -471,7 +471,7 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		self.assertEqual(kind("Sales Invoice", 100, frappe._dict(is_return=0, is_debit_note=1)), "debit_note")
 		self.assertEqual(kind("Payment Entry", -100, None), "receipt")
 		self.assertEqual(kind("Payment Entry", 100, None), "refund")
-		# a journal entry is a receipt only when it moves bank or cash: a write-off is not a payment
+		# a journal entry is a receipt only when it settles money: a write-off is not a payment
 		self.assertEqual(kind("Journal Entry", -100, None), "journal")
 		self.assertEqual(kind("Journal Entry", -100, None, True), "receipt")
 		self.assertEqual(kind("Journal Entry", 100, None), "journal")

@@ -521,7 +521,7 @@ def _customer_ledger(company, customer, start, end, cards):
 		voucher["credit"] += flt(entry.credit)
 
 	invoice_cards, card_invoice = _invoiced_cards(company, customer, end)
-	cash_journals = _cash_journals([key[1] for key in vouchers if key[0] == "Journal Entry"])
+	payment_journals = _payment_journals([key[1] for key in vouchers if key[0] == "Journal Entry"])
 	invoices = _invoice_facts([key[1] for key in vouchers if key[0] == "Sales Invoice"])
 	movements = []
 	for voucher in vouchers.values():
@@ -533,7 +533,9 @@ def _customer_ledger(company, customer, start, end, cards):
 		movements.append(
 			{
 				"date": voucher["date"],
-				"type": _movement_type(voucher["doctype"], net, invoice, voucher["doc_no"] in cash_journals),
+				"type": _movement_type(
+					voucher["doctype"], net, invoice, voucher["doc_no"] in payment_journals
+				),
 				"doc_no": voucher["doc_no"],
 				"against": invoice.return_against if invoice else None,
 				"period": _service_period(invoice_cards.get(voucher["doc_no"])),
@@ -561,9 +563,10 @@ def _customer_ledger(company, customer, start, end, cards):
 	}
 
 
-def _movement_type(doctype, net, invoice, cash=False):
+def _movement_type(doctype, net, invoice, payment=False):
 	"""What a voucher is for the customer. A Journal Entry that credits the customer is a receipt only
-	when it moves a bank or cash account (``cash``); a write-off or a correction stays a journal entry."""
+	when it settles money (``payment``, see ``_payment_journals``); a write-off or a correction stays a
+	journal entry."""
 	if doctype == "Sales Invoice":
 		if invoice and invoice.is_return:
 			return "credit_note"
@@ -572,7 +575,7 @@ def _movement_type(doctype, net, invoice, cash=False):
 		return "invoice"
 	if doctype == "Payment Entry":
 		return "receipt" if net < 0 else "refund"
-	return "receipt" if net < 0 and cash else "journal"
+	return "receipt" if net < 0 and payment else "journal"
 
 
 def _invoice_facts(names):
@@ -589,8 +592,10 @@ def _invoice_facts(names):
 	}
 
 
-def _cash_journals(names) -> set:
-	"""The Journal Entries among ``names`` that move a bank or cash account: money really received."""
+def _payment_journals(names) -> set:
+	"""The Journal Entries among ``names`` that settle money: no row of theirs is on an income or expense
+	account. Cash, a bank or a current account took the money; a write-off, a discount or a correction
+	posts to income or expense and is not a payment by the customer."""
 	if not names:
 		return set()
 	rows = frappe.get_all(
@@ -599,18 +604,19 @@ def _cash_journals(names) -> set:
 		fields=["parent", "account"],
 		limit_page_length=0,
 	)
-	money_accounts = set(
+	result_accounts = set(
 		frappe.get_all(
 			"Account",
 			filters={
 				"name": ["in", list({r.account for r in rows}) or [""]],
-				"account_type": ["in", ["Bank", "Cash"]],
+				"root_type": ["in", ["Income", "Expense"]],
 			},
 			pluck="name",
 			limit_page_length=0,
 		)
 	)
-	return {r.parent for r in rows if r.account in money_accounts}
+	not_payments = {r.parent for r in rows if r.account in result_accounts}
+	return {r.parent for r in rows} - not_payments
 
 
 def _invoiced_cards(company, customer, end):
