@@ -15,6 +15,36 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile is an installable app (PWA) and the amount rule changes (docs only), FR-204** (Owner decision
+  DEC-20261130-002, phase 0 of the Card Mobile parity program). Manifest: name and short name `Card`, icons 144, 192,
+  256, 384, 512 and a maskable 512 (the 144, 256 and 384 files are new, scaled from the existing 512 file), standalone,
+  start page and scope `/cdms/`, `lang` ar and `dir` rtl by default (the page still sets English left to right at run
+  time), colours from the Card Mobile tokens. The service worker still precaches built files only; it now waits for the
+  user (`SKIP_WAITING` message) instead of taking over at once, and a new "A new version of Card is available" banner
+  with an Update button; only the tab where Update is pressed reloads (once), other tabs keep working and keep the banner,
+  and the first visit never reloads. The button reads the waiting worker at click time. The build-output check in CI now also asserts the manifest name and sizes
+  and that the built worker holds no API url (its source has no runtime route: tested). Install button on the Profile screen: unchanged (it
+  already existed and hides when installed or unsupported). Files: `frontend/src/pwaManifest.ts`, `update.ts`,
+  `components/UpdateBanner.vue`, `public/sw.js`, `vite.config.ts`, tests `pwa.spec.ts` and `update.spec.ts`.
+  Permissions: none changed. API: none changed. Data: none; the worker stores no server answer. Accounting: none.
+  Rollback: revert the pull request (code only; a browser keeps the old worker until its next load).
+- **Security fix: the service worker no longer stores page copies (found in the security review of #393; also present in
+  v4.18.0 and earlier).** The built worker listed relative precache URLs (`assets/x.js`); the browser resolved them against
+  `/cdms/sw.js` to `/cdms/assets/x.js`, which Frappe answers with the rendered page (boot data with the session CSRF
+  token), so about 60 page copies sat in Cache Storage and survived logout. Now every entry is the real static URL
+  `/assets/card/frontend/...` (`modifyURLPrefix`), `manifest.webmanifest` is no longer precached, the cache has a new name,
+  and on activation the worker deletes every other cache and every entry that is not a static file, so copies already on
+  devices go when the new worker activates. Logout also deletes any non-static cache entry. Both purges touch only Card's own caches (the old `workbox-precache-v2-<origin>/cdms/` and `card-mobile-*`); caches of other apps on the same origin, such as Frappe HR, are never touched. `card/pwa.py` serves the worker
+  only at `/cdms/sw.js` (the alias `/cdms-sw` could be registered with a whole-origin scope). CI runs
+  `frontend/scripts/check-sw.mjs` on the built worker: every entry under `/assets/card/frontend/`, only js, css, woff2 or
+  png, no html, no API url. No data, permission or API change. Rollback: revert the pull request (code only).
+- **Amount rule for Card Mobile, documentation only.** DEC-20261128-004 ("no money on Card Mobile") is superseded by
+  DEC-20261130-002: an amount in Card Mobile follows exactly the server-side permissions of the same user on Desk
+  (permlevels, card-amount read rules, report access); a Card Operator never sees an amount; each parity phase applies
+  the rule to its own screens. No endpoint changes in this pull request and no screen shows an amount yet. Updated:
+  FEATURE-REGISTRY (FR-204), ROLE-ACTION-MATRIX, the Card Mobile pages (EN and AR) and What's new.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

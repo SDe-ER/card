@@ -2953,6 +2953,13 @@ msgstr "لا توجد طلبات بعد."
 msgid "Install the app"
 msgstr "ثبّت التطبيق"
 
+msgid "A new version of Card is available."
+msgstr "يتوفر إصدار جديد من Card."
+
+msgctxt "Card Mobile"
+msgid "Update"
+msgstr "تحديث"
+
 msgid "On iPhone, tap Share, then Add to Home Screen."
 msgstr "على iPhone: اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية»."
 

@@ -18,7 +18,14 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+### 2026-11-30 — Card Mobile can be installed as an app
+
+Card Mobile is now an installable app. On Windows (Edge or Chrome) and on Android the Profile screen has an
+**Install the app** button; the installed app is named Card, opens in its own window and shows the Card icon. It
+keeps only its own files for a fast start. It never stores amounts or personal data, and every record comes live from
+the server. When a new version is ready, a banner offers an **Update** button. Separately, the Owner decided that
+amounts in Card Mobile will follow exactly what the same user can read on Card Desk, and that a Card Operator never
+sees an amount. No screen shows an amount yet, and this change adds none.
 
 ## v4.18.0 — 2026-11-30
 

@@ -114,3 +114,13 @@ jobs:
           test -f card/public/frontend/manifest.webmanifest
           test -f card/www/cdms.html
           grep -q '"scope":"/cdms/"' card/public/frontend/manifest.webmanifest
+          grep -q '"name":"Card"' card/public/frontend/manifest.webmanifest
+          grep -q '"sizes":"144x144"' card/public/frontend/manifest.webmanifest
+          grep -q '"sizes":"384x384"' card/public/frontend/manifest.webmanifest
+          # every precache entry is a static file at its real URL /assets/card/frontend/... (never a /cdms/ page)
+          node frontend/scripts/check-sw.mjs card/public/frontend/sw.js
+          # the worker precaches built files only: no API url in it (its source has no runtime route: pwa.spec.ts)
+          if grep -q 'api/method\|api/v2\|/api/' card/public/frontend/sw.js; then
+            echo "the built service worker mentions an API url"
+            exit 1
+          fi

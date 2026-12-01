@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { FrappeUIProvider } from 'frappe-ui'
 import BottomNav from './components/BottomNav.vue'
+import UpdateBanner from './components/UpdateBanner.vue'
 
 const route = useRoute()
 const withNav = computed(() => !['Login', 'NoAccess', 'NotFound'].includes(String(route.name)))
@@ -15,6 +16,7 @@ const withNav = computed(() => !['Login', 'NoAccess', 'NotFound'].includes(Strin
       <div
         class="app-column relative mx-auto flex min-h-dvh w-full max-w-[480px] flex-col bg-card-canvas text-card-ink shadow-sm"
       >
+        <UpdateBanner />
         <main class="flex-1 overflow-x-clip" :class="withNav ? 'pb-nav' : ''">
           <RouterView v-slot="{ Component, route: current }">
             <!-- one root element per page: the transition slides it in from the inline end -->

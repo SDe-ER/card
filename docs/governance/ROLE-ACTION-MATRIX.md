@@ -13,6 +13,18 @@ env/bin/python -c "from card.tests.test_bola_matrix import render_doctype_matrix
 env/bin/python -c "from card.tests.test_bola_matrix import render_endpoint_matrix as r; print(r())"
 ```
 
+## Amount rule for Card Mobile (Owner decision DEC-20261130-002, 2026-11-30)
+
+DEC-20261130-002 supersedes DEC-20261128-004 ("no money on Card Mobile"). From now on an amount in Card Mobile follows
+exactly the server-side permissions the same user has on Desk: the same permission levels, the same card-amount read
+rules and the same report access helpers. A user who can read an amount on Desk sees it in the app; a user who cannot,
+does not. A **Card Operator never sees an amount**. Every endpoint of a later parity phase applies this rule to its own
+screens and carries the Desk action, the app screen, the server method and the permission check in its pull request.
+
+This section is documentation only. No endpoint changed in this phase, and no endpoint below returns an amount yet:
+the "no money" statements in the endpoint table describe how those endpoints work today and stay true until a phase
+changes the endpoint and this table with it.
+
 ## Sources
 
 - Roles and rights: the `permissions` of every `card/card/doctype/*/*.json` (level 0 in the action columns, higher
