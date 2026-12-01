@@ -4,7 +4,7 @@ import { Button, Dialog, FormControl } from 'frappe-ui'
 import LinkField from './LinkField.vue'
 import { errorText } from '../data/dailyLog'
 import { __ } from '../i18n'
-import { moveComponent, replaceComponent, type RowValues } from '../data/docs'
+import { moveComponent, replaceComponent, todayLocal, type RowValues } from '../data/docs'
 
 // The two actions of the Desk form for a unit (a machine made of components): replace a component from a date, or
 // move it to another unit. They call the same server methods as the Desk buttons, which check the write right of
@@ -15,7 +15,7 @@ const emit = defineEmits<{ done: [] }>()
 const mode = ref<'' | 'replace' | 'move'>('')
 const component = ref('')
 const target = ref<string | null>(null)
-const date = ref(new Date().toISOString().slice(0, 10))
+const date = ref(todayLocal())
 const reason = ref('')
 const busy = ref(false)
 const problem = ref('')

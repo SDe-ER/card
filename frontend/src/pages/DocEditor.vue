@@ -36,8 +36,9 @@ const route = useRoute()
 const router = useRouter()
 // fixed when the page opens: the global route changes before this page has left the screen
 const doctype = route.meta.doctype as DocType
-const isNew = !route.params.name
-const recordName = String(route.params.name || '')
+// refs: a new record that was just saved is an existing one from then on (a second Save must not insert again)
+const isNew = ref(!route.params.name)
+const recordName = ref(String(route.params.name || ''))
 
 const form = ref<DocForm | null>(null)
 const doc = ref<DocValues>({})
@@ -53,13 +54,13 @@ const notes = ref<string[]>([])
 const busy = ref(false)
 const confirmDelete = ref(false)
 
-const editable = computed(() => (isNew ? !!form.value?.create : canEdit.value))
+const editable = computed(() => (isNew.value ? !!form.value?.create : canEdit.value))
 const title = computed(() => {
-  if (isNew)
+  if (isNew.value)
     return doctype === 'Card Equipment'
       ? __('New equipment', [], 'Card Mobile')
       : __('New assignment', [], 'Card Mobile')
-  return String(doc.value.equipment_name || doc.value.name || recordName)
+  return String(doc.value.equipment_name || doc.value.name || recordName.value)
 })
 const alerts = computed(() =>
   form.value && doctype === 'Card Equipment' ? expiryAlerts(doc.value, form.value) : [],
@@ -81,7 +82,7 @@ async function loadAssignments() {
   try {
     assignmentForm.value = await getDocForm('Card Equipment Assignment')
     assignments.value = (
-      await listDocs('Card Equipment Assignment', { equipment: recordName }, '', 0, 50)
+      await listDocs('Card Equipment Assignment', { equipment: recordName.value }, '', 0, 50)
     ).rows
   } catch {
     assignmentForm.value = null
@@ -93,14 +94,14 @@ async function load() {
   error.value = ''
   try {
     form.value = await getDocForm(doctype)
-    if (isNew) {
+    if (isNew.value) {
       if (!form.value.create) return router.replace({ name: 'Equipment' })
       const equipment =
         typeof route.query.equipment === 'string' ? route.query.equipment : undefined
       doc.value = newValues(form.value, equipment ? { equipment } : {})
       return
     }
-    fill(await getDoc(doctype, recordName))
+    fill(await getDoc(doctype, recordName.value))
     if (doctype === 'Card Equipment') await loadAssignments()
   } catch (e) {
     error.value = errorText(e)
@@ -130,20 +131,27 @@ const save = () =>
   run(async () => {
     const result = await saveDoc(doctype, savePayload(form.value!, doc.value, stored.value))
     notes.value = result.messages
-    if (isNew) await router.replace(viewRoute(result.name))
-    else {
-      fill(await getDoc(doctype, result.name))
-      if (doctype === 'Card Equipment') await loadAssignments()
-    }
+    const created = isNew.value
+    // the record exists now: a second Save updates it, whatever the router does next
+    isNew.value = false
+    recordName.value = result.name
+    fill(await getDoc(doctype, result.name))
+    if (doctype === 'Card Equipment') await loadAssignments()
+    if (created) await router.replace(viewRoute(result.name))
   })
 const remove = () =>
   run(async () => {
-    await deleteDoc(doctype, recordName)
+    // a deleted assignment goes back to its machine
+    const machine =
+      doctype === 'Card Equipment Assignment' ? String(doc.value.equipment || '') : ''
+    await deleteDoc(doctype, recordName.value)
     confirmDelete.value = false
-    await router.replace({ name: 'Equipment' })
+    await router.replace(
+      machine ? { name: 'EquipmentView', params: { name: machine } } : { name: 'Equipment' },
+    )
   })
 const reload = async () => {
-  fill(await getDoc(doctype, recordName))
+  fill(await getDoc(doctype, recordName.value))
   await loadAssignments()
 }
 </script>

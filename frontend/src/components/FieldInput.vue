@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { FormControl } from 'frappe-ui'
 import LinkField from './LinkField.vue'
 import { __ } from '../i18n'
-import { type DocType, type FieldMeta } from '../data/docs'
+import { fromLocalInput, toLocalInput, type DocType, type FieldMeta } from '../data/docs'
 
 // One field of a DocType, drawn from its meta: an input when the user may type into it, the value otherwise. The
 // server decides what a user may read and write; a field it did not describe is never here.
@@ -57,6 +57,13 @@ const shown = computed(() => {
   return String(v)
 })
 const label = computed(() => (props.compact ? '' : props.field.label))
+// a Datetime is stored as "2026-12-01 10:30:00"; the browser's datetime-local input uses "2026-12-01T10:30"
+const inputValue = computed(() =>
+  props.field.fieldtype === 'Datetime' ? toLocalInput(value.value) : (value.value as string),
+)
+const setInput = (next: unknown) => {
+  value.value = props.field.fieldtype === 'Datetime' ? fromLocalInput(String(next ?? '')) : next
+}
 </script>
 
 <template>
@@ -70,7 +77,8 @@ const label = computed(() => (props.compact ? '' : props.field.label))
   />
   <FormControl
     v-else-if="typable"
-    v-model="value as string"
+    :model-value="inputValue"
+    @update:model-value="setInput"
     :type="formType"
     size="md"
     :label="label"

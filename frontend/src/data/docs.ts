@@ -205,6 +205,18 @@ function clean(f: FieldMeta, value: unknown) {
 // a record that is a copy for editing: nothing typed changes the loaded one
 export const copyDoc = (doc: DocValues): DocValues => JSON.parse(JSON.stringify(doc))
 
+// today as the user's own calendar says (not UTC: after midnight in Riyadh UTC is still yesterday)
+export function todayLocal(now = new Date()): string {
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`
+}
+
+// a Datetime as Frappe stores it ("2026-12-01 10:30:00") and as a datetime-local input shows it ("2026-12-01T10:30")
+export const toLocalInput = (value: unknown): string =>
+  typeof value === 'string' && value ? value.replace(' ', 'T').slice(0, 16) : ''
+export const fromLocalInput = (value: string): string | null =>
+  value ? `${value.replace('T', ' ')}${value.length === 16 ? ':00' : ''}` : null
+
 // the days left to an expiry date: negative when it has passed; null when there is no date
 export function daysTo(date: unknown, today = new Date()): number | null {
   if (typeof date !== 'string' || !date) return null

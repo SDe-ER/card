@@ -4,8 +4,12 @@ import docEditorSource from '../pages/DocEditor.vue?raw'
 import equipmentSource from '../pages/Equipment.vue?raw'
 import fieldInputSource from '../components/FieldInput.vue?raw'
 import routerSource from '../router.ts?raw'
+import unitActionsSource from '../components/UnitActions.vue?raw'
 import {
   daysTo,
+  fromLocalInput,
+  toLocalInput,
+  todayLocal,
   expiryAlerts,
   fieldOf,
   newValues,
@@ -170,5 +174,31 @@ describe('what the screens draw', () => {
   it('the equipment routes are wide, need no Employee and are admitted by the server flag', () => {
     expect(routerSource).toContain('meta: { equipment: true, wide: true')
     expect(routerSource).toContain('to.meta.equipment && ctx?.equipment')
+  })
+})
+
+describe('review fixes (PR #397)', () => {
+  it('today is the local calendar day, not the UTC one', () => {
+    // 00:30 local on 1 December: toISOString would say 30 November in a UTC+3 zone
+    expect(todayLocal(new Date(2026, 11, 1, 0, 30))).toBe('2026-12-01')
+    expect(todayLocal(new Date(2026, 0, 9, 23, 59))).toBe('2026-01-09')
+    expect(unitActionsSource).toContain('todayLocal()')
+    expect(unitActionsSource).not.toContain('toISOString')
+  })
+
+  it('a Datetime goes between Frappe and the datetime-local input', () => {
+    expect(toLocalInput('2026-12-01 10:30:00')).toBe('2026-12-01T10:30')
+    expect(toLocalInput(null)).toBe('')
+    expect(fromLocalInput('2026-12-01T10:30')).toBe('2026-12-01 10:30:00')
+    expect(fromLocalInput('')).toBeNull()
+  })
+
+  it('a record saved as new is an existing record from then on', () => {
+    expect(docEditorSource).toContain('const isNew = ref(')
+    expect(docEditorSource).toContain('isNew.value = false')
+  })
+
+  it('a deleted assignment goes back to its machine', () => {
+    expect(docEditorSource).toContain("name: 'EquipmentView', params: { name: machine }")
   })
 })

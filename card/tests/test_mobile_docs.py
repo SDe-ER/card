@@ -507,3 +507,40 @@ class TestMobileDocs(_CustomerCardsBase):
 		for row in rows:
 			self.assertNotIn("ownership", row)
 			self.assertNotIn("company", row)
+
+	# ---------- review fixes (/code-review of PR #397) ----------
+	def test_search_text_is_not_a_pattern(self):
+		"""A % or _ typed in the search box is text, not a wildcard (no machine name holds one)."""
+		manager = self.users["Card Manager"]
+		for text in ("%", "_", "\\"):
+			with self.subTest(text=text):
+				self.assertEqual(_as(manager, md.list_docs, EQUIPMENT, txt=text)["rows"], [])
+				self.assertEqual(_as(manager, md.search_link, ASSIGNMENT, "equipment", text), [])
+
+	def test_a_table_is_renumbered_in_the_order_sent(self):
+		eq = frappe.get_doc(EQUIPMENT, self.equipment.name)
+		today = frappe.utils.nowdate()
+		later = frappe.utils.add_days(today, 3)
+		eq.append("consumption_rates", {"valid_from": today, "litres_per_hour": 10})
+		eq.append("consumption_rates", {"valid_from": later, "litres_per_hour": 12})
+		eq.save(ignore_permissions=True)
+		eq.reload()
+		first, second = eq.consumption_rates[0].name, eq.consumption_rates[1].name
+		payload = {
+			"name": eq.name,
+			"modified": self._stamp(EQUIPMENT, eq.name),
+			"tables": {"consumption_rates": [{"name": second}, {"name": first}]},
+		}
+		_as(self.users["Card Manager"], md.save_doc, EQUIPMENT, json.dumps(payload))
+		stored = frappe.get_doc(EQUIPMENT, eq.name)
+		self.assertEqual([r.name for r in stored.consumption_rates], [second, first])
+
+	def test_a_bad_page_says_so(self):
+		for kwargs in ({"page_length": 0}, {"page_length": 1000}, {"start": -1}):
+			with self.subTest(kwargs=kwargs), self.assertRaisesRegex(frappe.ValidationError, "Invalid page"):
+				_as(self.users["Card Manager"], md.list_docs, EQUIPMENT, **kwargs)
+
+	def test_plain_text_is_kept_as_typed(self):
+		"""Only the surrounding blanks go; a plain text field is not rewritten (Frappe sanitises HTML itself)."""
+		self.assertEqual(md._scalar("  a < b & c  "), "a < b & c")
+		self.assertIsNone(md._scalar("   "))

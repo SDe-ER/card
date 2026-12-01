@@ -240,10 +240,17 @@ def _bounded(value, default, low, high):
 	try:
 		number = default if value in (None, "") else int(value)
 	except (TypeError, ValueError):
-		frappe.throw(_("Invalid period"), frappe.ValidationError)
+		frappe.throw(_("Invalid page"), frappe.ValidationError)
 	if not low <= number <= high:
-		frappe.throw(_("Invalid period"), frappe.ValidationError)
+		frappe.throw(_("Invalid page"), frappe.ValidationError)
 	return number
+
+
+def _like(text):
+	"""``text`` as a LIKE pattern that matches it literally: a percent sign, an underscore or a backslash typed in a
+	search box is text."""
+	escaped = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+	return f"%{escaped}%"
 
 
 def _parse(filters):
@@ -284,7 +291,7 @@ def list_docs(
 	or_filters = None
 	if text:
 		searchable = [f for f in config["search_fields"] if f == "name" or _field_readable(doctype, f)]
-		or_filters = [[doctype, f, "like", f"%{text}%"] for f in searchable]
+		or_filters = [[doctype, f, "like", _like(text)] for f in searchable]
 	size = _bounded(page_length, DEFAULT_PAGE, 1, MAX_PAGE)
 	offset = _bounded(start, 0, 0, 1_000_000)
 	fields = [f for f in config["list_fields"] if f == "name" or _field_readable(doctype, f)]
@@ -377,18 +384,26 @@ def search_link(doctype: str, fieldname: str, txt: str | None = None, table: str
 		# DocType (all of them when the user has none), the rule of every CARD report
 		names = [c for c in permitted_companies(doctype) if text.lower() in c.lower()]
 		return [{"value": c, "label": c} for c in names[:SEARCH_PAGE]]
-	frappe.has_permission(target, "read", throw=True)
+	# Desk's link search (frappe.desk.search.search_link) needs the read or the select right on the target; a user with
+	# select only gets the names it lists, as there; with neither the call fails closed
+	if frappe.has_permission(target, "read"):
+		select_only = False
+	elif frappe.has_permission(target, "select"):
+		select_only = True
+	else:
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	target_meta = frappe.get_meta(target)
 	title = target_meta.title_field if target_meta.title_field and target_meta.title_field != "name" else None
 	or_filters = None
 	if text:
-		or_filters = [["name", "like", f"%{text}%"], *([[title, "like", f"%{text}%"]] if title else [])]
+		or_filters = [["name", "like", _like(text)], *([[title, "like", _like(text)]] if title else [])]
 	rows = frappe.get_list(
 		target,
 		fields=["name", *([title] if title else [])],
 		or_filters=or_filters,
 		order_by="modified desc",
 		limit_page_length=SEARCH_PAGE,
+		ignore_permissions=select_only,
 	)
 	return [{"value": r.name, "label": (title and r.get(title)) or r.name} for r in rows]
 
@@ -409,7 +424,7 @@ def _scalar(value):
 	if value is None or isinstance(value, bool | int | float):
 		return value
 	if isinstance(value, str):
-		return strip_html_tags(value).strip() if value.strip() else None
+		return value.strip() if value.strip() else None
 	frappe.throw(_("Invalid data"), frappe.ValidationError)
 
 
@@ -440,6 +455,7 @@ def _merged_rows(doc, table_df, rows):
 		row = stored.get(name)
 		if row is not None:
 			base = row.as_dict()
+			base.pop("idx", None)  # the rows renumber in the order sent
 			base.update(values)
 			merged.append(base)
 		else:

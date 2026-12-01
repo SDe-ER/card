@@ -18,8 +18,8 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ### Added
 - **Card Mobile: equipment and assignments with Desk parity (phase b of DEC-20261130-002, FR-206).** A user whose
   roles read Card Equipment in Desk now has a list (search, status and ownership filters the roles allow), a record
-  form and the machine's assignments at `/cdms/equipment`; a reader of Card Equipment Assignment also opens and edits
-  assignments at `/cdms/assignments`. The forms are the DocType's own meta cut to the user's read levels, so a field
+  form and the machine's assignments at `/cdms/equipment`; a user who reads Card Equipment Assignment as well (every shipped
+  role that does also reads Card Equipment) opens and edits assignments at `/cdms/assignments`. The forms are the DocType's own meta cut to the user's read levels, so a field
   above the user's read level is never described or returned: a rate, ownership or company (permlevel 1) and a cost
   center or internal rate (permlevel 2) reach only the roles Desk shows them to; Card Operator has no right on the
   DocTypes and gets nothing. A field is typable only when the user's roles write its level; tables (components,
