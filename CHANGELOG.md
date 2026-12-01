@@ -16,6 +16,23 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ## [Unreleased]
 
 ### Added
+- **Card Mobile: equipment and assignments with Desk parity (phase b of DEC-20261130-002, FR-206).** A user whose
+  roles read Card Equipment in Desk now has a list (search, status and ownership filters the roles allow), a record
+  form and the machine's assignments at `/cdms/equipment`; a reader of Card Equipment Assignment also opens and edits
+  assignments at `/cdms/assignments`. The forms are the DocType's own meta cut to the user's read levels, so a field
+  above the user's read level is never described or returned: a rate, ownership or company (permlevel 1) and a cost
+  center or internal rate (permlevel 2) reach only the roles Desk shows them to; Card Operator has no right on the
+  DocTypes and gets nothing. A field is typable only when the user's roles write its level; tables (components,
+  consumption rates) follow the table's level. New `card/mobile_docs.py`: GET `get_doc_form`, `list_docs`, `get_doc`,
+  `search_link`; POST `save_doc`, `delete_doc`. Writes load the stored record and call its own `insert` / `save` /
+  `delete`, so identity keys, the commercial-change reason, unit components, assignment overlap and company isolation
+  run unchanged; a save of an existing record must carry the `modified` the user saw; a table row name sent twice is
+  refused. The unit actions (replace or move a component) call the existing Desk methods. Impact: permissions: none
+  widened (no DocPerm, role or permlevel change); the Card Mobile gate (`card.mobile.has_app_permission`) also admits a
+  reader of Card Equipment (session context `equipment`). Accounting: none. Data: none, no patch. API: 6 new
+  whitelisted methods (matrix rows added). Rollback: revert the pull request and rebuild Card Mobile; no data change to
+  undo. Not in this phase: file attachments, the activity heatmap, Desk's connections panel, "Create from Asset", the
+  conditional show/hide of fields, the equipment image, comments, sharing and history.
 - **Card Mobile: monthly cards with Desk parity (phase a of DEC-20261130-002, FR-205).** A user whose roles read
   Card Monthly Card in Desk now has the same work in Card Mobile at `/cdms/monthly-cards`: the list with the Desk
   filters (year, month, state, text), a card form with the days grid and the additions and deductions, create and edit

@@ -499,6 +499,60 @@
       ],
       "fixedDate": "2026-10-28T10:00:00",
       "waitSel": "[data-testid='net-amount']"
+    },
+    {
+      "name": "pr-pb-before-fleet-phone",
+      "path": "/cdms/fleet",
+      "mobile": true,
+      "waitSel": "header h1"
+    },
+    {
+      "name": "pr-pb-before-fleet-desktop",
+      "path": "/cdms/fleet",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": "header h1"
+    },
+    {
+      "name": "pr-pb-list-phone",
+      "path": "/cdms/equipment",
+      "mobile": true,
+      "waitSel": "[data-testid='equipment-rows']"
+    },
+    {
+      "name": "pr-pb-list-desktop",
+      "path": "/cdms/equipment",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": "[data-testid='equipment-table']"
+    },
+    {
+      "name": "pr-pb-record-phone",
+      "path": "/cdms/equipment/{eq:EX-01}",
+      "mobile": true,
+      "waitSel": "[data-testid='doc-fields']"
+    },
+    {
+      "name": "pr-pb-record-desktop",
+      "path": "/cdms/equipment/{eq:EX-01}",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": "[data-testid='doc-fields']"
+    },
+    {
+      "name": "pr-pb-assignment-desktop",
+      "path": "/cdms/assignments/{asg:EX-01}",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": "[data-testid='doc-fields']"
     }
   ]
 }

@@ -7,12 +7,16 @@ const links = [
   { to: { name: 'ManagementCards' }, icon: 'lucide-calendar-days', label: 'Monthly cards' },
 ]
 // a role that reads the cards in Desk gets the full editor (phase a); a Card Supervisor keeps the hours list
-const props = defineProps<{ cards?: boolean }>()
-const shown = computed(() =>
-  links.map((l) =>
+// a role that reads Card Equipment in Desk also gets the equipment list and form (phase b)
+const props = defineProps<{ cards?: boolean; equipment?: boolean }>()
+const shown = computed(() => [
+  ...links.map((l) =>
     props.cards && l.label === 'Monthly cards' ? { ...l, to: { name: 'MonthlyCards' } } : l,
   ),
-)
+  ...(props.equipment
+    ? [{ to: { name: 'Equipment' }, icon: 'lucide-wrench', label: 'Equipment list' }]
+    : []),
+])
 </script>
 
 <template>

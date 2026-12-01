@@ -251,6 +251,33 @@ Manager). A Card Operator never sees an amount, and a Card Supervisor keeps the 
 a field the user cannot read before it answers; the screen does not hide it. An Accounts Manager can read and print a
 card but not change it. Cash payments of a row are shown, and are handled in a later phase.
 
+### Equipment and assignments
+
+Added after the monthly cards. A user who can read equipment in Card Desk can read it in Card Mobile, and can change it
+where Desk lets them. Open **Equipment** from the home screen or from the bottom bar (`/cdms/equipment`).
+
+| Screen | What it does |
+|---|---|
+| Equipment | The list with a search by name, plate or serial number and the filters your roles allow (status, ownership). A phone shows one row per machine; a wide screen (1024 px and up) shows a table |
+| Equipment record | Every field of the Desk form that your roles may read, in the same sections. Document expiry alerts show at the top. The machine's assignments are listed beside it |
+| Assignment | The project, dates, cost center, site and status of one assignment |
+
+What you see and may change follows your roles exactly, as in Desk:
+
+| Role | Equipment | Assignments |
+|---|---|---|
+| Card Manager, System Manager | read, create, edit, including the commercial fields and the cost centers | read, create, edit |
+| Card User | read, edit the basic fields; sees the commercial fields, not the cost centers | read only |
+| Card Supervisor | read the basic fields only | none |
+| Accounts Manager | read everything, change nothing | read only |
+| Card Operator | none (the operator sees his own machine on the home screen) | none |
+
+Rates, the ownership and the company of a machine are commercial fields; the cost centers and the internal rates are
+finance fields. The server sends a field only to a user whose roles may read it, so a role without the right does not
+see an empty box: the field is not there. A save of an existing machine needs the version you opened: if someone else
+saved first, reload and try again. For a unit (a machine made of components), a user who may change the components can
+**replace** or **move** a component from a date. Delete is for a System Manager.
+
 ### Diesel of one machine
 
 Open a machine from **Fleet** (review roles) or from your own machine list on the home screen to see its **Diesel**

@@ -18,6 +18,12 @@ per site.
 
 ## Next release (merged, not yet released)
 
+- **2026-12-01 — Card Mobile has the equipment and its assignments, with the same permissions as Card Desk.** A user who
+  can read equipment in Desk can now list it, open a machine and see its assignments on the phone, and on a wide screen
+  with a table and a side panel. Where Desk lets a role change a field, the app does too (basic fields, commercial
+  fields, assignments). Rates, ownership, the company and the cost centers appear only for the roles that read them in
+  Desk; a Card Operator sees none of it. No role or permission is added. After the update, an administrator must
+  rebuild Card Mobile with `bench build --app card`.
 - **2026-11-30 — Card Mobile has the monthly cards, with the same permissions as Card Desk.** A user who can work on
   monthly cards in Desk can now list them, create and edit a draft, enter the days and the additions and deductions,
   submit, return for correction, cancel with a reason, amend and print them on the phone, and on a wide screen with a
