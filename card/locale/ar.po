@@ -11715,8 +11715,8 @@ msgstr "ساعات التوقف"
 
 #: card/statement_print.py
 msgctxt "Card Statement"
-msgid "Loads"
-msgstr "الردود"
+msgid "No. of Loads"
+msgstr "عدد الردود"
 
 #: card/statement_print.py
 msgctxt "Card Statement"
@@ -12179,3 +12179,13 @@ msgstr "صورة الختم"
 #: card/card/doctype/card_company_settings/card_company_settings.json
 msgid "Signature image"
 msgstr "صورة التوقيع"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Reference timesheets"
+msgstr "كروت التشغيل المرجعية"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Without attachments"
+msgstr "بدون مرفقات"

@@ -14786,7 +14786,7 @@ msgstr ""
 
 #: card/statement_print.py
 msgctxt "Card Statement"
-msgid "Loads"
+msgid "No. of Loads"
 msgstr ""
 
 #: card/statement_print.py
@@ -15249,4 +15249,14 @@ msgstr ""
 
 #: card/card/doctype/card_company_settings/card_company_settings.json
 msgid "Signature image"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Reference timesheets"
+msgstr ""
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.js
+msgctxt "Card Statement"
+msgid "Without attachments"
 msgstr ""

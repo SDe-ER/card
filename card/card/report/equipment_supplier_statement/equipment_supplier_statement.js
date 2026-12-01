@@ -68,8 +68,13 @@
 	function card_statement_pdf_args(filters, print_settings) {
 		const settings = print_settings || {};
 		const args = { filters };
-		if (settings.letter_head_name) args.letterhead = settings.letter_head_name;
-		if (settings.with_letter_head === 0) args.no_letterhead = 1;
+		// the print page gives the name as letter_head_name; the PDF dialog gives it as letter_head
+		const letter_head =
+			settings.letter_head_name ||
+			(typeof settings.letter_head === "string" ? settings.letter_head : null);
+		if (letter_head) args.letterhead = letter_head;
+		if ("with_letter_head" in settings && !cint(settings.with_letter_head))
+			args.no_letterhead = 1;
 		return args;
 	}
 
@@ -231,6 +236,7 @@
 				"Equipment Supplier Statement",
 				"card.card.report.equipment_supplier_statement.statement_pdf.download_pdf",
 			);
+			report.card_stamp_company = undefined;
 			card_statement_stamp_option(report);
 			// Seed the UI defaults from Card Settings (server also falls back to the
 			// same settings for API callers). The user can still override.

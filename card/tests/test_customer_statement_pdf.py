@@ -196,7 +196,10 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 	# ---- drafts ----
 	def test_drafts_never_print_and_print_filters_stay_out_of_the_report(self):
 		result = {"columns": [], "result": [], "report_summary": []}
-		with patch("frappe.desk.query_report.run", return_value=result) as run:
+		with (
+			patch("frappe.desk.query_report.run", return_value=result) as run,
+			patch("card.statement_print.may_stamp", return_value=True),
+		):
 			statement_print.customer_statement_data(
 				frappe._dict(
 					company=self.company,
@@ -246,14 +249,14 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 			self._stamp_settings("Administrator"),
 			patch("card.statement_print._file_content", return_value=PNG),
 		):
-			self.assertNotIn("cst-stamp", self._html())
-			self.assertNotIn("cst-stamp", self._html(stamp="other"))
+			self.assertNotIn('class="cst-stamp"', self._html())
+			self.assertNotIn('class="cst-stamp"', self._html(stamp="other"))
 			stamped = self._html(stamp="stamp")
 			self.assertIn('class="cst-stamp"', stamped)
 			self.assertIn("data:image/png;base64,", stamped)
-			self.assertNotIn("cst-signature", stamped)
+			self.assertNotIn('class="cst-signature"', stamped)
 			self.assertNotIn("/private/files/s.png", stamped)
-			self.assertIn("cst-signature", self._html(stamp="stamp_signature"))
+			self.assertIn('class="cst-signature"', self._html(stamp="stamp_signature"))
 			# the placement differs between the two languages of the same statement
 			arabic = statement_print.stamp_for({"stamp": "stamp"}, self.company, "CST-1", "ar")
 			english = statement_print.stamp_for({"stamp": "stamp"}, self.company, "CST-1", "en")
@@ -322,7 +325,7 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		self.assertIsNone(statement_print.data_uri(b"<svg onload=alert(1)>"))
 
 	# ---- the ledger of the statement ----
-	def _reference_ledger(self):
+	def _reference_ledger(self, cash=True):
 		october = ("EOMC-2026-10-0293-2", "EOMC-2026-10-0300-2", "EOMC-2026-10-0301-2")
 		invoice, receipt = "ACC-SINV-2026-00028", "ACC-JV-2026-05338"
 
@@ -385,6 +388,13 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 						amount=65550,
 					),
 				]
+			elif doctype == "Journal Entry Account":
+				rows = [dict(parent=receipt, account="CASH")]
+			elif doctype == "Account":
+				self.assertEqual(filters["account_type"], ["in", ["Bank", "Cash"]])
+				rows = [dict(name="CASH")] if cash else []
+			if kw.get("pluck"):
+				return [row[kw["pluck"]] for row in rows]
 			return [frappe._dict(row) for row in rows]
 
 		return get_all
@@ -411,7 +421,7 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		self.assertEqual(
 			[(m["type"], m["doc_no"], m["debit"], m["credit"], m["period"]) for m in ledger["movements"]],
 			[
-				# a journal entry that credits the customer is a receipt
+				# a journal entry that credits the customer through a cash account is a receipt
 				("receipt", "ACC-JV-2026-05338", 0, 57000, None),
 				# the invoice was linked to the October cards: that is its service period
 				("invoice", "ACC-SINV-2026-00028", 65550, 0, (2026, 10)),
@@ -461,8 +471,36 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		self.assertEqual(kind("Sales Invoice", 100, frappe._dict(is_return=0, is_debit_note=1)), "debit_note")
 		self.assertEqual(kind("Payment Entry", -100, None), "receipt")
 		self.assertEqual(kind("Payment Entry", 100, None), "refund")
-		self.assertEqual(kind("Journal Entry", -100, None), "receipt")
+		# a journal entry is a receipt only when it moves bank or cash: a write-off is not a payment
+		self.assertEqual(kind("Journal Entry", -100, None), "journal")
+		self.assertEqual(kind("Journal Entry", -100, None, True), "receipt")
 		self.assertEqual(kind("Journal Entry", 100, None), "journal")
+
+	def test_a_write_off_journal_is_not_a_receipt(self):
+		with patch("card.statement_print.frappe.get_all", side_effect=self._reference_ledger(cash=False)):
+			ledger = statement_print._customer_ledger("CO", "CUST", date(2026, 11, 1), date(2026, 11, 30), [])
+		self.assertEqual(ledger["movements"][0]["type"], "journal")
+
+	def test_cards_invoiced_after_the_period_stay_dues(self):
+		# the invoice of the October cards is posted on 25 November: an October statement still owes them
+		cards = [
+			{
+				"name": "EOMC-2026-10-0293-2",
+				"year": 2026,
+				"month": 10,
+				"end": date(2026, 10, 31),
+				"net": 19000,
+			}
+		]
+		with patch("card.statement_print.frappe.get_all", side_effect=self._reference_ledger()):
+			october = statement_print._customer_ledger(
+				"CO", "CUST", date(2026, 10, 1), date(2026, 10, 31), cards
+			)
+			november = statement_print._customer_ledger(
+				"CO", "CUST", date(2026, 10, 1), date(2026, 11, 30), cards
+			)
+		self.assertEqual([d["net"] for d in october["dues"]], [19000])
+		self.assertEqual(november["dues"], [])
 
 	def test_vat_rate_comes_from_the_sales_tax_template(self):
 		with (
@@ -471,11 +509,49 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		):
 			self.assertEqual(statement_print.sales_vat_rate("CO"), 5)
 			self.assertEqual(rate.call_args.args, ("TPL", "Sales Taxes and Charges"))
+		# a template with no positive rate is 0%; with no template the statement prints no VAT line
 		with (
-			patch("card.settings.company_setting", return_value=None),
-			self.assertRaises(frappe.ValidationError),
+			patch("card.settings.company_setting", return_value="TPL"),
+			patch("card.gl.masters._single_template_rate", return_value=None),
 		):
-			statement_print.sales_vat_rate("CO")
+			self.assertEqual(statement_print.sales_vat_rate("CO"), 0)
+		with patch("card.settings.company_setting", return_value=None):
+			self.assertIsNone(statement_print.sales_vat_rate("CO"))
+
+	def test_attachments_can_be_turned_off(self):
+		result = {"columns": [], "result": [], "report_summary": []}
+		card = {"name": "C-1", "equipment": "E", "equipment_name": "E", "project_name": "", "net": 0}
+		for value, expected in (("no", 0), (0, 0), (None, 1), ("", 1), (1, 1)):
+			filters = frappe._dict(company=self.company, from_month="09", from_year=2026)
+			if value is not None:
+				filters.include_attachments = value
+			with (
+				patch("frappe.desk.query_report.run", return_value=result),
+				patch("card.statement_print._customer_cards", return_value=[dict(card)]),
+				patch("card.statement_print._customer_identity", return_value={}),
+				patch("card.statement_print._attach_images", return_value=1) as attach,
+			):
+				statement_print.customer_statement_data(filters, "en")
+			self.assertEqual(attach.call_count, expected, value)
+
+	def test_contract_number_needs_every_equipment(self):
+		cards = [
+			{"equipment": "E1", "project_name": "P"},
+			{"equipment": "E2", "project_name": "P"},
+		]
+		for stored, expected in (
+			(["C-17", "C-17"], "C-17"),
+			(["C-17", None], ""),
+			(["C-17", "C-18"], ""),
+			([None, None], ""),
+		):
+			with (
+				patch("card.statement_print.frappe.get_all", return_value=stored),
+				patch("card.statement_print.frappe.db.get_value", return_value=None),
+			):
+				self.assertEqual(
+					statement_print._customer_identity("X", cards, "en")["contract_no"], expected
+				)
 
 	def test_statement_number_is_stable(self):
 		first = statement_print.statement_number("CST", "Customer A", "Co", date(2026, 11, 1))
@@ -486,6 +562,18 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		self.assertNotEqual(
 			first, statement_print.statement_number("CST", "Customer B", "Co", date(2026, 11, 1))
 		)
+
+	def test_statement_number_of_a_longer_period(self):
+		first = statement_print.statement_number("CST", "Customer A", "Co", date(2026, 11, 1))
+		# the statement of one month keeps its number; a statement of several months has its own
+		one = statement_print.statement_number(
+			"CST", "Customer A", "Co", date(2026, 11, 1), date(2026, 11, 30)
+		)
+		many = statement_print.statement_number(
+			"CST", "Customer A", "Co", date(2026, 11, 1), date(2027, 1, 31)
+		)
+		self.assertEqual(one, first)
+		self.assertNotEqual(many, first)
 
 	# ---- the report script ----
 	def _js(self, folder="equipment_customer_statement"):

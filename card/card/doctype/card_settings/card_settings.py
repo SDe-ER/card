@@ -511,6 +511,9 @@ class CardSettings(Document):
 		for row in self._rows("company_settings"):
 			old = old_rows.get(row.name)
 			changed = [f for f in fields if (row.get(f) or "") != ((old.get(f) if old else None) or "")]
+			# a row that holds stamp values keeps its company: moving it would move the stamp with it
+			if old and old.company != row.company and any(row.get(f) for f in fields):
+				changed.append("company")
 			if not changed:
 				continue
 			if "System Manager" not in frappe.get_roles():

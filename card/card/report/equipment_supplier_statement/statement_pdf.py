@@ -152,9 +152,11 @@ def build_model(filters, columns, data, message, summary, lang, second_summary=N
 
 	stype = filters.get("statement_type") or ("مورد" if money else "معدات ملك")
 	stype = {"مورد": _("Supplier"), "معدات ملك": _("Owned equipment")}.get(stype, stype)
-	period_from, period_to, period_title, second_title, start = _period_texts(filters, texts, second_texts)
+	period_from, period_to, period_title, second_title, start, end = _period_texts(
+		filters, texts, second_texts
+	)
 	supplier = filters.get("supplier") or ""
-	statement_no = statement_print.statement_number("SST", supplier, filters.get("company") or "", start)
+	statement_no = statement_print.statement_number("SST", supplier, filters.get("company") or "", start, end)
 
 	notes_top = []
 	if filters.get("include_draft"):
@@ -221,20 +223,34 @@ def build_model(filters, columns, data, message, summary, lang, second_summary=N
 
 
 def _period_texts(filters, texts, second_texts):
-	"""The period as printed dates, its name for the title in both languages, and its first day.
+	"""The period as printed dates, its name for the title in both languages, and its first and last day.
 	First day of the start month to the last day of the end month; a date range prints its own dates."""
 	if filters.get("from_date") and filters.get("to_date"):
 		start, end = getdate(filters.get("from_date")), getdate(filters.get("to_date"))
 		title = texts["date_range"].format(iso(start), iso(end))
-		return iso(start), iso(end), title, second_texts["date_range"].format(iso(start), iso(end)), start
+		return (
+			iso(start),
+			iso(end),
+			title,
+			second_texts["date_range"].format(iso(start), iso(end)),
+			start,
+			end,
+		)
 	month, year = cint(filters.get("from_month")), cint(filters.get("from_year"))
 	if not month or not year:
-		return "", "", "", "", getdate(today())
+		return "", "", "", "", getdate(today()), None
 	to_month = cint(filters.get("to_month")) or month
 	to_year = cint(filters.get("to_year")) or year
 	start = getdate(f"{year}-{month:02d}-01")
 	end = getdate(f"{to_year}-{to_month:02d}-{calendar.monthrange(to_year, to_month)[1]:02d}")
-	return iso(start), iso(end), period_name(texts, start, end), period_name(second_texts, start, end), start
+	return (
+		iso(start),
+		iso(end),
+		period_name(texts, start, end),
+		period_name(second_texts, start, end),
+		start,
+		end,
+	)
 
 
 def _model_rows(rows, fields):

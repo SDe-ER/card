@@ -149,6 +149,14 @@ class TestCustomerStatementPrint(IntegrationTestCase):
 		self.assertEqual(totals[1][0], "VAT 5%")
 		self.assertEqual(totals[1][1], "13,828.13")
 
+	def test_no_sales_tax_template_prints_no_vat_line(self):
+		model = build("en", vat_rate=None)
+		self.assertEqual(model["sections"][0]["totals"], [("Total", "276,562.50", "الإجمالي", True)])
+		# the dues not yet invoiced carry no VAT either
+		self.assertEqual(model["sections"][1]["rows"][3]["cells"][5], "276,562.50")
+		zero = build("en", vat_rate=0)
+		self.assertEqual([t[1] for t in zero["sections"][0]["totals"]], ["276,562.50", "0.00", "276,562.50"])
+
 	def test_language_switches_the_whole_page(self):
 		arabic, english = build("ar"), build("en")
 		html_ar, html_en = statement_render.render(arabic), statement_render.render(english)
@@ -242,7 +250,7 @@ class TestCustomerStatementPrint(IntegrationTestCase):
 				"Work Days",
 				"Work Hours",
 				"Stopped Hours",
-				"Loads",
+				"No. of Loads",
 				"Volume (m³)",
 				"Rate",
 				"Timesheet Amount",

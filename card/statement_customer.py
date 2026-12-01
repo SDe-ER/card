@@ -166,6 +166,9 @@ def _cards_section(data, labels, second, cards, show_money, subtotal, vat, perio
 			(labels["vat"].format(rate), amount(vat), second["vat"].format(rate), False),
 			(due_label, amount(period_total), due_second, True),
 		]
+		if data.get("vat_rate") is None:
+			# no sales tax template for the company: the cards total prints alone
+			totals = [(labels["total"], amount(subtotal), second["total"], True)]
 	period = period_name(labels, data["start"], data["end"])
 	return {
 		"heading": labels["section_cards"].format(period),

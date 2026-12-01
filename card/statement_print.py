@@ -34,6 +34,10 @@ IMAGE_KINDS = {"jpeg": "image/jpeg", "png": "image/png", "webp": "image/webp"}
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".png", ".webp")
 # a statement prints at most this many attachment pages (one image a card)
 MAX_ATTACHMENTS = 62
+# and at most this many image bytes in all, so one statement never builds a page the server cannot hold
+MAX_ATTACHMENT_BYTES = 40 * 1024 * 1024
+# values of the "include_attachments" filter that turn the attachments off (they are on by default)
+NO_ATTACHMENTS = ("no", "0", 0, False)
 # the report's Link filters (script report filters live in its JS): frappe checks the user may read each value
 SUPPLIER_LINK_FILTERS = [
 	{"fieldname": "supplier", "fieldtype": "Link", "options": "Card Equipment Supplier"},
@@ -87,7 +91,7 @@ def labels() -> dict:
 		"work_days": _("Work Days", context=CTX),
 		"work_hours": _("Work Hours", context=CTX),
 		"stopped_hours": _("Stopped Hours", context=CTX),
-		"loads": _("Loads", context=CTX),
+		"loads": _("No. of Loads", context=CTX),
 		"volume": _("Volume (m³)", context=CTX),
 		"daily_rate": _("Daily Rate", context=CTX),
 		"rate": _("Rate", context=CTX),
@@ -341,40 +345,41 @@ def customer_statement_data(filters, lang) -> dict:
 		"end": end,
 		"issue_date": getdate(today()),
 		"currency": frappe.get_cached_value("Company", company, "default_currency") or "",
-		"statement_no": statement_number("CST", customer, company, start),
+		"statement_no": statement_number("CST", customer, company, start, end),
 		"cards": cards,
 		"show_money": show_money,
 		"show_ledger": show_ledger,
-		"vat_rate": sales_vat_rate(company) if show_money and cards else 0,
+		"vat_rate": sales_vat_rate(company) if show_money and cards else None,
 		**_customer_identity(customer, cards, lang),
 	}
 	if show_ledger:
 		data.update(_customer_ledger(company, customer, start, end, cards))
 		data["words"] = functools.partial(_words, company=company, lang=lang)
-	if cint(filters.get("include_attachments", 1)) and cards:
+	if filters.get("include_attachments") not in NO_ATTACHMENTS and cards:
 		data["attachments"] = _attach_images(cards)
 	return data
 
 
-def statement_number(prefix, party, company, start) -> str:
+def statement_number(prefix, party, company, start, end=None) -> str:
 	"""A stable number for the statement of one party and month: the same print always carries the same
 	number. The last part is a check value of the party and the company, not a stored code."""
-	check = zlib.crc32(f"{company}|{party}".encode()) % 10000
+	# a statement of several months does not share the number of the statement of its first month
+	one_month = end is None or (end.year, end.month) == (start.year, start.month)
+	span = "" if one_month else f"|{end.isoformat()}"
+	check = zlib.crc32(f"{company}|{party}{span}".encode()) % 10000
 	return f"{prefix}-{start.year}-{start.month:02d}-{check:04d}"
 
 
 def sales_vat_rate(company):
-	"""The VAT rate of the company's sales tax template (Card Settings). Never a fixed number."""
+	"""The VAT rate of the sales tax template of the company (Card Settings). Never a fixed number: a
+	template with no positive rate is 0%, and with no template the statement prints no VAT line (None)."""
 	from card.gl.masters import _single_template_rate
 	from card.settings import company_setting
 
 	template = company_setting(company, "sales_tax_template")
-	rate = _single_template_rate(template, "Sales Taxes and Charges") if template else None
-	if rate is None:
-		frappe.throw(
-			_("Configure Card Settings for company {0}: Sales tax template is not set.").format(company)
-		)
-	return flt(rate)
+	if not template:
+		return None
+	return flt(_single_template_rate(template, "Sales Taxes and Charges"))
 
 
 def _words(value, company, lang):
@@ -458,26 +463,25 @@ def _customer_identity(customer, cards, lang):
 	tax_id = frappe.db.get_value("Customer", party.customer, "tax_id") if party.customer else None
 	projects = list(dict.fromkeys(c["project_name"] for c in cards if c["project_name"]))
 	equipment = list(dict.fromkeys(c["equipment"] for c in cards if c["equipment"]))
+	# the contract number prints only when every equipment of the statement carries the same one
 	contracts = (
-		{
-			value
-			for value in frappe.get_all(
+		set(
+			frappe.get_all(
 				"Card Equipment",
 				filters={"name": ["in", equipment]},
 				pluck="contract_no",
 				limit_page_length=0,
 			)
-			if value
-		}
+		)
 		if equipment
 		else set()
 	)
+	contract = next(iter(contracts)) if len(contracts) == 1 else None
 	return {
 		"customer_name": name_in(party.customer_name or customer, lang),
 		"customer_tax_id": tax_id or "",
 		"project_name": (" / " if lang == "en" else " ، ").join(name_in(p, lang) for p in projects),
-		# one contract number shared by every equipment of the statement; none or several: no line
-		"contract_no": contracts.pop() if len(contracts) == 1 else "",
+		"contract_no": contract or "",
 	}
 
 
@@ -516,7 +520,8 @@ def _customer_ledger(company, customer, start, end, cards):
 		voucher["debit"] += flt(entry.debit)
 		voucher["credit"] += flt(entry.credit)
 
-	invoice_cards, card_invoice = _invoiced_cards(company, customer)
+	invoice_cards, card_invoice = _invoiced_cards(company, customer, end)
+	cash_journals = _cash_journals([key[1] for key in vouchers if key[0] == "Journal Entry"])
 	invoices = _invoice_facts([key[1] for key in vouchers if key[0] == "Sales Invoice"])
 	movements = []
 	for voucher in vouchers.values():
@@ -528,7 +533,7 @@ def _customer_ledger(company, customer, start, end, cards):
 		movements.append(
 			{
 				"date": voucher["date"],
-				"type": _movement_type(voucher["doctype"], net, invoice),
+				"type": _movement_type(voucher["doctype"], net, invoice, voucher["doc_no"] in cash_journals),
 				"doc_no": voucher["doc_no"],
 				"against": invoice.return_against if invoice else None,
 				"period": _service_period(invoice_cards.get(voucher["doc_no"])),
@@ -556,7 +561,9 @@ def _customer_ledger(company, customer, start, end, cards):
 	}
 
 
-def _movement_type(doctype, net, invoice):
+def _movement_type(doctype, net, invoice, cash=False):
+	"""What a voucher is for the customer. A Journal Entry that credits the customer is a receipt only
+	when it moves a bank or cash account (``cash``); a write-off or a correction stays a journal entry."""
 	if doctype == "Sales Invoice":
 		if invoice and invoice.is_return:
 			return "credit_note"
@@ -565,7 +572,7 @@ def _movement_type(doctype, net, invoice):
 		return "invoice"
 	if doctype == "Payment Entry":
 		return "receipt" if net < 0 else "refund"
-	return "receipt" if net < 0 else "journal"
+	return "receipt" if net < 0 and cash else "journal"
 
 
 def _invoice_facts(names):
@@ -582,7 +589,31 @@ def _invoice_facts(names):
 	}
 
 
-def _invoiced_cards(company, customer):
+def _cash_journals(names) -> set:
+	"""The Journal Entries among ``names`` that move a bank or cash account: money really received."""
+	if not names:
+		return set()
+	rows = frappe.get_all(
+		"Journal Entry Account",
+		filters={"parent": ["in", names], "parenttype": "Journal Entry"},
+		fields=["parent", "account"],
+		limit_page_length=0,
+	)
+	money_accounts = set(
+		frappe.get_all(
+			"Account",
+			filters={
+				"name": ["in", list({r.account for r in rows}) or [""]],
+				"account_type": ["in", ["Bank", "Cash"]],
+			},
+			pluck="name",
+			limit_page_length=0,
+		)
+	)
+	return {r.parent for r in rows if r.account in money_accounts}
+
+
+def _invoiced_cards(company, customer, end):
 	"""``({invoice: [cards]}, {card: invoice})`` for the customer's SUBMITTED Sales Invoices that Card built
 	or that were linked to cards (GL Posting Log). A card in a draft invoice is not invoiced yet."""
 	logs = frappe.get_all(
@@ -619,10 +650,22 @@ def _invoiced_cards(company, customer):
 			limit_page_length=0,
 		)
 	}
+	posted = {
+		i.name: getdate(i.posting_date)
+		for i in frappe.get_all(
+			"Sales Invoice",
+			filters={"name": ["in", list(set(invoice_of.values()))]},
+			fields=["name", "posting_date"],
+			limit_page_length=0,
+		)
+	}
 	invoice_cards, card_invoice = {}, {}
 	for source in sources:
 		invoice = invoice_of[source.parent]
-		card_invoice[source.source_name] = invoice
+		# an invoice posted after the period is not among the movements of this statement yet:
+		# its cards stay dues
+		if invoice in posted and posted[invoice] <= end:
+			card_invoice[source.source_name] = invoice
 		if source.source_name in ends:
 			invoice_cards.setdefault(invoice, []).append(ends[source.source_name])
 	return invoice_cards, card_invoice
@@ -671,8 +714,9 @@ def _attach_images(cards) -> int:
 	"""Put on each card the latest image attached to it (the client-signed reference timesheet), for the
 	cards the user may read. Returns the number of images. Order and count follow the cards table."""
 	count = 0
+	size = 0
 	for card in cards:
-		if count >= MAX_ATTACHMENTS:
+		if count >= MAX_ATTACHMENTS or size >= MAX_ATTACHMENT_BYTES:
 			break
 		if not frappe.has_permission("Card Monthly Card", "read", doc=card["name"]):
 			continue
@@ -689,10 +733,12 @@ def _attach_images(cards) -> int:
 		):
 			if not (file.file_name or "").lower().endswith(IMAGE_SUFFIXES):
 				continue
-			src = data_uri(_raw_content(file.name) or b"")
+			content = _raw_content(file.name) or b""
+			src = data_uri(content)
 			if src:
 				card["image"] = src
 				count += 1
+				size += len(content)
 				break
 	return count
 
