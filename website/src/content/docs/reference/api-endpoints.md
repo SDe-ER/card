@@ -40,6 +40,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_docs`](#card-mobile-docs) | 6 |
+| [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
@@ -426,6 +427,25 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `search_link` — Desk's link search of one Link field of the DocType (or of one of its tables), under the user's own read right on the field's DocType and on the field itself. The target comes from the field, never from the caller. ``[{"value", "label"}]``. Reads only.
 - `save_doc` — Create a record (create right), or save one (write right on that record, and the write right of every level of a field that changes). ``data`` is JSON ``{"name"?, "modified"?, "values": {...}, "tables": {...}}``. A save of an existing record needs the ``modified`` the user saw.
 - `delete_doc` — Desk's Delete (the right is the DocType's: System Manager).
+
+
+<h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_maintenance.list_maintenance_equipment` | GET | none |
+| `card.mobile_maintenance.get_maintenance_summary` | GET | `equipment: str` |
+| `card.mobile_maintenance.list_maintenance` | GET | `equipment: str`<br/>`maintenance_type: str \| None = None`<br/>`status: str \| None = None`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_maintenance.get_maintenance` | GET | `name: str` |
+| `card.mobile_maintenance.report_maintenance` | POST | `equipment: str`<br/>`maintenance_type: str`<br/>`description: str`<br/>`machine_stopped: int = 0` |
+| `card.mobile_maintenance.set_maintenance_status` | POST | `name: str`<br/>`status: str`<br/>`closing_notes: str \| None = None` |
+
+- `list_maintenance_equipment` — The machines the caller can open the maintenance view of, as ``{"rows", "truncated"}``: an operator's own machines, a reviewer's fleet (not ended). Each row carries the number of open (not closed) reports.
+- `get_maintenance_summary` — One machine's maintenance view: the next-service block (derived hours, see ``card.maintenance_hours``), the counts of its reports by status and type, and what the caller may do. No money.
+- `list_maintenance` — The reports of one machine, newest first, paged on the server, as ``{"rows", "start", "page_length", "has_more"}``. The DocType permissions and row rules apply (``frappe.get_list``). No money.
+- `get_maintenance` — One report with who and when of each step and the actions the caller may take. No money.
+- `report_maintenance` — Report a problem on one machine. Everything else (company, project, reporter, time, hours) is set by the server. The same user repeating the same open report within ten minutes gets the existing one back.
+- `set_maintenance_status` — Move a report one step: Reported to Under repair (Card Supervisor, Card Manager) or Under repair to Closed (Card Manager only). The controller enforces the order and the role; this call only asks.
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>

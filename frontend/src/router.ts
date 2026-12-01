@@ -120,6 +120,31 @@ export const router = createRouter({
       meta: { reviewer: true },
       component: () => import('./pages/ManagementCards.vue'),
     },
+    // issue #362: maintenance reports per machine. `reviewerOk`: a reviewer without an Employee enters too
+    {
+      path: '/maintenance',
+      name: 'MaintenanceMachines',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/MaintenanceMachines.vue'),
+    },
+    {
+      path: '/maintenance/machine/:equipment',
+      name: 'EquipmentMaintenance',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/EquipmentMaintenance.vue'),
+    },
+    {
+      path: '/maintenance/machine/:equipment/new',
+      name: 'MaintenanceReportNew',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/MaintenanceReportNew.vue'),
+    },
+    {
+      path: '/maintenance/record/:name',
+      name: 'MaintenanceView',
+      meta: { reviewerOk: true },
+      component: () => import('./pages/MaintenanceView.vue'),
+    },
     // issue #360: the in-app notifications inbox (the server lists only the user's own)
     {
       path: '/notifications',

@@ -15,9 +15,9 @@ This section is built from the code itself, so it always matches the current ver
 
 | | |
 |---|---|
-| [DocTypes](/card/reference/doctypes/card-adjustment-type/) | 49 |
+| [DocTypes](/card/reference/doctypes/card-adjustment-type/) | 50 |
 | [Reports](/card/reference/reports/) | 28 |
-| [API endpoints](/card/reference/api-endpoints/) | 127 |
+| [API endpoints](/card/reference/api-endpoints/) | 133 |
 
 
 ## DocTypes
@@ -47,6 +47,7 @@ This section is built from the code itself, so it always matches the current ver
 | [Card Equipment Supplier](/card/reference/doctypes/card-equipment-supplier/) | Document |
 | [Card Equipment Type](/card/reference/doctypes/card-equipment-type/) | Document |
 | [Card Location Cost Center](/card/reference/doctypes/card-location-cost-center/) | Child table (rows inside another document) |
+| [Card Maintenance Report](/card/reference/doctypes/card-maintenance-report/) | Document |
 | [Card Monthly Card](/card/reference/doctypes/card-monthly-card/) | Submittable (Draft → Submitted → Cancelled) |
 | [Card Monthly Card Adjustment](/card/reference/doctypes/card-monthly-card-adjustment/) | Child table (rows inside another document) |
 | [Card Monthly Card Day](/card/reference/doctypes/card-monthly-card-day/) | Child table (rows inside another document) |

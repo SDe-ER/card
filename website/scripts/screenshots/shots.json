@@ -316,6 +316,33 @@
       "waitSel": "[data-testid='fills']"
     },
     {
+      "name": "card-mobile-maintenance-machine",
+      "path": "/cdms/maintenance/machine/{eq:EX-01}",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='record']"
+    },
+    {
+      "name": "card-mobile-maintenance-report",
+      "path": "/cdms/maintenance/machine/{eq:EX-01}/new",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='send']"
+    },
+    {
+      "name": "card-mobile-maintenance-manager-record",
+      "path": "/cdms/maintenance/record/CMR-DEMO-0001",
+      "mobile": true,
+      "waitSel": "[data-action]"
+    },
+    {
+      "name": "card-mobile-maintenance-operator-record",
+      "path": "/cdms/maintenance/record/CMR-DEMO-0001",
+      "mobile": true,
+      "as": "operator",
+      "waitSel": "[data-testid='history']"
+    },
+    {
       "name": "card-mobile-profile",
       "path": "/cdms/profile",
       "mobile": true,
@@ -431,6 +458,61 @@
         ".inner-group-button[data-label=\"Card\"] button",
         "[role=\"menuitem\"]"
       ]
+    },
+    {
+      "name": "pr-p0-profile-phone-before",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "mobile": true
+    },
+    {
+      "name": "pr-p0-profile-phone-install",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-install",
+      "waitSel": "button:has-text('ثبّت التطبيق')",
+      "mobile": true,
+      "scrollSel": "main section.card-surface:last-of-type",
+      "scrollBlock": "center"
+    },
+    {
+      "name": "pr-p0-update-phone",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-update",
+      "waitSel": "[role='status']:has-text('Card')",
+      "mobile": true
+    },
+    {
+      "name": "pr-p0-profile-desktop-before",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "name": "pr-p0-profile-desktop-install",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-install",
+      "waitSel": "button:has-text('ثبّت التطبيق')",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
+    },
+    {
+      "name": "pr-p0-update-desktop",
+      "path": "/cdms/profile",
+      "lang": "ar",
+      "initScript": "pwa-update",
+      "waitSel": "[role='status']:has-text('Card')",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      }
     },
     {
       "name": "pr-pa-before-cards-phone",

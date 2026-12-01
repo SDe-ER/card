@@ -24,6 +24,28 @@ per site.
   fields, assignments). Rates, ownership, the company and the cost centers appear only for the roles that read them in
   Desk; a Card Operator sees none of it. No role or permission is added. After the update, an administrator must
   rebuild Card Mobile with `bench build --app card`.
+
+## v4.19.0 — 2026-12-01
+
+Minor release on top of v4.18.0. It adds maintenance reports per machine, makes Card Mobile an installable app and adds the monthly cards to it. It adds one new document type (Card Maintenance Report) with its own permissions and no role, and Card posts no accounting entry. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
+- **2026-11-30 — Report a machine problem from the phone, and see when the next service is due.** In Card Mobile, an
+  operator can report a problem on a machine he operates (what happened, preventive or corrective, and whether the
+  machine stopped) and read that machine's maintenance history. A Card Supervisor sets the report **Under repair**;
+  only a Card Manager closes it, and the screen shows who did each step and when. Each machine shows how many hours
+  are left to its next service, and a warning when 50 hours or fewer remain. The hours come from the machine's service
+  interval, its last service, its latest meter reading and its card hours. Maintenance reports hold no cost and no
+  amount. This adds one new document type, **Card Maintenance Report**, with its own permissions; no existing role or
+  permission changed, and Card creates or changes nothing in the ERPNext Asset or repair documents.
+  See [Card Mobile](/card/features/card-mobile/#maintenance-reports).
+
+- **2026-11-30 — Card Mobile can be installed as an app.** Card Mobile is now an installable app. On Windows (Edge or Chrome) and on Android the Profile screen has an
+  **Install the app** button; the installed app is named Card, opens in its own window and shows the Card icon. It
+  keeps only its own files for a fast start. It never stores amounts or personal data, and every record comes live from
+  the server. When a new version is ready, a banner offers an **Update** button. Separately, the Owner decided that
+  amounts in Card Mobile will follow exactly what the same user can read on Card Desk, and that a Card Operator never
+  sees an amount. This change on its own adds no amount; the monthly cards below show amounts only to the roles that read them in Desk.
+
 - **2026-11-30 — Card Mobile has the monthly cards, with the same permissions as Card Desk.** A user who can work on
   monthly cards in Desk can now list them, create and edit a draft, enter the days and the additions and deductions,
   submit, return for correction, cancel with a reason, amend and print them on the phone, and on a wide screen with a

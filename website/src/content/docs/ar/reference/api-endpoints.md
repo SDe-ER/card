@@ -40,6 +40,7 @@ sidebar:
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
 | [`card.mobile_docs`](#card-mobile-docs) | 6 |
+| [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
@@ -310,6 +311,18 @@ sidebar:
 | `card.mobile_docs.search_link` | GET | `doctype: str`<br/>`fieldname: str`<br/>`txt: str \| None = None`<br/>`table: str \| None = None` |
 | `card.mobile_docs.save_doc` | POST | `doctype: str`<br/>`data: str` |
 | `card.mobile_docs.delete_doc` | POST | `doctype: str`<br/>`name: str` |
+
+
+<h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_maintenance.list_maintenance_equipment` | GET | لا يوجد |
+| `card.mobile_maintenance.get_maintenance_summary` | GET | `equipment: str` |
+| `card.mobile_maintenance.list_maintenance` | GET | `equipment: str`<br/>`maintenance_type: str \| None = None`<br/>`status: str \| None = None`<br/>`start: int = 0`<br/>`page_length: int = 20` |
+| `card.mobile_maintenance.get_maintenance` | GET | `name: str` |
+| `card.mobile_maintenance.report_maintenance` | POST | `equipment: str`<br/>`maintenance_type: str`<br/>`description: str`<br/>`machine_stopped: int = 0` |
+| `card.mobile_maintenance.set_maintenance_status` | POST | `name: str`<br/>`status: str`<br/>`closing_notes: str \| None = None` |
 
 
 <h2 id="card-mobile-management"><code>card.mobile_management</code></h2>

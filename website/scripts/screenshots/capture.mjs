@@ -327,6 +327,23 @@ async function clickText(page, texts) {
   return false;
 }
 
+// Review-only helpers for the PWA shots (PR p0): headless Chromium never fires the install prompt and a worker never
+// waits on a fresh page, so these scripts send the same events the real browser does, before the app starts.
+const INIT_SCRIPTS = {
+  "pwa-install": `window.addEventListener("load", () => setTimeout(() => {
+    const e = new Event("beforeinstallprompt", { cancelable: true });
+    e.prompt = () => Promise.resolve();
+    window.dispatchEvent(e);
+  }, 800));`,
+  "pwa-update": `(() => {
+    const reg = { waiting: { postMessage() {} }, installing: null, addEventListener() {}, update: () => Promise.resolve() };
+    Object.defineProperty(navigator, "serviceWorker", {
+      configurable: true,
+      value: { controller: {}, register: () => Promise.resolve(reg), addEventListener() {} },
+    });
+  })();`,
+};
+
 async function run() {
   const browser = await chromium.launch();
   const results = [];
@@ -403,6 +420,14 @@ async function run() {
           ? octx
           : ctx
       ).newPage();
+      if (s.viewport) await page.setViewportSize(s.viewport);
+      if (s.initScript) {
+        if (!INIT_SCRIPTS[s.initScript])
+          throw new Error(
+            `unknown initScript "${s.initScript}" in shot ${s.name}`,
+          );
+        await page.addInitScript(INIT_SCRIPTS[s.initScript]);
+      }
       const reportRuns = isReport(s.path) ? watchReportRuns(page) : null;
       // review shots: a desktop size other than the default, and a fixed browser date so the screen opens on the
       // month of the fictitious data (the server clock is not changed)

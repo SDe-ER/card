@@ -25,6 +25,10 @@ const STATE_TONE: Record<string, Tone> = {
   Rejected: 'bad',
   Returned: 'bad',
   Cancelled: 'off',
+  // issue #362: a maintenance report (reported waits, under repair is in hand, closed is done)
+  Reported: 'warn',
+  'Under repair': 'info',
+  Closed: 'ok',
 }
 
 export function toneOf(state: string): Tone {
