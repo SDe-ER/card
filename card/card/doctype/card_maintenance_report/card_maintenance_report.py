@@ -142,7 +142,8 @@ def report_query_conditions(user=None, doctype=None):
 
 def deny_share(doc, method=None):
 	"""DocShare validate: Frappe lists a shared document whatever the row rules say, so a share of a report is refused
-	for everyone, for a user outside the report's company and for an operator who does not operate its machine."""
+	for everyone, for a user outside the report's company or Project User Permission and for an operator who does not operate its
+	machine."""
 	if doc.share_doctype != DOCTYPE:
 		return
 	if doc.get("everyone") or not doc.user:
@@ -151,8 +152,12 @@ def deny_share(doc, method=None):
 
 	companies = _restricted(doc.user, DOCTYPE)
 	outside = companies is not None and stored_companies(DOCTYPE, doc.share_name) - set(companies)
-	equipment = frappe.db.get_value(DOCTYPE, doc.share_name, "equipment")
-	if outside or (operator_only(doc.user) and equipment not in operator_machines(doc.user)):
+	stored = frappe.db.get_value(DOCTYPE, doc.share_name, ["equipment", "project"], as_dict=True) or {}
+	if (
+		outside
+		or not _project_allowed(stored.get("project"), doc.user)
+		or (operator_only(doc.user) and stored.get("equipment") not in operator_machines(doc.user))
+	):
 		frappe.throw(_("This maintenance report cannot be shared with that user."), frappe.PermissionError)
 
 
@@ -217,12 +222,15 @@ class CardMaintenanceReport(Document):
 		stored = frappe.db.get_value(
 			DOCTYPE,
 			self.name,
-			[*SERVER_FIELDS, "status", "machine_stopped", "closing_notes", "asset_repair"],
+			[*SERVER_FIELDS, "owner", "status", "machine_stopped", "closing_notes", "asset_repair"],
 			as_dict=True,
 		)
 		wanted = self.status
 		for field in SERVER_FIELDS:
 			self.set(field, stored.get(field))
+		# ``owner`` is a standard column, not a field Frappe protects on a save: the close check below reads it, so
+		# it is restored from the stored row like the other server-written fields
+		self.owner = stored.owner
 		if stored.status == CLOSED:
 			if wanted != CLOSED:
 				frappe.throw(_("A closed maintenance report cannot be reopened."), frappe.ValidationError)

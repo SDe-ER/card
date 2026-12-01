@@ -205,6 +205,16 @@ class TestMobileMaintenance(MaintenanceBase):
 		self.assertTrue(detail["reported_by_name"] and detail["closed_by_name"])
 		self.assertTrue(detail["repair_started_by_name"])
 
+	def test_the_reporting_manager_cannot_close_his_own_report(self):
+		name = self._report(self.manager).name
+		self._save(self.supervisor, name, status=UNDER_REPAIR)
+		self.assertEqual(self._call(self.manager, mm.get_maintenance, name=name)["actions"], [])
+		with self.assertRaises(frappe.PermissionError):
+			self._call(self.manager, mm.set_maintenance_status, name=name, status=CLOSED)
+		self.assertEqual(frappe.db.get_value(DOCTYPE, name, "status"), UNDER_REPAIR)
+		other = self._user("mgr2", ("Card Manager",))
+		self.assertEqual(self._call(other, mm.get_maintenance, name=name)["actions"], [CLOSED])
+
 	# ---------- lists ----------
 	def test_list_filters_and_server_paging(self):
 		for index in range(5):
@@ -406,6 +416,20 @@ class TestNextService(MaintenanceBase):
 		self._reading(self.eq, 900, "2026-02-01 08:00:00")
 		block = self._next()
 		self.assertEqual((block["state"], block["reason"]), (mh.NO_DATA, "meter_below_baseline"))
+
+	def test_a_zero_hour_value_at_the_close_is_kept(self):
+		self._reading(self.eq, 0, "2026-03-01 08:00:00")
+		report = self._raw_report(
+			self.A,
+			self.eq,
+			maintenance_type="Preventive",
+			status=CLOSED,
+			closed_on="2026-03-05 10:00:00",
+			hours_at_close=45,  # the stored snapshot is only a fallback
+		)
+		start = mh.baseline(self.eq)
+		self.assertEqual((start["source"], start["hours"]), ("report", 0))
+		self.assertTrue(report)
 
 	def test_an_older_reset_does_not_block_a_baseline_without_a_date(self):
 		self._reading(self.eq, 5000, "2026-01-05 08:00:00")

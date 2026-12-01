@@ -460,3 +460,27 @@ class TestMaintenanceReportRules(MaintenanceBase):
 			self.assertFalse(frappe.has_permission(DOCTYPE, "read", doc=outside))
 		finally:
 			frappe.set_user("Administrator")
+
+	# ---------- owner is a server-written column too ----------
+	def test_a_writer_cannot_change_the_owner_to_block_a_manager(self):
+		doc = self._report()
+		self._save(self.supervisor, doc.name, status=UNDER_REPAIR)
+		frappe.set_user(self.supervisor)
+		try:
+			rest_set_value(DOCTYPE, doc.name, {"owner": self.manager})
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(frappe.db.get_value(DOCTYPE, doc.name, "owner"), self.operator)
+		# the manager is not the reporter: he still closes
+		self.assertEqual(self._save(self.manager, doc.name, status=CLOSED).closed_by, self.manager)
+
+	# ---------- a share follows the Project User Permission ----------
+	def test_a_share_is_refused_for_a_user_limited_to_another_project(self):
+		allowed, other = self._project("A"), self._project("B")
+		frappe.db.set_value("Card Equipment", self.eq2, "current_project", other)
+		report = self._raw_report(self.A, self.eq2, project=other)
+		limited = self._limited("psh", ("Card Supervisor",), allowed)
+		with self.assertRaises(frappe.PermissionError):
+			frappe.share.add(DOCTYPE, report, limited, read=1)
+		inside = self._raw_report(self.A, self.eq, project=allowed)
+		frappe.share.add(DOCTYPE, inside, limited, read=1)  # a share inside the rules still works

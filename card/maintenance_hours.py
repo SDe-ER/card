@@ -133,6 +133,13 @@ def current_hours(equipment):
 	return flt(reading.engine_hours) + card_hours_after(equipment, getdate(reading.reading_datetime))
 
 
+def _close_hours(equipment, report):
+	"""The engine-hour value at the close of ``report``: worked out now from the readings and the card days submitted
+	so far (a value of 0 h is kept), the stored snapshot only when no reading exists at or before the close."""
+	derived = hours_at(equipment, report.closed_on)
+	return derived if derived is not None else (flt(report.hours_at_close) or None)
+
+
 def baseline(equipment, machine=None):
 	"""``{"source", "date", "hours"}`` of the last service, or None (see the module docstring, rule 2)."""
 	machine = machine or frappe.db.get_value(
@@ -153,7 +160,7 @@ def baseline(equipment, machine=None):
 			"date": getdate(closed[0].closed_on),
 			# derived now from the readings and the card days submitted so far; the snapshot stored at the close
 			# (hours_at_close) misses card days that were submitted later, so it is only the fallback
-			"hours": hours_at(equipment, closed[0].closed_on) or flt(closed[0].hours_at_close) or None,
+			"hours": _close_hours(equipment, closed[0]),
 		}
 		if closed and closed[0].closed_on
 		else None
@@ -216,7 +223,7 @@ def next_service(equipment):
 		baseline_date=str(start["date"]) if start["date"] else None,
 		baseline_hours=start["hours"],
 	)
-	reading = latest_reading(equipment) if start["hours"] else None
+	reading = latest_reading(equipment) if start["hours"] is not None else None
 	since = None
 	if reading:
 		if _reset_since(equipment, start["moment"]):
