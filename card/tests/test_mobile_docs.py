@@ -604,7 +604,7 @@ class TestMobileDocs(_CustomerCardsBase):
 		proj.insert(ignore_permissions=True)
 		return proj.name
 
-	def _outcome(self, fn):
+	def _result_of(self, fn):
 		"""'ok' or the name of the exception, with the database as it was."""
 		frappe.db.savepoint("md_outcome")
 		try:
@@ -641,13 +641,13 @@ class TestMobileDocs(_CustomerCardsBase):
 					frappe.set_user("Administrator")
 
 	def test_a_user_permission_applicable_for_the_form_limits_the_link_search_as_in_desk(self):
-		wanted, other = self._project("a"), self._project("b")
+		wanted, other = self.equipment.name, self._equipment().name
 		user = self._user("Card Manager")
-		self._permission(user, "Project", wanted, applicable_for=ASSIGNMENT)
+		self._permission(user, "Card Equipment", wanted, applicable_for=ASSIGNMENT)
 		frappe.set_user(user)
 		try:
-			app = {o["value"] for o in md.search_link(ASSIGNMENT, "project", "")}
-			self.assertEqual(app, self._desk_link("Project", "", ASSIGNMENT))
+			app = {o["value"] for o in md.search_link(ASSIGNMENT, "equipment", "")}
+			self.assertEqual(app, self._desk_link(EQUIPMENT, "", ASSIGNMENT))
 			self.assertIn(wanted, app)
 			self.assertNotIn(other, app)
 		finally:
@@ -770,14 +770,14 @@ class TestMobileDocs(_CustomerCardsBase):
 				md.get_doc(ASSIGNMENT, hidden.name)
 			# a project outside the permission is refused on a new assignment as it is on Desk
 			values = {"equipment": self._equipment().name, "project": other, "from_date": "2026-10-01"}
-			app = self._outcome(lambda: md.save_doc(ASSIGNMENT, json.dumps({"values": values})))
+			app = self._result_of(lambda: md.save_doc(ASSIGNMENT, json.dumps({"values": values})))
 
 			def on_desk():
 				doc = frappe.new_doc(ASSIGNMENT)
 				doc.update(values)
 				doc.insert()
 
-			self.assertEqual(app, self._outcome(on_desk))
+			self.assertEqual(app, self._result_of(on_desk))
 			self.assertNotEqual(app, "ok")
 		finally:
 			frappe.set_user("Administrator")
@@ -795,14 +795,14 @@ class TestMobileDocs(_CustomerCardsBase):
 						"modified": self._stamp(EQUIPMENT, self.equipment.name),
 						"values": {"company": other},
 					}
-					app = self._outcome(lambda: md.save_doc(EQUIPMENT, json.dumps(payload)))
+					app = self._result_of(lambda: md.save_doc(EQUIPMENT, json.dumps(payload)))
 
 					def on_desk():
 						doc = frappe.get_doc(EQUIPMENT, self.equipment.name)
 						doc.company = other
 						doc.save()
 
-					self.assertEqual(app, self._outcome(on_desk))
+					self.assertEqual(app, self._result_of(on_desk))
 					if label == "restricted":
 						self.assertEqual(app, "PermissionError")
 				finally:
