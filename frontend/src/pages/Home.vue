@@ -45,6 +45,7 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
       v-if="home?.reviewer"
       :cards="!!ctx?.monthly_cards"
       :equipment="!!ctx?.equipment"
+      :transports="!!ctx?.transports"
     />
 
     <HomeKpis v-if="home" :home="home" />

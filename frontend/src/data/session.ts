@@ -14,6 +14,8 @@ export interface SessionContext {
   monthly_cards?: boolean
   // the user's roles read Card Equipment in Desk: the equipment screens (phase b)
   equipment?: boolean
+  // the user's roles read Equipment Transport in Desk: the transport screens (phase c)
+  transports?: boolean
   card_version: string
 }
 

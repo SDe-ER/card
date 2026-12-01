@@ -628,6 +628,36 @@
       "waitSel": "[data-testid='doc-fields']"
     },
     {
+      "name": "pr-pc-list-phone",
+      "path": "/cdms/transports",
+      "mobile": true,
+      "waitSel": "[data-testid='transport-rows']"
+    },
+    {
+      "name": "pr-pc-list-desktop",
+      "path": "/cdms/transports",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": "[data-testid='transport-table']"
+    },
+    {
+      "name": "pr-pc-record-phone",
+      "path": "/cdms/transports/{trn:demo}",
+      "mobile": true,
+      "waitSel": "[data-testid='doc-fields']"
+    },
+    {
+      "name": "pr-pc-record-desktop",
+      "path": "/cdms/transports/{trn:demo}",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": "[data-testid='doc-fields']"
+    },
+    {
       "name": "pr-pb-assignment-desktop",
       "path": "/cdms/assignments/{asg:EX-01}",
       "size": [

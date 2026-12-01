@@ -11705,3 +11705,99 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+msgctxt "Card Mobile"
+msgid "Transports"
+msgstr "النقلات"
+
+msgctxt "Card Mobile"
+msgid "New transport"
+msgstr "نقلة جديدة"
+
+msgctxt "Card Mobile"
+msgid "Transport"
+msgstr "النقلة"
+
+msgctxt "Card Mobile"
+msgid "Transporter"
+msgstr "الناقل"
+
+msgctxt "Card Mobile"
+msgid "Transport, project or transporter"
+msgstr "النقلة أو المشروع أو الناقل"
+
+msgctxt "Card Mobile"
+msgid "No transports found."
+msgstr "لا توجد نقلات."
+
+msgctxt "Card Mobile"
+msgid "Submit this transport?"
+msgstr "اعتماد هذه النقلة؟"
+
+msgctxt "Card Mobile"
+msgid "Submitting is the approval of the transport. The machines move to the destination."
+msgstr "الاعتماد هو موافقة على النقلة. وتنتقل المعدات إلى الوجهة."
+
+msgctxt "Card Mobile"
+msgid "Cancel transport"
+msgstr "إلغاء النقلة"
+
+msgctxt "Card Mobile"
+msgid "Return for correction"
+msgstr "إرجاع للتصحيح"
+
+msgctxt "Card Mobile"
+msgid "Record financial decision"
+msgstr "تسجيل القرار المالي"
+
+msgctxt "Card Mobile"
+msgid "You entered, edited or submitted this transport, so another Accounts Manager records its financial decision."
+msgstr "أنت أدخلت هذه النقلة أو عدّلتها أو اعتمدتها، فيسجّل قرارها المالي مدير حسابات آخر."
+
+msgctxt "Card Mobile"
+msgid "Decision"
+msgstr "القرار"
+
+msgctxt "Card Mobile"
+msgid "Billing project"
+msgstr "مشروع الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Billing amount"
+msgstr "مبلغ الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Billing mode"
+msgstr "طريقة الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Authorization reference"
+msgstr "مرجع التفويض"
+
+msgctxt "Card Mobile"
+msgid "I confirm the customer and the billing project"
+msgstr "أؤكد العميل ومشروع الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Why the company absorbs the cost"
+msgstr "سبب تحمّل الشركة للتكلفة"
+
+msgctxt "Card Mobile"
+msgid "How the cost is recovered"
+msgstr "طريقة استرداد التكلفة"
+
+msgctxt "Card Mobile"
+msgid "Amount recovered"
+msgstr "المبلغ المسترد"
+
+msgctxt "Card Mobile"
+msgid "Record"
+msgstr "تسجيل"
+
+msgctxt "Card Mobile"
+msgid "Send for Review"
+msgstr "إرسال للمراجعة"
+
+msgctxt "Card Mobile"
+msgid "Return for Correction"
+msgstr "إرجاع للتصحيح"

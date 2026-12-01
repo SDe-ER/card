@@ -16,6 +16,26 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 ## [Unreleased]
 
 ### Added
+- **Card Mobile: equipment transport with Desk parity (phase c of DEC-20261130-002, FR-207).** A user whose roles
+  read Equipment Transport in Desk now has the list (search, state filter), the form with its machine rows and the
+  transitions of Desk at `/cdms/transports`: create and edit a draft, submit (the approval), the Workflow actions when
+  a Workflow is active (Return for Correction with its reason), cancel with a reason, amend a cancelled transport,
+  delete a draft (System Manager), print, and for an Accounts Manager the financial decision (the existing Desk method).
+  The price (`amount`) is permlevel 0 on this DocType, so every reader sees it, as on Desk; the financial decision
+  fields (permlevel 1) reach Card Manager, Accounts Manager and System Manager only; Card Operator and Card Supervisor
+  have no right on the DocType and get nothing. New `card/mobile_transport.py`: GET `get_transport_actions`; POST
+  `submit_transport`, `run_transport_workflow_action`, `amend_transport`; Equipment Transport joins the generic
+  endpoints of `card/mobile_docs.py` (an existing record is edited only while it is a draft). Every transition runs the
+  document's own `submit` / `cancel` / `insert`, so the second person for a transport entered from evidence, the
+  transport price editor role, the move-day rule, the equipment status guard, the cancel guards and company isolation
+  run unchanged; a save or a submit of an existing transport carries the `modified` the user saw. Impact: permissions:
+  none widened (no DocPerm, role or permlevel change); the Card Mobile gate also admits a reader of Equipment Transport
+  (session context `transports`). Accounting: none; nothing is posted (financial approval, submission and decisions stay
+  human actions through the normal permission checks). Data: none, no patch. API: 4 new whitelisted methods (matrix
+  rows added, sorted). Rollback: revert the pull request and rebuild Card Mobile; no data change to undo. Also in this
+  branch: the Arabic placeholders of selects and date fields and the Arabic field labels (from phase b, #397). Not in
+  this phase: attachments, the separate-invoice method of the financial decision (needs an attached document, stays in
+  Desk), comments, sharing and history.
 - **Card Mobile: equipment and assignments with Desk parity (phase b of DEC-20261130-002, FR-206).** A user whose
   roles read Card Equipment in Desk now has a list (search, status and ownership filters the roles allow), a record
   form and the machine's assignments at `/cdms/equipment`; a user who reads Card Equipment Assignment as well (every shipped

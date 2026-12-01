@@ -4,7 +4,7 @@ import { get, post } from './api'
 // form is the DocType's own meta cut to what the signed-in user's roles may read; a field the user cannot read is
 // not described and not returned, so nothing here decides who sees an amount. The client draws what it receives.
 
-export type DocType = 'Card Equipment' | 'Card Equipment Assignment'
+export type DocType = 'Card Equipment' | 'Card Equipment Assignment' | 'Equipment Transport'
 
 export interface FieldMeta {
   fieldname: string

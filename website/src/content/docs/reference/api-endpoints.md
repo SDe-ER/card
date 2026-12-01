@@ -45,6 +45,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_transport`](#card-mobile-transport) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -514,6 +515,21 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
+
+
+<h2 id="card-mobile-transport"><code>card.mobile_transport</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_transport.get_transport_actions` | GET | `name: str` |
+| `card.mobile_transport.submit_transport` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_transport.run_transport_workflow_action` | POST | `name: str`<br/>`action: str`<br/>`reason: str \| None = None`<br/>`modified: str \| None = None` |
+| `card.mobile_transport.amend_transport` | POST | `name: str` |
+
+- `get_transport_actions` — What the signed-in user may do with this stored transport (each flag is checked again on its own call). Reads only.
+- `submit_transport` — Desk's Submit (the approval of the transport) of a draft, when no Workflow is active. The second-person rule, the equipment status guard and the transfer of the machines are the controller's, run by ``submit``.
+- `run_transport_workflow_action` — Desk's Workflow action button when a Workflow is active. Return for Correction goes through the DocType's own method with its mandatory reason; the others through Frappe's ``apply_workflow`` (transition, role and document permission; the native rule that the creator cannot approve).
+- `amend_transport` — Desk's Amend of a cancelled transport: a new draft that copies it (``amended_from`` = the cancelled transport, the server-kept and approval fields not copied), saved at once; edit it as any draft. Needs the amend right on the cancelled transport and create (the insert checks it); a transport is amended once.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>
