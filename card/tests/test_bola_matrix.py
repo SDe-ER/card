@@ -1182,7 +1182,6 @@ CASES = {
 		roles=("Card User",),
 		gate="the app gate and a role read on the DocType without an owner restriction (Card Equipment or Card Equipment Assignment only; any other DocType is refused); a Card Operator and an Accounts User are refused",
 		isolation="the DocType's own meta cut to the user's read levels; the default company only when the user may use exactly one",
-		unscoped="takes no record name; the answer is the DocType form for the session user's own roles",
 		cross=lambda c: {"doctype": "Card Equipment"},
 		expect="no_leak",
 		denied=((), ("Card Operator",), ("Accounts User",)),

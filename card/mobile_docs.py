@@ -371,10 +371,15 @@ def search_link(doctype: str, fieldname: str, txt: str | None = None, table: str
 	if not df or df.fieldtype != "Link" or df.hidden or not _readable(doctype, df):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	target = df.options
+	text = cstr(txt).strip()
+	if target == "Company":
+		# Desk lets every desk user pick a company; here: the companies the user's User Permissions allow for this
+		# DocType (all of them when the user has none), the rule of every CARD report
+		names = [c for c in permitted_companies(doctype) if text.lower() in c.lower()]
+		return [{"value": c, "label": c} for c in names[:SEARCH_PAGE]]
 	frappe.has_permission(target, "read", throw=True)
 	target_meta = frappe.get_meta(target)
 	title = target_meta.title_field if target_meta.title_field and target_meta.title_field != "name" else None
-	text = cstr(txt).strip()
 	or_filters = None
 	if text:
 		or_filters = [["name", "like", f"%{text}%"], *([[title, "like", f"%{text}%"]] if title else [])]

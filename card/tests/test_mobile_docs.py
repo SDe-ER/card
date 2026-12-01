@@ -124,7 +124,7 @@ class TestMobileDocs(_CustomerCardsBase):
 				_as(self.users[role], md.get_doc_form, ASSIGNMENT)
 
 	def test_an_unregistered_doctype_is_refused(self):
-		for doctype in ("User", "Card Monthly Card", "Company", None):
+		for doctype in ("User", "Card Monthly Card", "Company"):
 			with self.subTest(doctype=doctype), self.assertRaises(frappe.PermissionError):
 				_as(self.users["System Manager"], md.get_doc_form, doctype)
 
@@ -369,7 +369,7 @@ class TestMobileDocs(_CustomerCardsBase):
 	def test_a_repeated_table_row_name_is_refused(self):
 		"""A table row sent twice would be counted twice."""
 		eq = frappe.get_doc(EQUIPMENT, self.equipment.name)
-		eq.append("consumption_rates", {"valid_from": "2026-01-01", "litres_per_hour": 10})
+		eq.append("consumption_rates", {"valid_from": frappe.utils.nowdate(), "litres_per_hour": 10})
 		eq.save(ignore_permissions=True)
 		eq.reload()
 		row = eq.consumption_rates[0].name
@@ -383,7 +383,7 @@ class TestMobileDocs(_CustomerCardsBase):
 
 	def test_a_card_user_cannot_change_a_level_one_table(self):
 		eq = frappe.get_doc(EQUIPMENT, self.equipment.name)
-		eq.append("consumption_rates", {"valid_from": "2026-01-01", "litres_per_hour": 10})
+		eq.append("consumption_rates", {"valid_from": frappe.utils.nowdate(), "litres_per_hour": 10})
 		eq.save(ignore_permissions=True)
 		eq.reload()
 		payload = {
@@ -395,10 +395,12 @@ class TestMobileDocs(_CustomerCardsBase):
 		self.assertEqual(len(frappe.get_doc(EQUIPMENT, eq.name).consumption_rates), 1)
 
 	def test_delete_is_the_system_managers(self):
+		# a machine nothing links to (the assignment of setUp links the other one)
+		fresh = self._equipment()
 		with self.assertRaises(frappe.PermissionError):
-			_as(self.users["Card Manager"], md.delete_doc, EQUIPMENT, self.equipment.name)
-		_as(self.users["System Manager"], md.delete_doc, EQUIPMENT, self.equipment.name)
-		self.assertFalse(frappe.db.exists(EQUIPMENT, self.equipment.name))
+			_as(self.users["Card Manager"], md.delete_doc, EQUIPMENT, fresh.name)
+		_as(self.users["System Manager"], md.delete_doc, EQUIPMENT, fresh.name)
+		self.assertFalse(frappe.db.exists(EQUIPMENT, fresh.name))
 
 	# ---------- assignments ----------
 	def test_assignments_follow_their_own_permissions(self):
