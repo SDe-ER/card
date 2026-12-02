@@ -330,6 +330,26 @@ instead. A plain meter reading never counts as a service. Nothing is stored and 
 Maintenance reports hold no cost and no amount. A Card Manager can link an ERPNext **Asset Repair** to a report in
 Desk; Card only reads that link and never creates, changes or submits an Asset or an Asset Repair. Costs, parts and
 completion stay in ERPNext. 
+
+### Customer and supplier statements
+
+Added with issues #365 and #369. **Statements** opens from the home screen (and from the bottom bar of a Card User
+who has no portal role). It shows the **Equipment Customer Statement** and the **Equipment Supplier Statement** with
+the same server logic and the same server PDF as Card Desk: the phone sends the filters, and the server runs the
+report and returns its rows. Nothing is calculated again on the phone.
+
+| Part | What it does |
+|---|---|
+| Party | A search box with paging. It offers the customers or suppliers the Desk filter of the report offers, for the company you pick |
+| Period | From and to month and year, as in Desk. The supplier statement also takes a date range (both dates, or none) and the statement type |
+| Include drafts | The same option as in Desk; it starts from the Card Settings default |
+| Result | The rows as the report returns them, with the report's summary figures. A wide screen shows a table; a phone shows one block per row. Amounts keep every decimal the report returned |
+| PDF | Downloads the same PDF as the **PDF** button of the report in Desk |
+
+Access is the Desk rule. A user who may run a statement report in Desk (Card User, Card Manager, Accounts Manager or
+System Manager) sees the entry for it; a Card Operator, a Card Supervisor and an Accounts User get no entry and the
+server refuses them. The report still decides the company and the amounts the user may see. The screen only reads: it
+posts nothing and changes no record; the PDF adds the one access-log row that Desk also writes.
 ### Planned screens
 
 Planned, not implemented:

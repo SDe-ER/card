@@ -11612,3 +11612,43 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "Statements"
+msgstr "كشوف الحساب"
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "Customer statement"
+msgstr "كشف حساب العميل"
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "Supplier statement"
+msgstr "كشف حساب المورد"
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "Owned equipment"
+msgstr "معدات ملك"
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "Statement type"
+msgstr "نوع الكشف"
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "Show statement"
+msgstr "عرض الكشف"
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "PDF"
+msgstr "PDF"
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "No rows for this period."
+msgstr "لا توجد صفوف لهذه الفترة."

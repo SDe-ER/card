@@ -18,7 +18,11 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-03 — Customer and supplier statements on the phone.** Card Mobile has a new **Statements** screen. Pick
+  a customer or a supplier, the period and whether drafts are included, and the phone shows the same statement as the
+  report in Card Desk, with a **PDF** button that downloads the same PDF. The server runs the report; nothing is
+  calculated on the phone. Only users who may run the statement report in Desk see it. It changes no record, role or
+  permission. See [Card Mobile](/card/features/card-mobile/#customer-and-supplier-statements).
 
 ## v4.19.0 — 2026-12-01
 

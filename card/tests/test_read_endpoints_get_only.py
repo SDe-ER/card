@@ -42,6 +42,9 @@ READ_ONLY = (
 	"card.mobile_maintenance.get_maintenance_summary",
 	"card.mobile_maintenance.list_maintenance",
 	"card.mobile_maintenance.get_maintenance",
+	"card.mobile_statements.get_statement_access",
+	"card.mobile_statements.search_parties",
+	"card.mobile_statements.get_statement",
 )
 
 

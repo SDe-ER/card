@@ -9,6 +9,7 @@ import HomeKpis from '../components/HomeKpis.vue'
 import ManagementLinks from '../components/ManagementLinks.vue'
 import { getHomeContext, type HomeContext } from '../data/home'
 import { getPortal, type PortalContext } from '../data/needs'
+import { canOpen as canOpenStatements } from '../data/statements'
 import { getSessionContext, type SessionContext } from '../data/session'
 
 const ctx = ref<SessionContext | null>(null)
@@ -42,6 +43,20 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
     <p class="text-lg font-medium" data-testid="employee">{{ ctx?.employee?.employee_name }}</p>
 
     <ManagementLinks v-if="home?.reviewer" :cards="!!ctx?.monthly_cards" />
+
+    <RouterLink
+      v-if="canOpenStatements(ctx?.statements)"
+      :to="{ name: 'Statements' }"
+      class="press rise flex min-h-11 items-center gap-3 card-surface p-3"
+      data-testid="statements-link"
+    >
+      <span class="lucide-file-text size-5 shrink-0 text-ink-gray-5" aria-hidden="true" />
+      <span class="grow">{{ __('Statements', [], 'Card Mobile') }}</span>
+      <span
+        class="lucide-chevron-right size-4 text-ink-gray-5 rtl:rotate-180"
+        aria-hidden="true"
+      />
+    </RouterLink>
 
     <HomeKpis v-if="home" :home="home" />
 
