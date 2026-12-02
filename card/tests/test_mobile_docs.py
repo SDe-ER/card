@@ -808,3 +808,57 @@ class TestMobileDocs(_CustomerCardsBase):
 						self.assertEqual(app, "PermissionError")
 				finally:
 					frappe.set_user("Administrator")
+
+	# ---------- /code-review fixes: resolved defaults, hidden breaks, hidden row fields ----------
+	def _property(self, doctype, fieldname, prop, value):
+		frappe.make_property_setter(
+			{
+				"doctype": doctype,
+				"doctype_or_field": "DocField",
+				"fieldname": fieldname,
+				"property": prop,
+				"value": value,
+				"property_type": "Check" if prop == "hidden" else "Data",
+			}
+		)
+		frappe.clear_cache(doctype=doctype)
+		self.addCleanup(frappe.clear_cache, doctype=doctype)
+
+	def test_the_form_sends_resolved_defaults_never_the_raw_ones(self):
+		"""A DocField default of Today or a Check's "0" must reach a new record as a date and as the number 0."""
+		self._property(ASSIGNMENT, "from_date", "default", "Today")
+		manager = self.users["Card Manager"]
+		assignment = _as(manager, md.get_doc_form, ASSIGNMENT)
+		self.assertEqual(assignment["defaults"].get("from_date"), frappe.utils.nowdate())
+		equipment = _as(manager, md.get_doc_form, EQUIPMENT)
+		self.assertEqual(equipment["defaults"]["is_unit"], 0)
+		self.assertIsInstance(equipment["defaults"]["is_unit"], int)
+		for form in (assignment, equipment):
+			for section in form["sections"]:
+				for field in section["fields"]:
+					self.assertNotIn("default", field, "an unresolved default must not be sent")
+
+	def test_defaults_only_name_fields_the_user_reads(self):
+		manager = _as(self.users["Card Manager"], md.get_doc_form, EQUIPMENT)["defaults"]
+		supervisor = _as(self.users["Card Supervisor"], md.get_doc_form, EQUIPMENT)["defaults"]
+		levels = {f.fieldname: frappe.utils.cint(f.permlevel) for f in frappe.get_meta(EQUIPMENT).fields}
+		for name in supervisor:
+			self.assertEqual(levels[name], 0, name)
+		self.assertTrue(set(supervisor) <= set(manager))
+
+	def test_a_hidden_section_hides_its_fields(self):
+		before = _as(self.users["Card Manager"], md.get_doc_form, EQUIPMENT)
+		names = {f["fieldname"] for s in before["sections"] for f in s["fields"]}
+		self.assertIn("registration_no", names)
+		self._property(EQUIPMENT, "documents_section", "hidden", 1)
+		after = _as(self.users["Card Manager"], md.get_doc_form, EQUIPMENT)
+		names = {f["fieldname"] for s in after["sections"] for f in s["fields"]}
+		self.assertNotIn("registration_no", names)
+		self.assertIn("exit_date", names, "the next break starts a visible region again")
+
+	def test_a_hidden_row_field_is_not_returned(self):
+		self._property("Card Equipment Component", "role", "hidden", 1)
+		row = frappe._dict(name="x", component="c", role="secret")
+		out = md._row_payload(row, frappe.get_meta("Card Equipment Component"), {0})
+		self.assertNotIn("role", out)
+		self.assertEqual(out["component"], "c")

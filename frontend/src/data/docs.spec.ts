@@ -43,6 +43,7 @@ const form: DocForm = {
   write_levels: [0],
   title_field: 'equipment_name',
   default_company: 'Only Co',
+  defaults: { status: 'Active', is_unit: 0, registration_expiry: '2026-12-02' },
   filters: ['status'],
   sections: [
     {
@@ -50,7 +51,7 @@ const form: DocForm = {
       fields: [
         field('equipment_name', 'Data'),
         field('company', 'Link', { permlevel: 1, write: false, options: 'Company' }),
-        field('status', 'Select', { default: 'Active', options: ['', 'Active', 'Stopped'] }),
+        field('status', 'Select', { options: ['', 'Active', 'Stopped'] }),
         field('daily_hours', 'Float'),
         field('registration_expiry', 'Date'),
         field('insurance_expiry', 'Date'),
@@ -68,7 +69,13 @@ const form: DocForm = {
 
 describe('equipment data helpers (phase b)', () => {
   it('a new record starts with the DocType defaults and the only company the user may use', () => {
-    expect(newValues(form)).toMatchObject({ status: 'Active', company: 'Only Co', components: [] })
+    expect(newValues(form)).toMatchObject({
+      status: 'Active',
+      is_unit: 0,
+      registration_expiry: '2026-12-02',
+      company: 'Only Co',
+      components: [],
+    })
     expect(newValues(form, { equipment: 'CEQ-1' })).toMatchObject({ equipment: 'CEQ-1' })
     expect(newValues({ ...form, default_company: null }).company).toBeUndefined()
   })

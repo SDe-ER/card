@@ -15,7 +15,6 @@ export interface FieldMeta {
   permlevel: number
   write: boolean
   options?: string | string[]
-  default?: string
   // a table: its columns
   columns?: FieldMeta[]
 }
@@ -36,6 +35,8 @@ export interface DocForm {
   title_field: string | null
   sections: Section[]
   default_company: string | null
+  // what a new record starts with, resolved by the server
+  defaults: Record<string, unknown>
   filters: string[]
 }
 
@@ -160,8 +161,8 @@ export function newValues(form: DocForm, presets: Record<string, unknown> = {}):
   const out: DocValues = {}
   for (const f of allFields(form)) {
     if (f.fieldtype === 'Table') out[f.fieldname] = []
-    else if (f.default !== undefined) out[f.fieldname] = f.default
   }
+  Object.assign(out, form.defaults)
   if (form.default_company && fieldOf(form, 'company')) out.company = form.default_company
   return { ...out, ...presets }
 }
