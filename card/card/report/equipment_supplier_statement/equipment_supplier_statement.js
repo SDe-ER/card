@@ -41,6 +41,16 @@
 		sync();
 	}
 
+	// the choices of the print page or of the print dialog, as the arguments of the server PDF
+	function card_statement_print_choices(print_settings) {
+		const s = print_settings || {};
+		const choices = {};
+		if (s.print_format) choices.print_format = s.print_format;
+		if (s.with_letter_head && s.letter_head_name) choices.letter_head = s.letter_head_name;
+		if (s.orientation) choices.orientation = s.orientation;
+		return choices;
+	}
+
 	// frappe 16.60: the PDF button of the report print page (frappe.views.ReportPrintView.download_pdf) does not call
 	// report.pdf_report. For a tree report it sends the browser's HTML to wkhtmltopdf, which breaks Arabic letter
 	// joins (issue 324). The button of this statement goes to the same server route as report.pdf_report; every
@@ -58,12 +68,19 @@
 				const route =
 					frappe.card_statement_pdf_routes[this.report && this.report.report_name];
 				if (!route) return standard.call(this);
+				// a Jinja report format is rendered by the server of the standard button, not by this route
+				if (this.format && this.format.type === "jinja") return standard.call(this);
 				// as the standard button: nothing to download before the preview is rendered
 				if (!this.html) return;
-				// required filters are checked here, like the report run; the page is a fixed A4 statement
+				// required filters are checked here, like the report run
 				const filters = this.report.get_filter_values(true);
 				if (!filters) return;
-				open_url_post(`/api/method/${route}`, { filters }, true);
+				// owner 2026-12-02: the print format, the letter head and the orientation chosen on this page
+				open_url_post(
+					`/api/method/${route}`,
+					{ filters, ...card_statement_print_choices(this.print_settings) },
+					true,
+				);
 			};
 			View.prototype.card_statement_pdf = true;
 		};
@@ -165,7 +182,7 @@
 					if (!filters) return;
 					open_url_post(
 						"/api/method/card.card.report.equipment_supplier_statement.statement_pdf.download_pdf",
-						{ filters },
+						{ filters, ...card_statement_print_choices(print_settings) },
 						true,
 					);
 				};

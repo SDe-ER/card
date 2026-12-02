@@ -26,8 +26,17 @@ from frappe.utils.jinja_globals import is_rtl
 
 from card.report_access import resolve_company
 from card.settings import setting
+from card.statement_print import (
+	chosen_format,
+	letter_head_parts,
+	pdf_options,
+	print_choices,
+	template_page,
+	with_letter_head,
+)
 
 REPORT = "Equipment Supplier Statement"
+PRINT_FORMAT = "Equipment Supplier Statement A4"
 TEMPLATE = ("card", "card", "report", "equipment_supplier_statement", "equipment_supplier_statement.html")
 
 MONEY_FIELDS = (
@@ -87,7 +96,12 @@ PAGE_MARGINS = {"margin-top": "10mm", "margin-bottom": "10mm", "margin-left": "1
 
 
 @frappe.whitelist(methods=["POST"])
-def download_pdf(filters: str | dict | None = None):
+def download_pdf(
+	filters: str | dict | None = None,
+	print_format: str | None = None,
+	letter_head: str | None = None,
+	orientation: str | None = None,
+):
 	"""Send the statement as a PDF file (Chrome generator). Same permissions as
 	running and printing the report; the company is checked by the report."""
 	filters = frappe._dict(frappe.parse_json(filters) if isinstance(filters, str) else (filters or {}))
@@ -98,6 +112,9 @@ def download_pdf(filters: str | dict | None = None):
 	if not frappe.has_permission(report.ref_doctype, "print"):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	filters.company = resolve_company(filters)
+	# owner 2026-12-02: the print format, letter head and orientation chosen on the report print page
+	choices = print_choices(print_format, letter_head, orientation)
+	fmt = chosen_format(REPORT, PRINT_FORMAT, choices.print_format)
 
 	# the standard report run: report and filter-value permissions, rows filtered by the user's permissions
 	result = run(
@@ -106,18 +123,34 @@ def download_pdf(filters: str | dict | None = None):
 	if filters.get("include_draft") is None:
 		# the same fallback as the report, so the print says when draft cards are included
 		filters.include_draft = setting("include_draft_in_reports")
-	html = build_html(
-		filters,
-		result.get("columns"),
-		result.get("result"),
-		result.get("message"),
-		result.get("report_summary"),
-	)
+	parts = letter_head_parts(choices.letter_head, filters)
+	if fmt:
+		html = template_page(
+			REPORT,
+			fmt,
+			filters,
+			result.get("columns"),
+			result.get("result"),
+			result.get("report_summary"),
+			parts,
+			choices.orientation,
+		)
+	else:
+		html = build_html(
+			filters,
+			result.get("columns"),
+			result.get("result"),
+			result.get("message"),
+			result.get("report_summary"),
+		)
+		html = with_letter_head(html, parts)
 	make_access_log(report_name=REPORT, file_type="PDF", method="PDF", filters=frappe.as_json(filters))
 
 	from frappe.utils.pdf import get_chrome_pdf
 
-	pdf = get_chrome_pdf(None, html, dict(PAGE_MARGINS), None, pdf_generator="chrome")
+	pdf = get_chrome_pdf(
+		None, html, pdf_options(PAGE_MARGINS, choices.orientation), None, pdf_generator="chrome"
+	)
 	if not pdf:
 		frappe.throw(_("The PDF could not be created. Check the Chrome PDF generator."))
 	frappe.local.response.filename = _(REPORT) + ".pdf"

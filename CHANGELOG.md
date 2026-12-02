@@ -70,6 +70,23 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   (`_("Hours", context=<report name>)`, `card/locale/ar.po`, `main.pot`): it showed in English on an Arabic
   screen. An export (Excel, CSV) keeps the stored shift value.
   Rollback: revert the commit; no data change.
+- **The statement PDF uses the print format, letter head and orientation chosen on the report print page**
+  (Owner 2026-12-02, FR-216; bug: the PDF button always produced the standard A4 format, without letter head, in
+  portrait). `download_pdf` of both statements takes `print_format`, `letter_head` and `orientation`; both report
+  scripts send the choices of the print page (`card_statement_print_choices`). New `card/statement_print.py`:
+  `print_choices` (plain texts, Portrait or Landscape only), `chosen_format` (an enabled Report print format of
+  the same report, type JS; the report print permission is the read rule, as in
+  `frappe.desk.query_report.get_print_format_data`), `letter_head_parts` (Frappe's
+  `render_letterhead_for_print`; the user must be able to read Letter Head), `with_letter_head`, `pdf_options`,
+  `template_page`. The standard format keeps its server-built page. For another format the page given to the
+  Chrome generator carries the format's template, the rows of the server's own report run and a small runtime
+  (`card/statement_print_runtime.js` with Frappe's installed `microtemplate.js`): Chrome renders the template
+  before it prints. The server still accepts no HTML from the browser. The letter head goes in `#header-html` /
+  `#footer-html`, which the generator repeats on every page. Permissions: no DocPerm or role change; a print
+  format of another report, a disabled, unknown or Jinja format and an unknown or disabled letter head are
+  refused. Accounting, data: no change. API: three optional arguments on the two `download_pdf` methods.
+  Limits: a template that calls a Desk function the runtime does not provide prints an error text in the PDF;
+  a Jinja report format is not supported for this PDF. Rollback: revert the commit.
 
 ### Migration
 - `card.patches.v4_20_0.seed_crusher_name_prefix`: sets the prefix "Crusher No." on the equipment type «كسارة» when

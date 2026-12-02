@@ -119,6 +119,147 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 			frappe.allowed_http_methods_for_whitelisted_func[statement_pdf.download_pdf], ["POST"]
 		)
 
+	def _print_format(self, **kw):
+		doc = frappe.get_doc(
+			{
+				"doctype": "Print Format",
+				"name": f"Statement test {frappe.generate_hash(length=6)}",
+				"print_format_for": "Report",
+				"report": statement_pdf.REPORT,
+				"print_format_type": "JS",
+				"custom_format": 1,
+				"standard": "No",
+				"html": '<div class="chosen-format">{%= __("Net") %}</div>',
+				"css": ".chosen-format { color: #123456; }",
+				**kw,
+			}
+		)
+		doc.insert(ignore_permissions=True)
+		return doc.name
+
+	def _letter_head(self):
+		doc = frappe.get_doc(
+			{
+				"doctype": "Letter Head",
+				"letter_head_name": f"Statement test {frappe.generate_hash(length=6)}",
+				"source": "HTML",
+				"content": "<b>LH-HEADER {{ doc.company }}</b>",
+				"footer_source": "HTML",
+				"footer": "<i>LH-FOOTER</i>",
+			}
+		)
+		doc.insert(ignore_permissions=True)
+		return doc.name
+
+	def _pdf_html(self, **choices):
+		with patch(CHROME, return_value=b"%PDF-1.4 test") as chrome:
+			statement_pdf.download_pdf(self._filters(), **choices)
+		return chrome.call_args.args[1], chrome.call_args.args[2]
+
+	def test_pdf_uses_the_chosen_print_format(self):
+		# owner 2026-12-02: the format picked on the report print page, not always the standard one
+		chosen = self._print_format()
+		html, options = self._pdf_html(print_format=chosen)
+		# the page carries the template of the chosen format and the runtime that renders it in Chrome
+		self.assertIn('id="card-statement-body"', html)
+		self.assertIn("chosen-format", html)
+		self.assertIn(".chosen-format { color: #123456; }", html)
+		self.assertIn("card_statement_render();", html)
+		self.assertIn("frappe.template.compile", html)
+		# the standard page is not built for it
+		self.assertNotIn('<div class="ess-end">', html)
+		self.assertEqual(options["margin-top"], "10mm")
+		# the rows and the filters of the server's own report run are the data of the template
+		data = html.split('id="card-statement-data">', 1)[1].split("</script>", 1)[0]
+		payload = json.loads(data)
+		self.assertEqual(payload["filters"]["company"], self.company)
+		self.assertEqual(payload["print_settings"]["print_format"], chosen)
+		self.assertIsInstance(payload["rows"], list)
+		self.assertNotIn("<", data)
+		# no choice, or the standard format by name: the standard page as before
+		for standard in (None, "", statement_pdf.PRINT_FORMAT):
+			html, _options = self._pdf_html(print_format=standard)
+			self.assertIn('<div class="ess-end">', html)
+			self.assertNotIn("card-statement-body", html)
+
+	def test_pdf_refuses_a_print_format_that_is_not_of_this_report(self):
+		other_report = (
+			"Equipment Supplier Statement"
+			if statement_pdf.REPORT == "Equipment Customer Statement"
+			else "Equipment Customer Statement"
+		)
+		refused = [
+			self._print_format(report=other_report),
+			self._print_format(disabled=1),
+			self._print_format(print_format_type="Jinja", html="<p>{{ 1 }}</p>"),
+			"No such print format",
+		]
+		doc_format = frappe.db.get_value("Print Format", {"print_format_for": "DocType", "disabled": 0})
+		if doc_format:
+			refused.append(doc_format)
+		for name in refused:
+			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
+				statement_pdf.download_pdf(self._filters(), print_format=name)
+			chrome.assert_not_called()
+		# the choices are plain texts (a list or an object is stopped by the type check of the method)
+		for bad in ({"print_format": ["x"]}, {"letter_head": {"a": 1}}, {"orientation": "Sideways"}):
+			with patch(CHROME) as chrome, self.assertRaises((frappe.ValidationError, TypeError)):
+				statement_pdf.download_pdf(self._filters(), **bad)
+			chrome.assert_not_called()
+
+	def test_pdf_needs_the_report_print_right_for_a_chosen_format(self):
+		chosen = self._print_format()
+		frappe.set_user(self._user(["Employee"]))
+		with patch(CHROME) as chrome, self.assertRaises(frappe.PermissionError):
+			statement_pdf.download_pdf(self._filters(), print_format=chosen)
+		chrome.assert_not_called()
+
+	def test_pdf_carries_the_chosen_letter_head(self):
+		letter_head = self._letter_head()
+		chosen = self._print_format()
+		for print_format in (None, chosen):
+			html, _options = self._pdf_html(print_format=print_format, letter_head=letter_head)
+			# the two blocks the Chrome generator repeats on every page
+			self.assertIn('<div id="header-html"><div class="letter-head">', html)
+			self.assertIn(f"LH-HEADER {frappe.utils.escape_html(self.company)}", html)
+			self.assertIn('<div id="footer-html"><div class="letter-head-footer">', html)
+			self.assertIn("LH-FOOTER", html)
+			# a filter value is the user's text: it reaches the letter head template escaped
+			filters = json.loads(self._filters())
+			filters["company_note"] = "<script>x</script>"
+			frappe.db.set_value("Letter Head", letter_head, "content", "<b>{{ doc.company_note }}</b>")
+			with patch(CHROME, return_value=b"%PDF-1.4 test") as chrome:
+				statement_pdf.download_pdf(
+					json.dumps(filters), print_format=print_format, letter_head=letter_head
+				)
+			self.assertNotIn("<script>x</script>", chrome.call_args.args[1])
+			self.assertIn("&lt;script&gt;x&lt;/script&gt;", chrome.call_args.args[1])
+			frappe.db.set_value("Letter Head", letter_head, "content", "<b>LH-HEADER {{ doc.company }}</b>")
+			self.assertLess(html.index("header-html"), html.index("footer-html"))
+		# no letter head chosen: none in the page
+		html, _options = self._pdf_html(print_format=chosen)
+		self.assertNotIn('id="header-html"', html)
+		self.assertNotIn('id="footer-html"', html)
+		# an unknown or a disabled letter head is refused
+		frappe.db.set_value("Letter Head", letter_head, "disabled", 1)
+		for name in (letter_head, "No such letter head"):
+			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
+				statement_pdf.download_pdf(self._filters(), letter_head=name)
+			chrome.assert_not_called()
+
+	def test_pdf_honours_the_chosen_orientation(self):
+		chosen = self._print_format()
+		for print_format in (None, chosen):
+			_html, options = self._pdf_html(print_format=print_format, orientation="Landscape")
+			# the generator sets the paper itself: the orientation is one of its options
+			self.assertEqual(options["orientation"], "Landscape")
+			self.assertEqual(options["margin-top"], "10mm")
+			for portrait in (None, "", "Portrait"):
+				_html, options = self._pdf_html(print_format=print_format, orientation=portrait)
+				self.assertNotIn("orientation", options)
+		html, _options = self._pdf_html(print_format=chosen, orientation="Landscape")
+		self.assertIn('class="print-format landscape"', html)
+
 	def test_pdf_uses_chrome_with_server_built_html(self):
 		day = self._card("A", [8, 8], "نهاري")
 		night = self._card("B", [6], "ليلي")
@@ -131,6 +272,7 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		self.assertEqual(kwargs, {"pdf_generator": "chrome"})
 		html = args[1]
 		self.assertEqual(args[2]["margin-top"], "10mm")
+		self.assertNotIn("orientation", args[2])
 		# the CSS is the browser template's own style block: one source for both paths
 		self.assertIn(statement_pdf.template_style(), html)
 		self.assertIn("size: A4 portrait", html)
@@ -366,4 +508,5 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		self.assertIn("if (!route) return standard.call(this);", js)
 		# the class is loaded with the print page, after the report script: the patch is applied before any click
 		self.assertIn('document.addEventListener("click", patch, true);', js)
-		self.assertIn("open_url_post(`/api/method/${route}`, { filters }, true);", js)
+		self.assertIn("{ filters, ...card_statement_print_choices(this.print_settings) },", js)
+		self.assertIn('if (this.format && this.format.type === "jinja") return standard.call(this);', js)
