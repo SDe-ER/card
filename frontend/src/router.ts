@@ -61,6 +61,14 @@ export const router = createRouter({
       meta: { monthlyCards: true, wide: true },
       component: () => import('./pages/MonthlyCardForm.vue'),
     },
+    // issue #364: supplier payments and customer collections tied to Card records, read only. Admitted by the
+    // session's `payments` flag (the user's Desk read rights and the Card amount rule); the server checks every call
+    {
+      path: '/payments',
+      name: 'Payments',
+      meta: { payments: true, wide: true },
+      component: () => import('./pages/Payments.vue'),
+    },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
     // issue #358: management view, reviewers only (the server refuses everyone else too)
     {
@@ -146,6 +154,7 @@ router.beforeEach(async (to) => {
   if (!ctx && !sessionUser()) return { name: 'Login' }
   // whoever reads Monthly Cards in Desk opens them here, with or without an Employee or a portal role
   if (to.meta.monthlyCards && ctx?.monthly_cards) return true
+  if (to.meta.payments) return ctx?.payments ? true : { name: 'Home' }
   if (ctx?.catalog_only) return CATALOG_ONLY_PAGES.includes(String(to.name)) || { name: 'Catalog' }
   if (!ctx || !canEnter(ctx, !!to.meta.reviewer || !!to.meta.reviewerOk))
     return { name: 'NoAccess' }

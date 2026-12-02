@@ -1285,6 +1285,38 @@ CASES = {
 		denied=((), ("Card Supervisor",), ("Card Operator",), ("Card User",)),
 		operator=True,
 	),
+	# ---------- payments view (issue #364, FR-212) ----------
+	"card.mobile_payments.get_payments_access": Case(
+		method=GET,
+		roles=("Accounts Manager",),
+		gate="the Card Mobile gate, the Card amount rule (roles that read permlevel 1 of Card Monthly Card; a Card Operator never passes) and, per list, a role that reads the payment documents in Desk (Payment Entry and GL Posting Log, or Card Cash Disbursement and Journal Entry); read only",
+		isolation="None: no record is read; the answer comes from the user's own roles",
+		unscoped="takes no record name; the answer is the session user's own role rights",
+		denied=(
+			(),
+			("Card Operator",),
+			("Card Supervisor",),
+			("Card User",),
+			("Card Manager",),
+			("Accounts User",),
+		),
+	),
+	"card.mobile_payments.list_payments": Case(
+		method=GET,
+		roles=("Accounts Manager",),
+		gate="the Card Mobile gate, the Card amount rule (roles that read permlevel 1 of Card Monthly Card; a Card Operator never passes) and, per list, a role that reads the payment documents in Desk (Payment Entry and GL Posting Log, or Card Cash Disbursement and Journal Entry); read only; server-side paging of at most 50 rows",
+		isolation="frappe.get_list on Payment Entry / Card Cash Disbursement / Journal Entry / GL Posting Log / Card Monthly Card under the user's DocPerms and User Permissions; a company outside permitted_companies or an unreadable equipment is refused; only documents tied to CARD records by GL Posting Log, Payment Entry Reference or Card Cash Disbursement are listed",
+		cross=lambda c: {"kind": "supplier", "company": c.B},
+		own=lambda c: {"kind": "supplier", "company": c.A},
+		denied=(
+			(),
+			("Card Operator",),
+			("Card Supervisor",),
+			("Card User",),
+			("Card Manager",),
+			("Accounts User",),
+		),
+	),
 	# ---------- maintenance reports (issue #362, FR-203) ----------
 	"card.mobile_maintenance.list_maintenance_equipment": Case(
 		method=GET,

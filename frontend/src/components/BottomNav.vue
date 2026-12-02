@@ -20,6 +20,12 @@ const cardsItem = {
   icon: 'lucide-calendar-days',
   label: __('Monthly cards', [], 'Card Mobile'),
 }
+// issue #364: the read-only payments lists, for a user whose Desk rights and the Card amount rule allow them
+const paymentsItem = {
+  to: { name: 'Payments' },
+  icon: 'lucide-banknote',
+  label: __('Payments', [], 'Card Mobile'),
+}
 // a catalog viewer (Card User) has no requests
 const catalogItem = {
   to: { name: 'Catalog' },
@@ -29,10 +35,12 @@ const catalogItem = {
 // shown once the session is known, so a catalog viewer never sees the operator tabs
 const catalogOnly = ref<boolean | null>(null)
 const monthlyCards = ref(false)
+const payments = ref(false)
 const portalRole = ref(true)
 getSessionContext()
   .then((ctx) => {
     monthlyCards.value = !!ctx?.monthly_cards
+    payments.value = !!ctx?.payments
     portalRole.value = !!ctx?.roles.length
     catalogOnly.value = !!ctx?.catalog_only
   })
@@ -44,6 +52,7 @@ const items = computed(() => {
     return [
       ...(catalogOnly.value ? [catalogItem] : []),
       ...(monthlyCards.value ? [cardsItem] : []),
+      ...(payments.value ? [paymentsItem] : []),
       profile,
     ]
   return operatorItems

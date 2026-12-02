@@ -11612,3 +11612,58 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Payments"
+msgstr "المدفوعات"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Supplier payments"
+msgstr "مدفوعات الموردين"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Customer collections"
+msgstr "تحصيلات العملاء"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Cash payments"
+msgstr "المدفوعات النقدية"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "View only; posting and approval are done on Desk."
+msgstr "للعرض فقط؛ الترحيل والاعتماد يتمان من سطح المكتب (Desk)."
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Reference, party, card or machine"
+msgstr "المرجع أو الطرف أو الكارت أو المعدة"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "No payments linked to Card records for this filter."
+msgstr "لا توجد مدفوعات مرتبطة بسجلات Card لهذه التصفية."
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "From date"
+msgstr "من تاريخ"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "To date"
+msgstr "إلى تاريخ"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Reference"
+msgstr "المرجع"
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Party"
+msgstr "الطرف"

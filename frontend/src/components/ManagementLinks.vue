@@ -8,12 +8,16 @@ const links = [
   { to: { name: 'MaintenanceMachines' }, icon: 'lucide-wrench', label: 'Maintenance' },
 ]
 // a role that reads the cards in Desk gets the full editor (phase a); a Card Supervisor keeps the hours list
-const props = defineProps<{ cards?: boolean }>()
-const shown = computed(() =>
-  links.map((l) =>
+const props = defineProps<{ cards?: boolean; payments?: boolean }>()
+const shown = computed(() => [
+  ...links.map((l) =>
     props.cards && l.label === 'Monthly cards' ? { ...l, to: { name: 'MonthlyCards' } } : l,
   ),
-)
+  // issue #364: read-only payments lists, only for a user the server admits
+  ...(props.payments
+    ? [{ to: { name: 'Payments' }, icon: 'lucide-banknote', label: 'Payments' }]
+    : []),
+])
 </script>
 
 <template>
