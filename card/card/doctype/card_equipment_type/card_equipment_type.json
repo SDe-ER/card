@@ -13,6 +13,7 @@
   "equipment_category",
   "meter_type",
   "asset_category",
+  "numbered_name_prefix",
   "consumption_section",
   "default_consumption_rates"
  ],
@@ -54,6 +55,12 @@
    "options": "Asset Category"
   },
   {
+   "description": "Equipment of this type is named with this text and the next free number, for example: Crusher No. 9. Leave empty for free names.",
+   "fieldname": "numbered_name_prefix",
+   "fieldtype": "Data",
+   "label": "Numbered name prefix"
+  },
+  {
    "fieldname": "consumption_section",
    "fieldtype": "Section Break",
    "label": "Default consumption rates"
@@ -68,7 +75,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-10 20:00:00.000000",
+ "modified": "2026-12-02 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Card",
  "name": "Card Equipment Type",

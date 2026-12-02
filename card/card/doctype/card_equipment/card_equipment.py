@@ -26,6 +26,7 @@ from card.constants import (
 	derive_direction,
 )
 from card.dimension import ASSET_LINK_FIELD, sync_asset_dimension
+from card.numbered_name import number_of, numbered_name, numbered_prefix, used_numbers
 from card.settings import setting, standard_month_hours
 
 # Commercial terms: permlevel 1 (Card Manager writes, Card User reads) and every
@@ -129,11 +130,17 @@ def asset_equipment_values(asset):
 	}
 
 
+def may_rename_asset(asset):
+	"""Card writes a numbered name on an Asset only for a user who may edit that Asset."""
+	return frappe.has_permission("Asset", "write", asset)
+
+
 class CardEquipment(Document):
 	def on_update(self):
 		# O3: the linked Asset carries the equipment as its accounting dimension,
 		# so depreciation entries land on the equipment in GL. No-op without the dimension.
 		sync_asset_dimension(self)
+		self.mirror_numbered_name_to_asset()
 		self.claim_document_files()
 		# WP-05: the pieces that joined or left this unit get their derived component flag
 		# (move_component syncs once itself, after both units are saved)
@@ -162,7 +169,9 @@ class CardEquipment(Document):
 		sync_unit_component_flags(self.flags.get("card_unit_pieces") or ())
 
 	def validate(self):
+		given_name = self.equipment_name
 		self.sync_asset_details()
+		self.apply_numbered_name(given_name)
 		self.apply_new_record_defaults()
 		self.keep_derived_unit_component()
 		self.validate_rental_direction()
@@ -241,6 +250,104 @@ class CardEquipment(Document):
 		for fieldname, value in values.items():
 			if value:
 				self.set(fieldname, value)
+
+	def apply_numbered_name(self, given_name):
+		"""Owner 2026-12-02: an equipment of a numbered type (Card Equipment Type.numbered_name_prefix,
+		for example "Crusher No.") is named "<prefix> N". ``given_name`` is the name of this save
+		before the Asset details were applied.
+
+		- The linked Asset's numbered name is taken, as for every linked equipment.
+		- A numbered name the equipment already holds is kept when the Asset has none (on_update
+		  writes it to the Asset), so the two never overwrite each other.
+		- A new equipment without a number takes the highest number of the company plus one.
+		- An existing equipment that was never numbered keeps its name until a number is entered.
+		- A number is unique in the company and a numbered equipment never loses its number
+		  (linking an Asset with a free name keeps the number; on_update names the Asset)."""
+		prefix = numbered_prefix(self.equipment_type)
+		if not prefix:
+			return
+		stored = None if self.is_new() else frappe.db.get_value(self.doctype, self.name, "equipment_name")
+		stored_number = number_of(stored, prefix)
+		given_number = number_of(given_name, prefix)
+		asset_number = number_of(self.equipment_name, prefix) if self.get(ASSET_LINK_FIELD) else None
+		edited = not self.is_new() and cstr(given_name).strip() != cstr(stored).strip()
+		take_next = False
+		if asset_number is not None and not (given_number is not None and edited):
+			number = asset_number
+		elif given_number is not None:
+			number = given_number
+		elif stored_number is not None and self._name_is_from_asset(given_name):
+			# the form (or this save) took the free name of the Asset: the number stays
+			number = stored_number
+		elif stored_number is not None:
+			frappe.throw(
+				_("Equipment {0} is numbered: its name stays {1} with a number.").format(self.name, prefix),
+				title=_("Numbered name"),
+			)
+		elif self.is_new():
+			take_next = True
+		else:
+			return
+		moved = self._company_changed() or (not self.is_new() and self.has_value_changed("equipment_type"))
+		if take_next or number != stored_number or moved:
+			# one save at a time per company, so two saves never take the same number; the
+			# locking read sees the number the save before this one committed
+			_lock_company_identities(self.company)
+			used = used_numbers(self.company, prefix, exclude=self.name, for_update=True)
+			if take_next:
+				number = max(used, default=0) + 1
+				if cstr(given_name).strip() and not self._name_is_from_asset(given_name):
+					frappe.msgprint(
+						_("Equipment of type {0} is numbered: the name is set to {1}.").format(
+							self.equipment_type, numbered_name(prefix, number)
+						),
+						alert=True,
+					)
+			elif number in used:
+				frappe.throw(
+					_("The name {0} is already used by equipment {1}. Use another number.").format(
+						numbered_name(prefix, number), used[number]
+					),
+					title=_("Number already used"),
+				)
+		self.equipment_name = numbered_name(prefix, number)
+
+	def _name_is_from_asset(self, given_name):
+		"""After sync_asset_details: the name of this save is the linked Asset's own name."""
+		return (
+			bool(self.get(ASSET_LINK_FIELD)) and cstr(given_name).strip() == cstr(self.equipment_name).strip()
+		)
+
+	def mirror_numbered_name_to_asset(self):
+		"""The numbered name of the equipment is also the name of its linked Asset. Only the name
+		is written, only when it differs, with a comment on the Asset; an Asset that already
+		holds the name is not touched. The user must be allowed to edit the Asset: without that
+		permission the Asset keeps its name and the user is told who has to rename it."""
+		asset = self.get(ASSET_LINK_FIELD)
+		prefix = numbered_prefix(self.equipment_type) if asset else None
+		if not prefix or number_of(self.equipment_name, prefix) is None:
+			return
+		current = frappe.db.get_value("Asset", asset, ["asset_name", "docstatus"], as_dict=True)
+		if not current or current.docstatus == 2 or current.asset_name == self.equipment_name:
+			return
+		if not may_rename_asset(asset):
+			frappe.msgprint(
+				_(
+					"The name of Asset {0} was not changed: you cannot edit this Asset. Ask a user who can to name it {1}."
+				).format(asset, frappe.bold(frappe.utils.escape_html(self.equipment_name))),
+				title=_("Asset name not changed"),
+			)
+			return
+		asset_doc = frappe.get_doc("Asset", asset)
+		asset_doc.db_set("asset_name", self.equipment_name)
+		asset_doc.add_comment(
+			"Info",
+			_("Asset name changed from {0} to {1} by equipment {2}.").format(
+				frappe.bold(frappe.utils.escape_html(current.asset_name)),
+				frappe.bold(frappe.utils.escape_html(self.equipment_name)),
+				self.name,
+			),
+		)
 
 	def validate_commercial_change_reason(self):
 		"""A change to a commercial term of an existing equipment needs a NEW

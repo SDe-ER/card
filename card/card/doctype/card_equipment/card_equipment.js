@@ -444,6 +444,26 @@ function card_set_component_query(frm) {
 	}));
 }
 
+// Owner 2026-12-02: a numbered equipment type ("Crusher No.") names its new equipment on save,
+// so the name is not asked for
+function card_numbered_name_hint(frm) {
+	const field = "numbered_name_prefix";
+	const apply = (prefix) => {
+		frm.toggle_reqd("equipment_name", !prefix);
+		// the description is rendered as HTML: the prefix is escaped
+		const hint = __("Leave empty: the next number is given on save ({0} N).", [
+			frappe.utils.escape_html(prefix || ""),
+		]);
+		frm.set_df_property("equipment_name", "description", prefix ? hint : "");
+	};
+	if (!frm.is_new() || !frm.doc.equipment_type) return apply(null);
+	const asked = frm.doc.equipment_type;
+	frappe.db.get_value("Card Equipment Type", asked, field).then((r) => {
+		// an answer for a type the user has already changed is ignored
+		if (frm.doc.equipment_type === asked) apply(r && r.message && r.message[field]);
+	});
+}
+
 frappe.ui.form.on("Card Equipment", {
 	setup(frm) {
 		card_patch_heatmap(frm);
@@ -458,6 +478,10 @@ frappe.ui.form.on("Card Equipment", {
 		card_render_shift_heatmaps(frm);
 		card_render_equipment_links(frm);
 		card_show_document_alerts(frm);
+		card_numbered_name_hint(frm);
+	},
+	equipment_type(frm) {
+		card_numbered_name_hint(frm);
 	},
 	الأصل_في_erpnext(frm) {
 		card_fill_from_asset(frm);

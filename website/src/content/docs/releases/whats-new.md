@@ -18,7 +18,15 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-02 — Every crusher is named "Crusher No. N".** An equipment type can now carry a name prefix
+  (**Numbered name prefix** on the equipment type, for example "Crusher No."). Every machine of that type is named
+  with the prefix and a number, and the name shows the same for every user and in every language: in the equipment
+  list and form, the monthly cards, the reports, the prints and Card Mobile. A new machine takes the next number
+  by itself (the highest number of the company plus one), so its name is not asked for. Two machines of one
+  company never share a number, and a machine that has a number is never renumbered. When the machine is linked
+  to an ERPNext Asset, the Asset carries the same name. Submitted monthly cards of a numbered machine now show
+  its current name; nothing else on those cards changed. No role or permission changed and Card posts no
+  accounting entry. See [Equipment](/card/features/equipment/#numbered-names).
 
 ## v4.19.0 — 2026-12-01
 

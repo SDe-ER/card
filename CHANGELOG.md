@@ -38,6 +38,31 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+### Added
+- **Numbered equipment names: every crusher shows as "Crusher No. N"** (Owner decision 2026-12-02, FR-214). New field
+  `Card Equipment Type.numbered_name_prefix` (Data). An equipment of a type with a prefix is named
+  "<prefix> N"; the name is plain data, so it is the same for every user and language. Affected functions:
+  `CardEquipment.validate` (`apply_numbered_name`), `CardEquipment.on_update` (`mirror_numbered_name_to_asset`), new
+  module `card/numbered_name.py`, the equipment form script (the name is not required on a new equipment of a numbered
+  type). Rules: a new equipment takes the highest number of its company plus one; a number entered by hand is kept;
+  a number is unique in the company (a duplicate is refused with a message that names the other equipment); an
+  existing equipment is never renumbered, and one that was never numbered keeps its name until a number is entered;
+  a numbered equipment cannot go back to a free name. With a linked Asset: a numbered Asset name is taken as
+  before; when the Asset has no numbered name, the equipment keeps its number and writes it to
+  `Asset.asset_name` (only that field, only when it differs, with a comment on the Asset), so the two never
+  overwrite each other. Permissions: no role or DocPerm change; the Asset name is written by the equipment save
+  for a user who may link that Asset. Accounting: none. API: no new method. Data: see Migration.
+
+### Migration
+- `card.patches.v4_20_0.seed_crusher_name_prefix`: sets the prefix "Crusher No." on the equipment type «كسارة» when
+  the site has that type and the prefix is empty. No equipment is renamed.
+- `card.patches.v4_20_0.refresh_numbered_names_on_submitted_cards`: writes the current name of a numbered equipment
+  on its submitted monthly cards that still show an older name. Only the display field `equipment_name` is written
+  (no save, no workflow, no accounting document, `modified` unchanged); each change is recorded as a Version of the
+  card and listed in the patch output. Idempotent. Rollback limit: a code rollback does not restore the old names
+  on those cards; the old values are in the Version records and can be written back from there.
+- Schema: one new field (`Card Equipment Type.numbered_name_prefix`), added by `bench migrate`.
+
 
 ## [4.19.0] — 2026-12-01
 
