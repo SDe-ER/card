@@ -17,6 +17,8 @@ from frappe.utils import add_days, cint, nowdate
 from card import mobile_docs as md
 from card import mobile_transport as mt
 from card.cancel_reason import cancel_with_reason
+from card.governance_workflows import ACTION_APPROVE, ACTION_RETURN, ACTION_SEND, WORKFLOWS
+from card.intake import DuplicateIntakeError
 from card.tests.test_customer import _CustomerCardsBase
 from card.tests.transport_parties import company_paid, company_paid_values
 
@@ -507,3 +509,293 @@ class TestMobileTransport(_CustomerCardsBase):
 		for role in ("Card Operator", "Card Supervisor"):
 			with self.subTest(role=role):
 				self.assertFalse(_as(self.users[role], mobile.get_session_context)["transports"])
+
+	# ---------- /code-review and security review of #400 ----------
+	def _activate_workflow(self):
+		wf = frappe.get_doc("Workflow", WORKFLOWS[TRN])
+		wf.is_active = 1
+		wf.save()
+		self._clear_workflow_cache()
+		self.addCleanup(self._clear_workflow_cache)
+		self.assertEqual(frappe.model.workflow.get_workflow_name(TRN), WORKFLOWS[TRN])
+
+	@staticmethod
+	def _clear_workflow_cache():
+		frappe.cache.delete_key("workflow")
+		frappe.clear_document_cache("Workflow", WORKFLOWS[TRN])
+		frappe.clear_cache(doctype=TRN)
+
+	def _draft_by(self, role):
+		"""A draft that a user of `role` creates through the app (so the user is its creator)."""
+		user = self.users[role]
+		made = _as(user, md.save_doc, TRN, self._new_payload(**_paid(self.company)))
+		frappe.db.set_value(TRN, made["name"], "workflow_state", "Draft", update_modified=False)
+		return made["name"], user
+
+	def _state(self, name):
+		return frappe.db.get_value(TRN, name, "workflow_state")
+
+	def _desk_action(self, user, name, action):
+		"""The same action through Frappe's own call, as the same user, with the database as it was."""
+		return self._result_of(
+			lambda: _as(user, lambda: frappe.model.workflow.apply_workflow(frappe.get_doc(TRN, name), action))
+		)
+
+	def _app_action(self, user, name, action, reason=None):
+		return self._result_of(
+			lambda: _as(user, mt.run_transport_workflow_action, name, action, reason, self._stamp(name))
+		)
+
+	def test_submit_is_refused_under_an_active_workflow(self):
+		self._activate_workflow()
+		name, manager = self._draft_by("Card Manager")
+		with self.assertRaises(frappe.ValidationError):
+			_as(manager, mt.submit_transport, name, self._stamp(name))
+		self.assertEqual(frappe.db.get_value(TRN, name, "docstatus"), 0)
+		self.assertFalse(_as(manager, mt.get_transport_actions, name)["submit"])
+
+	def test_workflow_actions_equal_desk_for_every_reader_role(self):
+		self._activate_workflow()
+		for role in READERS:
+			for action in (ACTION_SEND, ACTION_APPROVE, "Not An Action"):
+				with self.subTest(role=role, action=action):
+					name, _creator = self._draft_by("Card Manager")
+					user = self.users[role]
+					app = self._app_action(user, name, action)
+					desk = self._desk_action(user, name, action)
+					self.assertEqual(app, desk)
+					if action == "Not An Action":
+						self.assertNotEqual(app, "ok")
+
+	def test_workflow_actions_are_refused_to_roles_without_a_read_right(self):
+		self._activate_workflow()
+		name, _creator = self._draft_by("Card Manager")
+		for role in NON_READERS:
+			with self.subTest(role=role), self.assertRaises(frappe.PermissionError):
+				_as(
+					self.users[role],
+					mt.run_transport_workflow_action,
+					name,
+					ACTION_SEND,
+					None,
+					self._stamp(name),
+				)
+
+	def test_the_creator_cannot_approve_and_is_not_offered_approve(self):
+		self._activate_workflow()
+		name, creator = self._draft_by("Card Manager")
+		_as(creator, mt.run_transport_workflow_action, name, ACTION_SEND, None, self._stamp(name))
+		self.assertEqual(self._state(name), "Pending Review")
+		offered = {a["action"] for a in _as(creator, mt.get_transport_actions, name)["workflow"]["actions"]}
+		self.assertNotIn(ACTION_APPROVE, offered, "Desk hides Approve from the creator (no self approval)")
+		app = self._app_action(creator, name, ACTION_APPROVE)
+		self.assertEqual(app, self._desk_action(creator, name, ACTION_APPROVE))
+		self.assertNotEqual(app, "ok")
+		self.assertEqual(frappe.db.get_value(TRN, name, "docstatus"), 0)
+
+	def test_another_manager_approves_and_the_machine_moves(self):
+		self._activate_workflow()
+		name, creator = self._draft_by("Card Manager")
+		_as(creator, mt.run_transport_workflow_action, name, ACTION_SEND, None, self._stamp(name))
+		other = self._user("Card Manager")
+		offered = {a["action"] for a in _as(other, mt.get_transport_actions, name)["workflow"]["actions"]}
+		self.assertIn(ACTION_APPROVE, offered)
+		done = _as(other, mt.run_transport_workflow_action, name, ACTION_APPROVE, None, self._stamp(name))
+		self.assertEqual(done["docstatus"], 1)
+		self.assertEqual(self._state(name), "Approved")
+
+	def test_return_for_correction_needs_a_reason_and_stores_it(self):
+		self._activate_workflow()
+		name, creator = self._draft_by("Card Manager")
+		_as(creator, mt.run_transport_workflow_action, name, ACTION_SEND, None, self._stamp(name))
+		other = self._user("Card Manager")
+		for reason in (None, "", "   "):
+			with self.subTest(reason=reason), self.assertRaises(frappe.ValidationError):
+				_as(other, mt.run_transport_workflow_action, name, ACTION_RETURN, reason, self._stamp(name))
+		self.assertEqual(self._state(name), "Pending Review")
+		_as(other, mt.run_transport_workflow_action, name, ACTION_RETURN, "wrong machine", self._stamp(name))
+		self.assertEqual(self._state(name), "Draft")
+		self.assertEqual(frappe.db.get_value(TRN, name, "return_reason"), "wrong machine")
+
+	def test_a_stale_version_is_refused_for_a_workflow_action(self):
+		self._activate_workflow()
+		name, creator = self._draft_by("Card Manager")
+		with self.assertRaises(frappe.TimestampMismatchError):
+			_as(creator, mt.run_transport_workflow_action, name, ACTION_SEND, None, "2000-01-01 00:00:00")
+
+	def test_approve_from_draft_is_refused_where_the_company_requires_the_review(self):
+		from unittest.mock import patch
+
+		self._activate_workflow()
+		name, _creator = self._draft_by("Card Manager")
+		other = self._user("Card Manager")
+		with patch("card.governance_workflows.review_required", return_value=True):
+			app = self._app_action(other, name, ACTION_APPROVE)
+			desk = self._desk_action(other, name, ACTION_APPROVE)
+		self.assertEqual(app, desk)
+		self.assertNotEqual(app, "ok")
+		self.assertEqual(frappe.db.get_value(TRN, name, "docstatus"), 0)
+
+	def test_editing_a_draft_needs_a_role_that_may_edit_in_its_workflow_state(self):
+		self._activate_workflow()
+		name, creator = self._draft_by("Card Manager")
+		_as(creator, mt.run_transport_workflow_action, name, ACTION_SEND, None, self._stamp(name))
+		self.assertEqual(self._state(name), "Pending Review")
+		card_user = self.users["Card User"]
+		edit = json.dumps({"name": name, "modified": self._stamp(name), "values": {"remarks": "x"}})
+		with self.assertRaises(frappe.PermissionError):
+			_as(card_user, md.save_doc, TRN, edit)
+		self.assertFalse(_as(card_user, mt.get_transport_actions, name)["edit"])
+		self.assertFalse(_as(card_user, md.get_doc, TRN, name)["actions"]["edit"])
+		manager_edit = json.dumps({"name": name, "modified": self._stamp(name), "values": {"remarks": "y"}})
+		_as(creator, md.save_doc, TRN, manager_edit)
+		self.assertEqual(frappe.db.get_value(TRN, name, "remarks"), "y")
+
+	def _set_second_person_rule(self, value=1):
+		settings = {
+			"parent": "Card Settings",
+			"parenttype": "Card Settings",
+			"parentfield": "company_settings",
+		}
+		name = frappe.db.get_value("Card Company Settings", {**settings, "company": self.company}, "name")
+		if not name:
+			row = frappe.get_doc(
+				{
+					"doctype": "Card Company Settings",
+					**settings,
+					"idx": 100 + frappe.db.count("Card Company Settings", settings),
+					"company": self.company,
+				}
+			)
+			row.db_insert()
+			name = row.name
+		frappe.db.set_value("Card Company Settings", name, "require_intake_second_person", value)
+		frappe.clear_document_cache("Card Settings", "Card Settings")
+
+	def test_the_second_person_rule_runs_through_the_app(self):
+		self._set_second_person_rule(1)
+		user = self.users["Card Manager"]
+		made = _as(
+			user,
+			md.save_doc,
+			TRN,
+			self._new_payload(intake_source_key="MT-2P-" + self.token, intake_channel="Paper"),
+		)
+		name = made["name"]
+		desk = self._result_of(lambda: _as(user, lambda: frappe.get_doc(TRN, name).submit()))
+		app = self._result_of(lambda: _as(user, mt.submit_transport, name, self._stamp(name)))
+		self.assertEqual(app, desk)
+		self.assertEqual(app, "PermissionError")
+		self.assertEqual(frappe.db.get_value(TRN, name, "docstatus"), 0)
+		other = self._user("Card Manager")
+		done = _as(other, mt.submit_transport, name, self._stamp(name))
+		self.assertEqual(done["docstatus"], 1)
+
+	def test_submit_outcomes_equal_desk_for_all_seven_roles(self):
+		for role in EVERY_ROLE:
+			with self.subTest(role=role):
+				user = self.users[role]
+				fresh = self._transport(self._equipment())
+				if role in READERS:
+					desk = self._result_of(
+						lambda: _as(user, lambda: frappe.get_doc(TRN, fresh.name).submit())
+					)
+					app = self._result_of(
+						lambda: _as(user, mt.submit_transport, fresh.name, self._stamp(fresh.name))
+					)
+					self.assertEqual(app, desk, "submit")
+				else:
+					with self.assertRaises(frappe.PermissionError):
+						_as(user, mt.submit_transport, fresh.name, self._stamp(fresh.name))
+
+	def test_cancel_outcomes_equal_the_cancel_right_for_all_seven_roles(self):
+		for role in EVERY_ROLE:
+			with self.subTest(role=role):
+				user = self.users[role]
+				done = self._transport(self._equipment(), submit=True)
+				outcome = self._result_of(lambda: _as(user, cancel_with_reason, TRN, done.name, "reason"))
+				doc = frappe.get_doc(TRN, done.name)
+				allowed = bool(frappe.has_permission(TRN, "cancel", doc=doc, user=user))
+				self.assertEqual(outcome == "ok", allowed)
+
+	def test_amend_outcomes_equal_the_amend_right_for_all_seven_roles(self):
+		cancelled = self._transport(self._equipment(), submit=True)
+		cancel_with_reason(TRN, cancelled.name, "wrong")
+		for role in EVERY_ROLE:
+			with self.subTest(role=role):
+				user = self.users[role]
+				outcome = self._result_of(lambda: _as(user, mt.amend_transport, cancelled.name))
+				if role in NON_READERS:
+					self.assertEqual(outcome, "PermissionError")
+				else:
+					doc = frappe.get_doc(TRN, cancelled.name)
+					may = bool(frappe.has_permission(TRN, "amend", doc=doc, user=user)) and bool(
+						frappe.has_permission(TRN, "create", user=user)
+					)
+					self.assertEqual(outcome == "ok", may)
+
+	def test_amend_and_print_flags_and_row_amounts_equal_desk(self):
+		cancelled = self._transport(self._equipment(), submit=True)
+		cancel_with_reason(TRN, cancelled.name, "wrong")
+		for role in READERS:
+			with self.subTest(role=role):
+				user = self.users[role]
+				flags = _as(user, mt.get_transport_actions, cancelled.name)
+				doc = frappe.get_doc(TRN, cancelled.name)
+				self.assertEqual(
+					flags["amend"], bool(frappe.has_permission(TRN, "amend", doc=doc, user=user))
+				)
+				self.assertEqual(
+					flags["print"], bool(frappe.has_permission(TRN, "print", doc=doc, user=user))
+				)
+				self.assertFalse(flags["cancel"], "a cancelled transport is not cancelled again")
+				desk = _as(user, frappe.client.get, TRN, cancelled.name)
+				rows = _as(user, md.get_doc, TRN, cancelled.name)["doc"]["items"]
+				self.assertEqual(len(rows), len(desk.items))
+				for app_row, desk_row in zip(rows, desk.items, strict=True):
+					self.assertEqual(self._norm(app_row["amount"]), self._norm(desk_row.amount))
+					self.assertEqual(app_row["card_equipment"], desk_row.card_equipment)
+
+	def test_amend_clears_the_assignment_links_and_the_amended_draft_submits(self):
+		manager = self.users["Card Manager"]
+		equipment = self._equipment()
+		first = self._transport(equipment, submit=True)
+		self.assertTrue(frappe.db.get_value(TRN, first.name, "created_assignment"))
+		_as(manager, cancel_with_reason, TRN, first.name, "wrong date")
+		amended = _as(manager, mt.amend_transport, first.name)
+		stored = frappe.get_doc(TRN, amended["name"])
+		for holder in (stored, *stored.items):
+			self.assertFalse(holder.created_assignment)
+			self.assertFalse(holder.previous_assignment)
+		for fieldname in (
+			"financial_status",
+			"financial_decision",
+			"cancel_reason",
+			"return_reason",
+			"submitted_by",
+		):
+			self.assertFalse(stored.get(fieldname), fieldname)
+		done = _as(manager, mt.submit_transport, stored.name, self._stamp(stored.name))
+		self.assertEqual(done["docstatus"], 1)
+		self.assertEqual(
+			frappe.db.get_value("Card Equipment", equipment.name, "current_project"), self.project
+		)
+
+	def test_amend_keeps_the_intake_source_key_so_the_same_sheet_is_not_entered_again(self):
+		manager = self.users["Card Manager"]
+		key = "MT-AM-" + self.token
+		first = self._transport(self._equipment())
+		frappe.db.set_value(TRN, first.name, {"intake_source_key": key, "intake_channel": "Paper"})
+		frappe.get_doc(TRN, first.name).submit()
+		_as(manager, cancel_with_reason, TRN, first.name, "wrong date")
+		amended = _as(manager, mt.amend_transport, first.name)
+		kept = frappe.db.get_value(
+			TRN, amended["name"], ["intake_source_key", "intake_channel", "intake_declared"]
+		)
+		self.assertEqual(tuple(kept[:2]), (key, "Paper"))
+		self.assertEqual(cint(kept[2]), 1)
+		again = frappe.new_doc(TRN)
+		again.update(self._values(self.equipment, intake_source_key=key, intake_channel="Paper"))
+		again.append("items", {"card_equipment": self.equipment.name})
+		with self.assertRaises(DuplicateIntakeError):
+			company_paid(again).insert(ignore_permissions=True)

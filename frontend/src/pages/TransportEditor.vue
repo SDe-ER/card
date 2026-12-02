@@ -46,6 +46,8 @@ const form = ref<DocForm | null>(null)
 const doc = ref<DocValues>({})
 const stored = ref<{ name?: string; modified?: string }>({})
 const actions = ref<TransportActions | null>(null)
+// the form as last loaded or saved: a Submit or a workflow action acts on the STORED transport, so it waits for Save
+const snapshot = ref('')
 const error = ref('')
 const kind = ref<StateKind>('error')
 const problem = ref('')
@@ -53,6 +55,7 @@ const notes = ref<string[]>([])
 const busy = ref(false)
 const dialog = ref<'' | 'submit' | 'cancel' | 'delete' | 'return' | 'decision'>('')
 
+const dirty = computed(() => !isNew.value && JSON.stringify(doc.value) !== snapshot.value)
 const docstatus = computed(() => (isNew.value ? 0 : Number(doc.value.docstatus ?? 0)))
 const editable = computed(() => (isNew.value ? !!form.value?.create : !!actions.value?.edit))
 const title = computed(() =>
@@ -68,6 +71,7 @@ async function refresh() {
   doc.value = copyDoc(view.doc)
   stored.value = { name: view.doc.name, modified: view.doc.modified }
   actions.value = await getTransportActions(recordName.value)
+  snapshot.value = JSON.stringify(doc.value)
 }
 
 async function load() {
@@ -197,6 +201,19 @@ const remove = () =>
         >
           <li v-for="n in notes" :key="n">{{ n }}</li>
         </ul>
+        <p
+          v-if="dirty && (actions?.submit || actions?.workflow.actions.length)"
+          class="rounded-card bg-card-section p-3 text-sm text-ink-gray-6"
+          data-testid="save-first"
+        >
+          {{
+            __(
+              'Save your changes first: the buttons below act on the saved transport.',
+              [],
+              'Card Mobile',
+            )
+          }}
+        </p>
         <div class="grid gap-2" data-testid="actions">
           <Button
             v-if="editable"
@@ -211,6 +228,7 @@ const remove = () =>
           />
           <Button
             v-if="actions?.submit"
+            :disabled="dirty"
             variant="solid"
             theme="green"
             class="h-11"
@@ -222,6 +240,7 @@ const remove = () =>
           <Button
             v-for="a in actions?.workflow.actions ?? []"
             :key="a.action"
+            :disabled="dirty"
             variant="subtle"
             class="h-11"
             :label="__(a.action, [], 'Card Mobile')"

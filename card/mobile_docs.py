@@ -407,6 +407,21 @@ def _load(doctype, name):
 	return frappe.get_doc(doctype, name)
 
 
+def workflow_allows_edit(doc):
+	"""Desk makes a record read only unless one of the user's roles may edit in its current Workflow state
+	(``allow_edit`` of the Workflow Document State). Without an active Workflow, or a record without a state yet,
+	nothing is added to the permission check. Administrator edits, as in Desk."""
+	from frappe.model.workflow import get_workflow_name
+
+	name = get_workflow_name(doc.doctype)
+	state = doc.get("workflow_state")
+	if not name or not state or frappe.session.user == "Administrator":
+		return True
+	roles = set(frappe.get_roles())
+	workflow = frappe.get_cached_doc("Workflow", name)
+	return any(row.state == state and row.allow_edit in roles for row in workflow.states)
+
+
 def _has(ptype, doc):
 	return bool(frappe.has_permission(doc.doctype, ptype, doc=doc))
 
@@ -418,7 +433,10 @@ def get_doc(doctype: str, name: str):
 	doc = _load(doctype, name)
 	doc.check_permission("read")
 	# the flags first: the payload strips the values the user may not read, in place
-	actions = {"edit": _has("write", doc), "delete": _has("delete", doc)}
+	actions = {
+		"edit": _has("write", doc) and workflow_allows_edit(doc),
+		"delete": _has("delete", doc),
+	}
 	return {"doc": _payload(doc), "actions": actions}
 
 
@@ -595,6 +613,11 @@ def save_doc(doctype: str, data: str):
 		if cint(doc.docstatus) != 0:
 			# a submitted or cancelled record changes only through its own actions (cancel, amend)
 			frappe.throw(_("Only a draft can be edited here."), frappe.ValidationError)
+		if not workflow_allows_edit(doc):
+			frappe.throw(
+				_("Your roles may not edit this record in its current workflow state."),
+				frappe.PermissionError,
+			)
 		_apply(doc, payload)
 		doc.save()
 	else:

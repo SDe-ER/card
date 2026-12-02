@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import bottomNavSource from '../components/BottomNav.vue?raw'
 import editorSource from '../pages/TransportEditor.vue?raw'
 import listSource from '../pages/Transports.vue?raw'
 import routerSource from '../router.ts?raw'
@@ -51,5 +52,15 @@ describe('transport screens', () => {
 
   it('draw the amount column only when the server sent it', () => {
     expect(listSource).toContain("has('amount')")
+  })
+
+  it('wait for Save before a submit or a workflow action acts on the stored transport', () => {
+    expect(editorSource).toContain('const dirty = computed')
+    expect(editorSource.match(/:disabled="dirty"/g)?.length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('give a user without a portal role a Transports tab', () => {
+    expect(bottomNavSource).toContain('transportsItem')
+    expect(bottomNavSource).toContain('ctx?.transports')
   })
 })

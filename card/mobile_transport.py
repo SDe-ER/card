@@ -23,35 +23,53 @@ the permission checks above. No ``ignore_permissions`` anywhere."""
 
 import frappe
 from frappe import _
-from frappe.model.workflow import apply_workflow, get_transitions, get_workflow_name
+from frappe.model.workflow import (
+	WorkflowStateError,
+	apply_workflow,
+	get_transitions,
+	get_workflow_name,
+	has_approval_access,
+)
 from frappe.utils import cint
 
 from card.card.doctype.equipment_transport.equipment_transport import (
 	DECISIONS,
+	FINANCIAL_FIELDS,
 	_transport_authors,
 )
 from card.governance_workflows import ACTION_RETURN, return_for_correction
-from card.mobile_docs import _check_modified, _has, _load, _messages, _require
+from card.mobile_docs import (
+	_check_modified,
+	_has,
+	_load,
+	_messages,
+	_require,
+	workflow_allows_edit,
+)
 
 DOCTYPE = "Equipment Transport"
 PRINT_FORMAT = "Equipment Transport Print"
 ACCOUNTS_ROLE = "Accounts Manager"
-ROW_SERVER_FIELDS = (
-	"previous_assignment",
-	"created_assignment",
-	"movement",
-	"from_project",
-	"from_type",
-	"from_location",
-)
+# what the submit wrote on a transport and what the cancel undid: links to assignments the cancel removed, which the
+# link check of ``insert`` runs on before ``validate`` could clear them
+ASSIGNMENT_LINKS = ("previous_assignment", "created_assignment")
+# server-written state that an amended draft starts without (Desk's amend also drops these by name or by the
+# server's own recomputation on save)
+NOT_CARRIED = (*FINANCIAL_FIELDS, "cancel_reason", "workflow_state", "return_reason", "submitted_by")
 
 
 def _workflow_info(doc):
 	if not get_workflow_name(DOCTYPE):
 		return {"active": False, "state": doc.get("workflow_state"), "actions": []}
 	seen, actions = set(), []
-	for transition in get_transitions(doc):
-		if transition.action in seen:
+	try:
+		offered = get_transitions(doc)
+	except WorkflowStateError:
+		# a record without a state of this Workflow (before the backfill): nothing to offer, the rest still works
+		offered = []
+	for transition in offered:
+		# Desk hides an action the user may not take on their own record (no self approval)
+		if transition.action in seen or not has_approval_access(frappe.session.user, doc, transition):
 			continue
 		seen.add(transition.action)
 		actions.append({"action": transition.action, "next_state": transition.next_state})
@@ -87,7 +105,7 @@ def get_transport_actions(name: str):
 	return {
 		"docstatus": docstatus,
 		"modified": str(doc.modified),
-		"edit": docstatus == 0 and _has("write", doc),
+		"edit": docstatus == 0 and _has("write", doc) and workflow_allows_edit(doc),
 		# without an active Workflow the form's Submit; with one the Workflow actions replace it
 		"submit": docstatus == 0 and not workflow["active"] and _has("submit", doc),
 		"cancel": docstatus == 1 and _has("cancel", doc),
@@ -110,6 +128,14 @@ def submit_transport(name: str, modified: str | None = None):
 	doc = _load(DOCTYPE, name)
 	doc.check_permission("submit")
 	_check_modified(doc, modified)
+	if get_workflow_name(DOCTYPE):
+		# defense in depth: Frappe's own guard also refuses a direct submit under an active Workflow
+		frappe.throw(
+			_("Transport {0} is approved through its workflow action, not by a direct submit.").format(
+				doc.name
+			),
+			frappe.ValidationError,
+		)
 	doc.submit()
 	doc.reload()
 	return {
@@ -156,18 +182,22 @@ def amend_transport(name: str):
 	origin.check_permission("read")
 	# the right first: a user without it learns nothing about the transport's state
 	frappe.has_permission(DOCTYPE, "amend", doc=origin, throw=True)
+	# two amends at once: the second waits here and then finds the first
+	frappe.db.get_value(DOCTYPE, origin.name, "name", for_update=True)
 	if cint(origin.docstatus) != 2:
 		frappe.throw(_("Only a cancelled transport is amended."), frappe.ValidationError)
 	if frappe.db.exists(DOCTYPE, {"amended_from": origin.name, "docstatus": ["<", 2]}):
 		frappe.throw(_("Transport {0} was already amended.").format(origin.name), frappe.ValidationError)
-	doc = frappe.copy_doc(origin, ignore_no_copy=False)
+	# as Desk's amend: the no_copy fields travel too (the intake source key, channel, time and evidence stay, so the
+	# same sheet cannot be entered again); then what the cancel undid and the approval data are cleared by name
+	doc = frappe.copy_doc(origin)
 	doc.docstatus = 0
 	doc.amended_from = origin.name
-	# what the submit wrote on the machine rows (the assignments it made or closed) is not copied: the controller
-	# recomputes it on submit, and the cancel removed those assignments
-	for row in doc.get("items") or []:
-		for fieldname in ROW_SERVER_FIELDS:
+	for row in (doc, *(doc.get("items") or [])):
+		for fieldname in ASSIGNMENT_LINKS:
 			row.set(fieldname, None)
+	for fieldname in NOT_CARRIED:
+		doc.set(fieldname, None)
 	doc.insert()
 	doc.reload()
 	return {"name": doc.name, "modified": str(doc.modified), "docstatus": 0, "messages": _messages()}

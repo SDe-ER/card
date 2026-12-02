@@ -32,7 +32,11 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   none widened (no DocPerm, role or permlevel change); the Card Mobile gate also admits a reader of Equipment Transport
   (session context `transports`). Accounting: none; nothing is posted (financial approval, submission and decisions stay
   human actions through the normal permission checks). Data: none, no patch. API: 4 new whitelisted methods (matrix
-  rows added, sorted). Rollback: revert the pull request and rebuild Card Mobile; no data change to undo. Also in this
+  rows added, sorted). Under an active Workflow the app refuses a direct submit, offers no action the user may not
+  take on their own record (no self approval) and lets a draft be edited only by a role that may edit in its state;
+  an amended draft is copied as Desk copies it (the intake source key and evidence stay) and starts without the
+  assignment links the cancel removed and without the financial decision. Rollback: revert the pull request and
+  rebuild Card Mobile; no data change to undo. Also in this
   branch: the Arabic placeholders of selects and date fields and the Arabic field labels (from phase b, #397). Not in
   this phase: attachments, the separate-invoice method of the financial decision (needs an attached document, stays in
   Desk), comments, sharing and history.

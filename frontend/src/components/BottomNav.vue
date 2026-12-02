@@ -26,6 +26,11 @@ const equipmentItem = {
   icon: 'lucide-wrench',
   label: __('Equipment', [], 'Card Mobile'),
 }
+const transportsItem = {
+  to: { name: 'Transports' },
+  icon: 'lucide-truck',
+  label: __('Transports', [], 'Card Mobile'),
+}
 const catalogItem = {
   to: { name: 'Catalog' },
   icon: 'lucide-book-open',
@@ -35,11 +40,13 @@ const catalogItem = {
 const catalogOnly = ref<boolean | null>(null)
 const monthlyCards = ref(false)
 const equipment = ref(false)
+const transports = ref(false)
 const portalRole = ref(true)
 getSessionContext()
   .then((ctx) => {
     monthlyCards.value = !!ctx?.monthly_cards
     equipment.value = !!ctx?.equipment
+    transports.value = !!ctx?.transports
     portalRole.value = !!ctx?.roles.length
     catalogOnly.value = !!ctx?.catalog_only
   })
@@ -52,6 +59,7 @@ const items = computed(() => {
       ...(catalogOnly.value ? [catalogItem] : []),
       ...(monthlyCards.value ? [cardsItem] : []),
       ...(equipment.value ? [equipmentItem] : []),
+      ...(transports.value ? [transportsItem] : []),
       profile,
     ]
   return operatorItems

@@ -11807,3 +11807,7 @@ msgstr "اختر"
 msgctxt "Card Mobile"
 msgid "Select date"
 msgstr "اختر التاريخ"
+
+msgctxt "Card Mobile"
+msgid "Save your changes first: the buttons below act on the saved transport."
+msgstr "احفظ تعديلاتك أولًا: الأزرار التالية تعمل على النقلة المحفوظة."
