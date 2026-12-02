@@ -581,6 +581,23 @@
       ],
       "fixedDate": "2026-10-28T10:00:00",
       "waitSel": "[data-testid='net-amount']"
+    },
+    {
+      "name": "pr-pay-phone",
+      "path": "/cdms/payments",
+      "mobile": true,
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='payments']"
+    },
+    {
+      "name": "pr-pay-desktop",
+      "path": "/cdms/payments",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-10-28T10:00:00",
+      "waitSel": "[data-testid='payments-table']"
     }
   ]
 }

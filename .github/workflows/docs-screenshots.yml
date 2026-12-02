@@ -121,7 +121,7 @@ jobs:
           SITE: http://test_site:8000
           USER_NAME: demo.manager@example.com
           COMPANY: Example Contracting Co.
-          SKIP_PREFIX: invoice-,card-mobile-diesel-,card-mobile-maintenance-
+          SKIP_PREFIX: invoice-,card-mobile-diesel-,card-mobile-maintenance-,pr-pay-
         run: |
           set -o pipefail
           node scripts/screenshots/capture.mjs 2>&1 | tee "$RUNNER_TEMP/capture.log"
@@ -173,6 +173,23 @@ jobs:
           USER_NAME: demo.manager@example.com
           COMPANY: Example Contracting Co.
           ONLY_PREFIX: card-mobile-maintenance-
+        run: |
+          set -o pipefail
+          node scripts/screenshots/capture.mjs 2>&1 | tee -a "$RUNNER_TEMP/capture.log"
+
+      - name: Seed fictitious payments for the Card Mobile payments screen shots (after the other shots)
+        working-directory: /home/runner/frappe-bench/sites
+        run: |
+          ../env/bin/python -c "import frappe; frappe.init(site='test_site', sites_path='.'); frappe.connect(); frappe.set_user('Administrator'); exec(open('${GITHUB_WORKSPACE}/website/scripts/screenshots/ci_payments.py').read())" | tee "${RUNNER_TEMP}/payments_seed.log"
+          grep -q PAYMENTS_DONE "${RUNNER_TEMP}/payments_seed.log"
+
+      - name: Capture the Card Mobile payments screen shots (after their data is seeded)
+        working-directory: website
+        env:
+          SITE: http://test_site:8000
+          USER_NAME: demo.manager@example.com
+          COMPANY: Example Contracting Co.
+          ONLY_PREFIX: pr-pay-
         run: |
           set -o pipefail
           node scripts/screenshots/capture.mjs 2>&1 | tee -a "$RUNNER_TEMP/capture.log"
