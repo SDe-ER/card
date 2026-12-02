@@ -90,10 +90,30 @@ class TestSupplierStatementPrint(IntegrationTestCase):
 		self.assertNotIn("var(--", template)
 		self.assertNotIn("@import", template)
 		# owner 2026-11-09: no equipment number, rate type or rate column in the print; widths fill the A4 width
-		# additions and deductions are optional columns (hidden when no row has a value)
-		self.assertIn("var optional = { additions: 1, deductions: 1 };", template)
+		# owner 2026-12-02: every optional column is hidden when no row has a value (text or number)
+		self.assertIn("var optional = { shift: 1, hourly_rate: 1, additions: 1, deductions: 1 };", template)
+		self.assertIn("if (filled(rows[r][fieldname])) return true;", template)
+		# owner 2026-12-02: portrait unless the print page asks for landscape; the report has no such filter
+		self.assertIn("@page { size: A4 portrait; margin: 10mm; }", template)
+		self.assertNotIn("filters.orientation", template)
+		# owner 2026-12-02: on the screen the shift shows in the user's language at every row level, and the
+		# Hours label has its own translation (the plain word is not a CARD string)
+		screen = _read(*REPORT_DIR, "equipment_supplier_statement.js")
+		self.assertIn('if (column.fieldname === "shift" && value)', screen)
+		self.assertIn(".map((s) => __(s))", screen)
+		self.assertIn(
+			'_("Hours", context="Equipment Supplier Statement")',
+			_read(*REPORT_DIR, "equipment_supplier_statement.py"),
+		)
+		self.assertIn(
+			'msgctxt "Equipment Supplier Statement"\nmsgid "Hours"\nmsgstr "الساعات"\n',
+			_read("locale", "ar.po"),
+		)
 		# the Arabic filter value is printed in the user's language
 		self.assertIn('__("Owned equipment")', template)
+		# owner 2026-12-02: the shift has its own column in both layouts, no suffix on the card number
+		self.assertEqual(template.count('["shift", '), 2)
+		self.assertNotIn("row.card && row.shift", template)
 		for field in ("equipment", "rate_type", "rate"):
 			# a column entry is ["<fieldname>", <width>, ...]; the totals key lists are plain names
 			self.assertNotRegex(template, r'\["' + field + r'", \d')

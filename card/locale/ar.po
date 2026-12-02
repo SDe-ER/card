@@ -229,10 +229,20 @@ msgctxt "Equipment Supplier Statement"
 msgid "Deductions"
 msgstr "الخصومات"
 
+#: card/card/report/equipment_supplier_statement/equipment_supplier_statement.py
+msgctxt "Equipment Supplier Statement"
+msgid "Hours"
+msgstr "الساعات"
+
 #: card/card/report/equipment_customer_statement/equipment_customer_statement.py
 msgctxt "Equipment Customer Statement"
 msgid "Deductions"
 msgstr "الخصومات"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.py
+msgctxt "Equipment Customer Statement"
+msgid "Hours"
+msgstr "الساعات"
 
 #: card/card/doctype/card_monthly_card/card_monthly_card.js:259
 msgid "Diesel (litres)"

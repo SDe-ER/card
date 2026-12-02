@@ -13,19 +13,26 @@
 	/* the customer statement always has amounts; the columns of the supplier A4 statement, with the customer rate
 	   as in the contract (its rate type, then the rate) and the customer amount in place of the hourly rate and
 	   amount (owner 2026-11-10) */
-	var fields = [["label", 22, "text"], ["first_date", 8.5, "date"], ["last_date", 8.5, "date"], ["working_days", 5, "int"],
-		["hours", 7, "num"], ["customer_rate_type", 7, "type"], ["customer_rate", 8, "num"], ["customer_amount", 9, "num"],
-		["additions", 7, "num"], ["deductions", 7, "num"], ["net", 8, "num"]];
+	var fields = [["label", 18, "text"], ["shift", 6.5, "shift"], ["first_date", 8.5, "date"], ["last_date", 8.5, "date"],
+		["working_days", 5, "int"], ["hours", 6.5, "num"], ["customer_rate_type", 6, "type"], ["customer_rate", 8, "num"],
+		["customer_amount", 9, "num"], ["additions", 6.5, "num"], ["deductions", 6.5, "num"], ["net", 8, "num"]];
 	/* the print shows every row of the period: projects, equipment, every card, then the grand total */
 	var rows = [];
 	for (var i = 0; i < original_data.length; i++) {
 		if (original_data[i]) rows.push(original_data[i]);
 	}
-	/* additions and deductions print only when some row has a value; the other columns share the freed width */
-	var optional = { additions: 1, deductions: 1 };
+	/* owner 2026-12-02: every optional column prints only when some row has a value; the other columns share the
+	   freed width. The description, the dates, the working days, the hours, the amount and the net always print. */
+	var optional = { shift: 1, customer_rate_type: 1, customer_rate: 1, additions: 1, deductions: 1 };
+	/* a value counts when it is not empty and not zero (a text such as the shift counts as it is) */
+	var filled = function (v) {
+		if (v === undefined || v === null || v === "") return false;
+		var n = Number(v);
+		return isNaN(n) ? true : n !== 0;
+	};
 	var has_value = function (fieldname) {
 		for (var r = 0; r < rows.length; r++) {
-			if (parseFloat(rows[r][fieldname]) || 0) return true;
+			if (filled(rows[r][fieldname])) return true;
 		}
 		return false;
 	};
@@ -67,11 +74,11 @@
 		fields.push([shown[f][0], Math.round((shown[f][1] * 9700) / shown_width) / 100, shown[f][2]]);
 	}
 	/* the totals table spans the amount columns at the end of the rows table */
-	var totals_from = "customer_rate";
+	var totals_from = ["customer_rate", "customer_amount"];
 	var totals_width = 0;
 	var in_totals = false;
 	for (var f = 0; f < fields.length; f++) {
-		if (fields[f][0] === totals_from) in_totals = true;
+		if (totals_from.indexOf(fields[f][0]) !== -1) in_totals = true;
 		if (in_totals) totals_width += fields[f][1];
 	}
 	totals_width = Math.max(35, Math.min(60, Math.round(totals_width)));
@@ -118,7 +125,9 @@
 		if (f[2] === "int") return v === undefined || v === null ? "" : esc(String(v));
 		/* the rate type is stored as its Arabic option value; the print shows it in the user's language */
 		if (f[2] === "type") return v ? esc(__(String(v))) : "";
-		if (f[0] === "label" && row.card && row.shift) v = (v || "") + " \u2014 " + __(row.shift);
+		/* the shift is stored as its Arabic option value ("نهاري + ليلي" on a row above the cards); the print
+		   shows each part in the user's language */
+		if (f[2] === "shift") return v ? esc(String(v).split(" + ").map(function (s) { return __(s); }).join(" + ")) : "";
 		return esc(v === undefined || v === null ? "" : String(v));
 	};
 %}
@@ -167,6 +176,8 @@
 	.ess[dir="ltr"] .ess-rows td.ess-t, .ess[dir="ltr"] .ess-meta td, .ess[dir="ltr"] .ess-totals td.ess-k { text-align: left; }
 	.ess .ess-rows td.ess-num { text-align: right; direction: ltr; unicode-bidi: embed; white-space: nowrap; font-variant-numeric: tabular-nums; }
 	.ess .ess-rows td.ess-c { text-align: center; direction: ltr; unicode-bidi: embed; white-space: nowrap; }
+	/* the shift is text of the page language ("Day + Night"): centred, in the page direction, free to wrap */
+	.ess .ess-rows td.ess-s { text-align: center; }
 	.ess .ess-note { font-size: 8pt; color: #7c7c7c; margin: 0 0 6px; }
 	.ess .ess-rows tr.ess-group td { background: #fafafa; font-weight: 700; }
 	.ess .ess-rows tr.ess-eq td { font-weight: 700; color: #525252; }
@@ -227,7 +238,7 @@
 		<tr class="{%= is_total ? "ess-total" : (is_group ? "ess-group" : (is_eq ? "ess-eq" : "ess-card")) %}">
 			<td class="ess-c">{%= numbered ? n : "" %}</td>
 			{% for (var f = 0; f < fields.length; f++) { %}
-			<td class="{%= fields[f][2] === "num" ? "ess-num" : (fields[f][2] === "int" || fields[f][2] === "date" || fields[f][2] === "type" ? "ess-c" : "ess-t") %}">{%= cell(row, fields[f]) %}</td>
+			<td class="{%= fields[f][2] === "num" ? "ess-num" : (fields[f][2] === "int" || fields[f][2] === "date" || fields[f][2] === "type" ? "ess-c" : (fields[f][2] === "shift" ? "ess-s" : "ess-t")) %}">{%= cell(row, fields[f]) %}</td>
 			{% } %}
 		</tr>
 		{% } %}

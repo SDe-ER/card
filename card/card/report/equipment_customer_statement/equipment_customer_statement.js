@@ -179,6 +179,13 @@
 		initial_depth: 1,
 		after_datatable_render: card_rtl_datatable,
 		formatter(value, row, column, data, default_formatter) {
+			// owner 2026-12-02: the shift is a stored value; the screen shows it in the user's language, also the
+			// shifts a project, equipment or total row adds up ("Day + Night")
+			if (column.fieldname === "shift" && value)
+				value = String(value)
+					.split(" + ")
+					.map((s) => __(s))
+					.join(" + ");
 			value = default_formatter(value, row, column, data);
 			if (data && data.bold) value = `<b>${value}</b>`;
 			if (data && data.row_id === "TOTAL")

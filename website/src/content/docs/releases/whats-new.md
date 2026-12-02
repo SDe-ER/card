@@ -28,6 +28,17 @@ per site.
   its current name; nothing else on those cards changed. No role or permission changed and Card posts no
   accounting entry. See [Equipment](/card/features/equipment/#numbered-names).
 
+- **2026-12-02 — The statement prints show the shift in its own column.** The A4 print and PDF of the Equipment
+  Customer Statement and the Equipment Supplier Statement now have a **Shift type** column. A card row shows Day or
+  Night in the print language; a project row, an equipment row and the grand total show the shifts of their cards
+  (for example "Day + Night"), so the column is never empty. The shift is no longer added to the card number.
+  The amounts and totals did not change. The **PDF** button of the print page now uses the print
+  format, the letter head and the orientation you chose there, so the PDF matches the preview. A column that is empty in the whole statement (shift, rate
+  type, rate, additions, deductions, stopped hours, loads, volume) is not printed, and the other columns share its
+  width. On the screen, the shift of every row shows in your language, and the **Hours** column heading is now
+  translated on an Arabic screen. See
+  [Parties and statements](/card/reports/parties-statements/#equipment-supplier-statement).
+
 ## v4.19.0 — 2026-12-01
 
 Minor release on top of v4.18.0. It adds maintenance reports per machine, makes Card Mobile an installable app and adds the monthly cards to it. It adds one new document type (Card Maintenance Report) with its own permissions and no role, and Card posts no accounting entry. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.

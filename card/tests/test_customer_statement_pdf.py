@@ -166,6 +166,91 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 			{"row_id": "TOTAL", "indent": 0, "label": "T", "net": 10},
 		]
 
+	def test_shift_prints_in_its_own_column_on_every_row(self):
+		rows = self._rows()
+		for row in rows:
+			row["shift"] = "نهاري" if row.get("card") else "نهاري + ليلي"
+		filters = frappe._dict({"company": "Co", "customer": "C", "from_month": "02", "from_year": 2026})
+		columns = self._columns("label", "shift", "hours", "net")
+		html = statement_pdf.build_html(filters, columns, rows, [])
+		# the project, the equipment, the card and the total: no empty Shift cell, no suffix on the card number
+		self.assertEqual(html.count('<td class="ess-s">'), 4)
+		self.assertNotIn('<td class="ess-s"></td>', html)
+		self.assertIn('<td class="ess-t">C-1</td>', html)
+		self.assertNotIn("C-1 — ", html)
+		lang = frappe.local.lang
+		try:
+			frappe.local.lang = "en"
+			english = statement_pdf.build_html(filters, columns, rows, [])
+		finally:
+			frappe.local.lang = lang
+		self.assertEqual(english.count('<td class="ess-s">Day + Night</td>'), 3)
+		self.assertEqual(english.count('<td class="ess-s">Day</td>'), 1)
+		self.assertNotIn("نهاري", english)
+
+	def test_optional_columns_print_only_when_a_row_has_a_value(self):
+		every = {
+			f[0]: f[0].upper()
+			for f in (*statement_pdf.FIELDS, statement_pdf.STOPPED_HOURS, *statement_pdf.QUANTITY_FIELDS)
+		}
+		names = lambda rows: [f[0] for f in statement_pdf._shown_fields(rows, every)]  # noqa: E731
+		mandatory = ["label", "first_date", "last_date", "working_days", "hours", "customer_amount", "net"]
+		self.assertEqual(names([{"hours": 8, "customer_amount": 10, "net": 10}]), mandatory)
+		for empty in (None, "", 0, 0.0, "0"):
+			row = {f: empty for f in statement_pdf.OPTIONAL_FIELDS}
+			self.assertEqual(names([row]), mandatory, repr(empty))
+		full = {
+			"shift": "نهاري + ليلي",
+			"stopped_hours": 2,
+			"total_loads": 3,
+			"total_volume_m3": 60,
+			"customer_rate_type": "باليوم",
+			"customer_rate": 5,
+			"additions": 5,
+			"deductions": 1,
+		}
+		for fieldname, value in full.items():
+			self.assertEqual(sorted(names([{}, {fieldname: value}])), sorted([*mandatory, fieldname]))
+		self.assertEqual(
+			names([full]),
+			[
+				"label",
+				"shift",
+				"first_date",
+				"last_date",
+				"working_days",
+				"hours",
+				"stopped_hours",
+				"total_loads",
+				"total_volume_m3",
+				"customer_rate_type",
+				"customer_rate",
+				"customer_amount",
+				"additions",
+				"deductions",
+				"net",
+			],
+		)
+		for rows in ([{}], [full]):
+			self.assertAlmostEqual(sum(f[1] for f in statement_pdf._shown_fields(rows, every)), 97, places=0)
+
+	def test_report_rows_carry_their_shifts_at_every_level(self):
+		from card.constants import shifts_label
+
+		self.assertEqual(shifts_label({"ليلي", "نهاري"}), "نهاري + ليلي")
+		self.assertEqual(shifts_label({"ليلي"}), "ليلي")
+		self.assertIsNone(shifts_label({None}))
+		path = frappe.get_app_path(
+			"card", "card", "report", "equipment_customer_statement", "equipment_customer_statement.py"
+		)
+		with open(path, encoding="utf-8") as f:
+			source = f.read()
+		# the project row, the equipment row, the card row and the grand total each carry the shift
+		self.assertIn('"shift": c.shift,', source)
+		self.assertIn('"shift": shifts_label({c.shift for c in be["cards"]}),', source)
+		self.assertIn('p_row["shift"] = shifts_label(p_shifts)', source)
+		self.assertIn('"shift": shifts_label(grand["shifts"]),', source)
+
 	def test_build_html_escapes_text_and_hides_empty_columns(self):
 		columns = self._columns(
 			"label",

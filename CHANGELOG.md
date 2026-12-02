@@ -52,6 +52,24 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   `Asset.asset_name` (only that field, only when it differs, with a comment on the Asset), so the two never
   overwrite each other. Permissions: no role or DocPerm change; the Asset name is written by the equipment save
   for a user who may link that Asset. Accounting: none. API: no new method. Data: see Migration.
+- **Shift column in the statement prints** (Owner decision 2026-12-02, FR-215). The print formats
+  `Equipment Customer Statement A4` and `Equipment Supplier Statement A4` (browser print and server PDF) get a
+  dedicated "Shift type" column after the description. A card row shows its shift in the print language (Day /
+  Night in English); a project row, an equipment row and the grand total show the shifts of their cards
+  ("Day + Night"), never an empty cell. The shift is no longer added to the card number in the description. The
+  column widths were spread again to fill the A4 width. Affected functions: `execute` of both statement reports
+  (every row level now carries `shift`; new `card.constants.shifts_label`), `build_html`, `_cell` and the column
+  lists of both `statement_pdf` modules, both report HTML templates and both print format files. Permissions,
+  accounting, API: no change. The screen report shows the shifts on the project, equipment and total rows too.
+  Also (Owner 2026-12-02): every
+  optional column (shift, rate type, rate, hourly rate, additions, deductions; stopped hours, loads and volume as
+  before) prints only when a row has a value that is not empty and not zero (`_filled`, `_has_value`,
+  `OPTIONAL_FIELDS`; `filled` / `has_value` in the templates); the other columns share the freed width.
+  On the screen the Shift type column shows the shift in the user's language at every row level (report
+  `formatter` in both report `.js` files), and the Hours column label of both statements has its own translation
+  (`_("Hours", context=<report name>)`, `card/locale/ar.po`, `main.pot`): it showed in English on an Arabic
+  screen. An export (Excel, CSV) keeps the stored shift value.
+  Rollback: revert the commit; no data change.
 
 ### Migration
 - `card.patches.v4_20_0.seed_crusher_name_prefix`: sets the prefix "Crusher No." on the equipment type «كسارة» when

@@ -31,11 +31,12 @@ REPORT = "Equipment Supplier Statement"
 TEMPLATE = ("card", "card", "report", "equipment_supplier_statement", "equipment_supplier_statement.html")
 
 MONEY_FIELDS = (
-	("label", 25, "text"),
+	("label", 19, "text"),
+	("shift", 6.5, "shift"),
 	("first_date", 9, "date"),
 	("last_date", 9, "date"),
 	("working_days", 6, "int"),
-	("hours", 8, "num"),
+	("hours", 7.5, "num"),
 	("hourly_rate", 8, "num"),
 	("amount", 9, "num"),
 	("additions", 7.5, "num"),
@@ -43,13 +44,16 @@ MONEY_FIELDS = (
 	("net", 8, "num"),
 )
 OWNED_FIELDS = (
-	("label", 46, "text"),
+	("label", 36, "text"),
+	("shift", 10, "shift"),
 	("first_date", 13, "date"),
 	("last_date", 13, "date"),
 	("working_days", 11, "int"),
 	("hours", 14, "num"),
 )
-OPTIONAL_FIELDS = ("additions", "deductions")
+# owner 2026-12-02: printed only when a row has a value (not empty, not zero); the description, the dates, the
+# working days, the hours, the amount and the net always print
+OPTIONAL_FIELDS = ("shift", "hourly_rate", "additions", "deductions")
 # date-range statement (Owner 2026-11-22): the balance lines, in print order; VAT and other credits print
 # only when not zero
 RANGE_KEYS = ("previous_due", "period_net", "period_vat", "period_other", "period_paid", "current_due")
@@ -139,7 +143,7 @@ def build_html(filters, columns, data, message, summary):
 	payments = [r for r in data or [] if r and r.get("payment") and r.get("parent_row")]
 
 	fields = _shown_fields(MONEY_FIELDS if money else OWNED_FIELDS, rows)
-	totals_width = _totals_width(fields, "hourly_rate" if money else "last_date")
+	totals_width = _totals_width(fields, *(("hourly_rate", "amount") if money else ("last_date",)))
 	totals = _totals(summary or [], money)
 
 	stype = filters.get("statement_type") or ("مورد" if money else "معدات ملك")
@@ -182,7 +186,9 @@ def build_html(filters, columns, data, message, summary):
 		out.append(f'<tr class="{css}"><td class="ess-c">{n if numbered else ""}</td>')
 		for field in fields:
 			kind = field[2]
-			cell_css = "ess-num" if kind == "num" else ("ess-c" if kind in ("int", "date") else "ess-t")
+			cell_css = {"num": "ess-num", "int": "ess-c", "date": "ess-c", "shift": "ess-s"}.get(
+				kind, "ess-t"
+			)
 			out.append(f'<td class="{cell_css}">{_cell(row, field)}</td>')
 		out.append("</tr>")
 	out.append("</tbody></table>")
@@ -229,7 +235,7 @@ def build_html(filters, columns, data, message, summary):
 def _with_stopped_hours(fields, rows):
 	"""FR-118: billable stopped hours print right after the hours, only when a row has them; the
 	approved column set and widths are unchanged otherwise (the widths are re-spread below)."""
-	if not any(flt(r.get("stopped_hours")) for r in rows):
+	if not _has_value(rows, "stopped_hours"):
 		return list(fields)
 	result = []
 	for field in fields:
@@ -239,20 +245,35 @@ def _with_stopped_hours(fields, rows):
 	return result
 
 
+def _filled(value):
+	"""A value counts when it is not empty and not zero (a text such as the shift counts as it is)."""
+	if value is None or value == "":
+		return False
+	try:
+		return float(value) != 0
+	except (TypeError, ValueError):
+		return True
+
+
+def _has_value(rows, fieldname):
+	return any(_filled(r.get(fieldname)) for r in rows)
+
+
 def _shown_fields(fields, rows):
-	"""Additions and deductions print only when a row has a value; the other
-	columns share the freed width (97% of the table; '#' takes 3%)."""
+	"""An optional column prints only when a row has a value; the other columns
+	share the freed width (97% of the table; '#' takes 3%)."""
 	fields = _with_stopped_hours(fields, rows)
-	shown = [f for f in fields if f[0] not in OPTIONAL_FIELDS or any(flt(r.get(f[0])) for r in rows)]
+	shown = [f for f in fields if f[0] not in OPTIONAL_FIELDS or _has_value(rows, f[0])]
 	total = sum(f[1] for f in shown)
 	return [(f[0], math.floor(f[1] * 9700 / total + 0.5) / 100, f[2]) for f in shown]
 
 
-def _totals_width(fields, start):
+def _totals_width(fields, *starts):
+	"""The width from the first shown column of ``starts`` to the end (a rate column may be hidden)."""
 	width = 0
 	counting = False
 	for fieldname, field_width, _kind in fields:
-		if fieldname == start:
+		if fieldname in starts:
 			counting = True
 		if counting:
 			width += field_width
@@ -350,8 +371,11 @@ def _cell(row, field):
 		return _num(value)
 	if kind == "int":
 		return "" if value is None else frappe.utils.escape_html(str(value))
-	if fieldname == "label" and row.get("card") and row.get("shift"):
-		value = (value or "") + " — " + _(row.get("shift"))
+	if kind == "shift":
+		# stored as the Arabic option value ("نهاري + ليلي" on a row above the cards); shown in the user's language
+		return (
+			frappe.utils.escape_html(" + ".join(_(part) for part in str(value).split(" + "))) if value else ""
+		)
 	return frappe.utils.escape_html("" if value is None else str(value))
 
 

@@ -134,13 +134,102 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		# the CSS is the browser template's own style block: one source for both paths
 		self.assertIn(statement_pdf.template_style(), html)
 		self.assertIn("size: A4 portrait", html)
-		# every card is listed and numbered, with its shift
+		# every card is listed and numbered; its shift has its own column, not a suffix of the card number
 		for card in (day, night):
-			self.assertIn(card.name + " — ", html)
+			self.assertIn(f'<td class="ess-t">{card.name}</td>', html)
+			self.assertNotIn(card.name + " — ", html)
+		# the Shift column is filled on every row: the project, two equipment, two cards and the total
+		self.assertEqual(html.count('<td class="ess-s">'), 6)
+		self.assertNotIn('<td class="ess-s"></td>', html)
+		both = frappe._("نهاري") + " + " + frappe._("ليلي")
+		self.assertEqual(html.count(f'<td class="ess-s">{both}</td>'), 2)
 		self.assertIn('<td class="ess-c">1</td>', html)
 		self.assertIn('<td class="ess-c">2</td>', html)
 		self.assertIn('<div class="ess-end">', html)
 		self.assertNotIn("<script", html)
+
+	def test_every_row_level_carries_its_shifts(self):
+		from card.card.report.equipment_supplier_statement.equipment_supplier_statement import execute
+
+		day = self._card("A", [8, 8], "نهاري")
+		night = self._card("B", [6], "ليلي")
+		columns, rows, *_rest = execute(frappe._dict(json.loads(self._filters())))
+		self.assertIn("shift", [c["fieldname"] for c in columns])
+		rows = [r for r in rows if r and not r.get("payment")]
+		by_card = {r["card"]: r for r in rows if r.get("card")}
+		self.assertEqual(by_card[day.name]["shift"], "نهاري")
+		self.assertEqual(by_card[night.name]["shift"], "ليلي")
+		equipment_rows = {r["equipment"]: r for r in rows if r.get("indent") == 1 and not r.get("card")}
+		self.assertEqual(equipment_rows[day.equipment]["shift"], "نهاري")
+		self.assertEqual(equipment_rows[night.equipment]["shift"], "ليلي")
+		# the project and the grand total aggregate both shifts, day first
+		for row in rows:
+			if not row.get("indent") and not row.get("card"):
+				self.assertEqual(row["shift"], "نهاري + ليلي", row["row_id"])
+		self.assertTrue(all(r.get("shift") for r in rows))
+
+	def test_english_print_shows_day_and_night(self):
+		columns = [{"fieldname": f, "label": f.upper()} for f in ("label", "shift", "hours", "net")]
+		both = "نهاري + ليلي"
+		rows = [
+			{"row_id": "P|x", "indent": 0, "label": "P", "shift": both, "net": 10},
+			{"row_id": "E", "parent_row": "P|x", "indent": 1, "label": "EQ", "shift": both, "net": 10},
+			{"row_id": "C1", "parent_row": "E", "indent": 2, "label": "C-1", "card": "C-1", "shift": "نهاري"},
+			{"row_id": "C2", "parent_row": "E", "indent": 2, "label": "C-2", "card": "C-2", "shift": "ليلي"},
+			{"row_id": "TOTAL", "indent": 0, "label": "T", "shift": both, "net": 10},
+		]
+		filters = frappe._dict({"company": "Co", "supplier": "S", "from_month": "02", "from_year": 2026})
+		lang = frappe.local.lang
+		try:
+			frappe.local.lang = "en"
+			html = statement_pdf.build_html(filters, columns, rows, None, [])
+		finally:
+			frappe.local.lang = lang
+		self.assertIn(">SHIFT</th>", html)
+		self.assertEqual(html.count('<td class="ess-s">Day + Night</td>'), 3)
+		self.assertEqual(html.count('<td class="ess-s">Day</td>'), 1)
+		self.assertEqual(html.count('<td class="ess-s">Night</td>'), 1)
+		self.assertNotIn("نهاري", html)
+		self.assertNotIn("ليلي", html)
+		self.assertNotIn("C-1 — ", html)
+
+	def test_optional_columns_print_only_when_a_row_has_a_value(self):
+		shown = statement_pdf._shown_fields
+		names = lambda rows: [f[0] for f in shown(statement_pdf.MONEY_FIELDS, rows)]  # noqa: E731
+		mandatory = ["label", "first_date", "last_date", "working_days", "hours", "amount", "net"]
+		# no optional value at all: only the mandatory columns, sharing the full width
+		self.assertEqual(names([{"hours": 8, "amount": 10, "net": 10}]), mandatory)
+		for empty in (None, "", 0, 0.0, "0", "0.00"):
+			row = {"shift": empty, "hourly_rate": empty, "additions": empty, "deductions": empty}
+			self.assertEqual(names([row]), mandatory, repr(empty))
+		# each optional column joins when one row has a value: a text for the shift, a number for the others
+		full = {"shift": "ليلي", "stopped_hours": 2, "hourly_rate": 75, "additions": 5, "deductions": 1}
+		for fieldname, value in full.items():
+			self.assertIn(fieldname, names([{}, {fieldname: value}]), fieldname)
+			self.assertEqual(len(names([{}, {fieldname: value}])), len(mandatory) + 1)
+		self.assertEqual(
+			names([full]),
+			[
+				"label",
+				"shift",
+				"first_date",
+				"last_date",
+				"working_days",
+				"hours",
+				"stopped_hours",
+				"hourly_rate",
+				"amount",
+				"additions",
+				"deductions",
+				"net",
+			],
+		)
+		for rows in ([{}], [full]):
+			self.assertAlmostEqual(sum(f[1] for f in shown(statement_pdf.MONEY_FIELDS, rows)), 97, places=0)
+		# the owned-equipment layout: the shift is its only optional column
+		owned = lambda rows: [f[0] for f in shown(statement_pdf.OWNED_FIELDS, rows)]  # noqa: E731
+		self.assertEqual(owned([{}]), ["label", "first_date", "last_date", "working_days", "hours"])
+		self.assertIn("shift", owned([{"shift": "نهاري"}]))
 
 	def test_report_permission_is_required(self):
 		self._card("A", [8], "نهاري")

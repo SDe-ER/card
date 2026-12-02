@@ -26,6 +26,7 @@ from frappe.utils.jinja_globals import is_rtl
 
 from card.card.report.equipment_supplier_statement.statement_pdf import (
 	PAGE_MARGINS,
+	_has_value,
 	_meta_row,
 	_num,
 	_num_css,
@@ -40,19 +41,22 @@ TEMPLATE = ("card", "card", "report", "equipment_customer_statement", "equipment
 
 # the columns of the "Equipment Customer Statement A4" print format: fieldname, width, kind
 FIELDS = (
-	("label", 22, "text"),
+	("label", 18, "text"),
+	("shift", 6.5, "shift"),
 	("first_date", 8.5, "date"),
 	("last_date", 8.5, "date"),
 	("working_days", 5, "int"),
-	("hours", 7, "num"),
-	("customer_rate_type", 7, "type"),
+	("hours", 6.5, "num"),
+	("customer_rate_type", 6, "type"),
 	("customer_rate", 8, "num"),
 	("customer_amount", 9, "num"),
-	("additions", 7, "num"),
-	("deductions", 7, "num"),
+	("additions", 6.5, "num"),
+	("deductions", 6.5, "num"),
 	("net", 8, "num"),
 )
-OPTIONAL_FIELDS = ("additions", "deductions")
+# owner 2026-12-02: printed only when a row has a value (not empty, not zero); the description, the dates, the
+# working days, the hours, the amount and the net always print
+OPTIONAL_FIELDS = ("shift", "customer_rate_type", "customer_rate", "additions", "deductions")
 STOPPED_HOURS = ("stopped_hours", 7, "num")
 # FR-166: a card billed per m3 prints its loads and its volume after the hours
 QUANTITY_FIELDS = (("total_loads", 6, "int"), ("total_volume_m3", 7, "num"))
@@ -119,7 +123,7 @@ def build_html(filters, columns, data, summary):
 	label_of = {c.get("fieldname"): c.get("label") for c in columns or [] if c and c.get("fieldname")}
 	rows = [r for r in data or [] if r]
 	fields = _shown_fields(rows, label_of)
-	totals_width = _totals_width(fields, "customer_rate")
+	totals_width = _totals_width(fields, "customer_rate", "customer_amount")
 	totals = _totals(summary or [])
 
 	company = filters.get("company") or ""
@@ -161,9 +165,13 @@ def build_html(filters, columns, data, summary):
 		out.append(f'<tr class="{css}"><td class="ess-c">{n if numbered else ""}</td>')
 		for field in fields:
 			kind = field[2]
-			cell_css = (
-				"ess-num" if kind == "num" else ("ess-c" if kind in ("int", "date", "type") else "ess-t")
-			)
+			cell_css = {
+				"num": "ess-num",
+				"int": "ess-c",
+				"date": "ess-c",
+				"type": "ess-c",
+				"shift": "ess-s",
+			}.get(kind, "ess-t")
 			out.append(f'<td class="{cell_css}">{_cell(row, field)}</td>')
 		out.append("</tr>")
 	out.append("</tbody></table>")
@@ -201,14 +209,10 @@ def _months_only(filters):
 	return {k: v for k, v in filters.items() if k not in ("from_date", "to_date")}
 
 
-def _has_value(rows, fieldname):
-	return any(flt(r.get(fieldname)) for r in rows)
-
-
 def _shown_fields(rows, label_of):
 	"""The column set of the print format: stopped hours, loads and volume only when a row has them;
-	additions and deductions only when used; no money column the report withheld. The shown columns
-	share 97% of the table ('#' takes 3%)."""
+	every other optional column only when a row has a value; no money column the report withheld.
+	The shown columns share 97% of the table ('#' takes 3%)."""
 	fields = []
 	for field in FIELDS:
 		fields.append(field)
@@ -256,6 +260,9 @@ def _cell(row, field):
 	if kind == "type":
 		# the rate type is stored as its Arabic option value; the print shows it in the user's language
 		return frappe.utils.escape_html(_(str(value))) if value else ""
-	if fieldname == "label" and row.get("card") and row.get("shift"):
-		value = (value or "") + " — " + _(row.get("shift"))
+	if kind == "shift":
+		# stored as the Arabic option value ("نهاري + ليلي" on a row above the cards); shown in the user's language
+		return (
+			frappe.utils.escape_html(" + ".join(_(part) for part in str(value).split(" + "))) if value else ""
+		)
 	return frappe.utils.escape_html("" if value is None else str(value))

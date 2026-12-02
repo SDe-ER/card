@@ -77,6 +77,7 @@ class TestCustomerStatementPrint(IntegrationTestCase):
 			[c[0] for c in columns],
 			[
 				"label",
+				"shift",
 				"first_date",
 				"last_date",
 				"working_days",
@@ -91,12 +92,38 @@ class TestCustomerStatementPrint(IntegrationTestCase):
 		)
 		# the widths fill the A4 width with the "#" column (3%)
 		self.assertAlmostEqual(sum(float(c[1]) for c in columns) + 3, 100)
-		self.assertIn("var optional = { additions: 1, deductions: 1 };", template)
+		# owner 2026-12-02: every optional column is hidden when no row has a value (text or number)
+		self.assertIn(
+			"var optional = { shift: 1, customer_rate_type: 1, customer_rate: 1, additions: 1, deductions: 1 };",
+			template,
+		)
+		self.assertIn("if (filled(rows[r][fieldname])) return true;", template)
+		# owner 2026-12-02: portrait unless the print page asks for landscape; the report has no such filter
+		self.assertIn("@page { size: A4 portrait; margin: 10mm; }", template)
+		self.assertNotIn("filters.orientation", template)
+		# owner 2026-12-02: on the screen the shift shows in the user's language at every row level, and the
+		# Hours label has its own translation (the plain word is not a CARD string)
+		screen = _read(*REPORT_DIR, "equipment_customer_statement.js")
+		self.assertIn('if (column.fieldname === "shift" && value)', screen)
+		self.assertIn(".map((s) => __(s))", screen)
+		self.assertIn(
+			'_("Hours", context="Equipment Customer Statement")',
+			_read(*REPORT_DIR, "equipment_customer_statement.py"),
+		)
+		self.assertIn(
+			'msgctxt "Equipment Customer Statement"\nmsgid "Hours"\nmsgstr "الساعات"\n',
+			_read("locale", "ar.po"),
+		)
+		self.assertNotIn('fieldname: "orientation"', screen)
+		self.assertIn("card_statement_print_choices(this.print_settings)", screen)
 		self.assertIn('if (has_value("stopped_hours"))', template)
-		self.assertIn('var totals_from = "customer_rate";', template)
+		self.assertIn('var totals_from = ["customer_rate", "customer_amount"];', template)
 		# owner 2026-11-10: the contract rate (rate type + customer rate), never the effective hourly rate
 		self.assertNotIn('"hourly_rate"', template)
 		self.assertIn('if (f[2] === "type") return v ? esc(__(String(v))) : "";', template)
+		# owner 2026-12-02: the shift has its own column (each part translated), no suffix on the card number
+		self.assertIn('if (f[2] === "shift") return v ? esc(String(v).split(" + ").map(', template)
+		self.assertNotIn("row.card && row.shift", template)
 		# every column label comes from the report's own columns (already in the user's language)
 		source = _read(*REPORT_DIR, "equipment_customer_statement.py")
 		for fieldname, _width in columns:
