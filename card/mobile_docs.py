@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Shams Dubai Contracting Est. (SDCE) and contributors
 # For license information, please see LICENSE
-"""CARD Mobile parity phase (b): Equipment and its assignments (Owner decision DEC-20261130-002, FR-206).
+"""CARD Mobile parity phase (b): Equipment and its assignments (Owner decision DEC-20261130-002, FR-208).
 
 A user who can work on Card Equipment or Card Equipment Assignment in Desk can do the same in Card Mobile, under
 that user's own roles, and sees exactly what Desk shows: no more, no less. The screens are driven by the DocType
@@ -168,9 +168,15 @@ def _readable(doctype, df):
 
 
 def _typed_fields(meta):
-	"""The fields the app can describe: not hidden, of a typed kind, or a table, or a section."""
+	"""The fields the app can describe: not hidden, of a typed kind, or a table, or a section. A hidden Section or
+	Tab Break hides the fields up to the next break, as in Desk."""
+	hidden_region = False
 	for df in meta.fields:
-		if df.hidden and df.fieldtype not in LAYOUT:
+		if df.fieldtype in LAYOUT:
+			hidden_region = bool(df.hidden)
+			if hidden_region:
+				continue
+		elif hidden_region or df.hidden:
 			continue
 		if df.fieldtype in LAYOUT or df.fieldtype in TYPED or df.fieldtype in table_fields:
 			yield df
@@ -179,7 +185,7 @@ def _typed_fields(meta):
 def _column(parent, df, write_levels):
 	out = {
 		"fieldname": df.fieldname,
-		"label": _(df.label or df.fieldname),
+		"label": _(df.label or df.fieldname, context=parent),
 		"fieldtype": df.fieldtype,
 		"reqd": cint(df.reqd),
 		"read_only": cint(df.read_only),
@@ -192,8 +198,6 @@ def _column(parent, df, write_levels):
 		out["options"] = [o for o in cstr(df.options).split("\n")]
 	elif df.fieldtype == "Link":
 		out["options"] = df.options
-	if df.default not in (None, ""):
-		out["default"] = df.default
 	return out
 
 
@@ -209,7 +213,7 @@ def _form(doctype):
 		if df.fieldtype in LAYOUT:
 			if current["fields"]:
 				sections.append(current)
-			current = {"label": _(df.label) if df.label else "", "fields": []}
+			current = {"label": _(df.label, context=doctype) if df.label else "", "fields": []}
 			continue
 		if cint(df.permlevel) not in read:
 			continue
@@ -252,12 +256,32 @@ def get_doc_form(doctype: str):
 		**_access(doctype),
 		"title_field": meta.title_field,
 		"sections": _form(doctype),
+		# what a new record starts with, resolved by Frappe ("Today", "Now", a Check's 0 or 1, user defaults), for
+		# the fields this user reads; the app never sees an unresolved default
+		"defaults": _defaults(doctype),
 		# only for a user who reads the company field (Card Supervisor does not; the assignment has none)
 		"default_company": companies[0]
 		if len(companies) == 1 and _field_readable(doctype, "company")
 		else None,
 		"filters": [f for f in CONFIG[doctype]["filter_fields"] if _field_readable(doctype, f)],
 	}
+
+
+def _defaults(doctype):
+	meta = frappe.get_meta(doctype)
+	new = frappe.new_doc(doctype)
+	out = {}
+	for df in meta.fields:
+		if df.fieldtype not in TYPED or df.hidden or not _readable(doctype, df):
+			continue
+		if df.default in (None, "") and not df.fieldtype == "Check":
+			continue
+		value = _value(new, df.fieldname)
+		if df.fieldtype == "Check":
+			value = cint(value)
+		if value not in (None, ""):
+			out[df.fieldname] = value
+	return out
 
 
 def _field_readable(doctype, fieldname):
@@ -351,7 +375,7 @@ def _value(doc, fieldname):
 def _row_payload(row, child_meta, read):
 	out = {"name": row.name}
 	for df in child_meta.fields:
-		if df.fieldtype in TYPED and cint(df.permlevel) in read:
+		if df.fieldtype in TYPED and not df.hidden and cint(df.permlevel) in read:
 			out[df.fieldname] = _value(row, df.fieldname)
 	return out
 

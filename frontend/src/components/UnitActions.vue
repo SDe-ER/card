@@ -90,6 +90,7 @@ const title = computed(() =>
       <FormControl
         v-model="component"
         type="select"
+        :placeholder="__('Select', [], 'Card Mobile')"
         size="md"
         :options="options"
         :label="__('Component', [], 'Card Mobile')"
@@ -108,6 +109,7 @@ const title = computed(() =>
       <FormControl
         v-model="date"
         type="date"
+        :placeholder="__('Select date', [], 'Card Mobile')"
         size="md"
         :label="__('From date', [], 'Card Mobile')"
       />

@@ -517,6 +517,7 @@ const stateLabel = computed(() => (doc.value ? stateOf(doc.value.docstatus) : 'D
             <FormControl
               v-model="header.month"
               type="select"
+              :placeholder="__('Select', [], 'Card Mobile')"
               size="md"
               :options="monthOptions"
               :label="__('Month', [], 'Card Mobile')"
@@ -553,6 +554,7 @@ const stateLabel = computed(() => (doc.value ? stateOf(doc.value.docstatus) : 'D
               v-if="isNew && projectOptions.length > 1"
               v-model="header.project"
               type="select"
+              :placeholder="__('Select', [], 'Card Mobile')"
               size="md"
               :options="projectOptions"
               :label="__('Project', [], 'Card Mobile')"
@@ -566,6 +568,7 @@ const stateLabel = computed(() => (doc.value ? stateOf(doc.value.docstatus) : 'D
               v-if="editState === 'draft'"
               v-model="header.shift"
               type="select"
+              :placeholder="__('Select', [], 'Card Mobile')"
               size="md"
               :options="shiftOptions"
               :label="__('Shift type', [], 'Card Mobile')"

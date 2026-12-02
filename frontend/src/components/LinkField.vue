@@ -30,7 +30,13 @@ watch(
   { immediate: true },
 )
 
-function typed(next: string) {
+// typing: an emptied box clears the value, as an emptied Link field does in Desk
+function typing(next: string) {
+  if (!next.trim() && value.value) value.value = null
+  search(next)
+}
+
+function search(next: string) {
   text.value = next
   open.value = true
   clearTimeout(timer)
@@ -56,6 +62,11 @@ function pick(option: Option) {
   text.value = option.value
   open.value = false
 }
+// closing without a pick shows the stored value again, never a half-typed text
+function close() {
+  open.value = false
+  text.value = value.value || ''
+}
 function clear() {
   value.value = null
   text.value = ''
@@ -73,8 +84,8 @@ onBeforeUnmount(() => clearTimeout(timer))
       autocomplete="off"
       :label="label"
       :disabled="disabled"
-      @focus="typed('')"
-      @update:model-value="typed($event as string)"
+      @focus="search('')"
+      @update:model-value="typing($event as string)"
     />
     <ul
       v-if="open && !disabled"
@@ -111,7 +122,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <button
           type="button"
           class="min-h-11 flex-1 px-3 text-start text-sm text-ink-gray-5"
-          @click="open = false"
+          @click="close"
         >
           {{ __('Close', [], 'Card Mobile') }}
         </button>

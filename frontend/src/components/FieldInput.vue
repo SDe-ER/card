@@ -85,6 +85,13 @@ const setInput = (next: unknown) => {
     :options="field.fieldtype === 'Select' ? selectOptions : undefined"
     :step="formType === 'number' ? 'any' : undefined"
     :inputmode="formType === 'number' ? 'decimal' : undefined"
+    :placeholder="
+      formType === 'select'
+        ? __('Select', [], 'Card Mobile')
+        : formType === 'date'
+          ? __('Select date', [], 'Card Mobile')
+          : undefined
+    "
     :aria-label="field.label"
     :data-field="field.fieldname"
   />

@@ -36,7 +36,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   branch: the Arabic placeholders of selects and date fields and the Arabic field labels (from phase b, #397). Not in
   this phase: attachments, the separate-invoice method of the financial decision (needs an attached document, stays in
   Desk), comments, sharing and history.
-- **Card Mobile: equipment and assignments with Desk parity (phase b of DEC-20261130-002, FR-206).** A user whose
+- **Card Mobile: equipment and assignments with Desk parity (phase b of DEC-20261130-002, FR-208).** A user whose
   roles read Card Equipment in Desk now has a list (search, status and ownership filters the roles allow), a record
   form and the machine's assignments at `/cdms/equipment`; a user who reads Card Equipment Assignment as well (every shipped
   role that does also reads Card Equipment) opens and edits assignments at `/cdms/assignments`. The forms are the DocType's own meta cut to the user's read levels, so a field
