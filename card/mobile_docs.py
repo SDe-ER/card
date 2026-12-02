@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Shams Dubai Contracting Est. (SDCE) and contributors
 # For license information, please see LICENSE
-"""CARD Mobile parity phase (b): Equipment and its assignments (Owner decision DEC-20261130-002, FR-206).
+"""CARD Mobile parity phase (b): Equipment and its assignments (Owner decision DEC-20261130-002, FR-208).
 
 A user who can work on Card Equipment or Card Equipment Assignment in Desk can do the same in Card Mobile, under
 that user's own roles, and sees exactly what Desk shows: no more, no less. The screens are driven by the DocType

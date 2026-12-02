@@ -1,6 +1,6 @@
 # Copyright (c) 2026, Shams Dubai Contracting Est. (SDCE) and contributors
 # For license information, please see LICENSE
-"""FR-206 (Owner decision DEC-20261130-002, phase b): Card Mobile equipment and assignments with Desk parity.
+"""FR-208 (Owner decision DEC-20261130-002, phase b): Card Mobile equipment and assignments with Desk parity.
 
 Desk is the oracle: ``frappe.get_list`` for the list, ``frappe.client.get`` (field levels applied) for one record,
 ``frappe.has_permission`` for the rights. Every role of the decision is run: Card Operator, Card User, Card Supervisor,
@@ -61,7 +61,7 @@ class TestMobileDocs(_CustomerCardsBase):
 			{
 				"doctype": "User",
 				"email": email,
-				"first_name": "FR-206 " + role,
+				"first_name": "FR-208 " + role,
 				"send_welcome_email": 0,
 				"roles": [{"role": role}],
 			}
