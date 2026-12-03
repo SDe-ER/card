@@ -581,6 +581,53 @@
       ],
       "fixedDate": "2026-10-28T10:00:00",
       "waitSel": "[data-testid='net-amount']"
+    },
+    {
+      "name": "pr-nr-before-phone",
+      "path": "/app/equipment-needs-review",
+      "mobile": true,
+      "waitSel": ".list-row-container, .no-result"
+    },
+    {
+      "name": "pr-nr-before-desktop",
+      "path": "/app/equipment-needs-review",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": ".list-row-container, .no-result"
+    },
+    {
+      "name": "pr-nr-after-phone",
+      "path": "/cdms/needs-review",
+      "mobile": true,
+      "waitSel": "[data-testid='needs-request']"
+    },
+    {
+      "name": "pr-nr-sheet-phone",
+      "path": "/cdms/needs-review",
+      "mobile": true,
+      "click": "[data-action='review']",
+      "waitSel": "[data-testid='needs-sheet']"
+    },
+    {
+      "name": "pr-nr-after-desktop",
+      "path": "/cdms/needs-review",
+      "size": [
+        1366,
+        768
+      ],
+      "waitSel": "[data-testid='needs-request']"
+    },
+    {
+      "name": "pr-nr-sheet-desktop",
+      "path": "/cdms/needs-review",
+      "size": [
+        1366,
+        768
+      ],
+      "click": "[data-action='review']",
+      "waitSel": "[data-testid='needs-sheet']"
     }
   ]
 }
