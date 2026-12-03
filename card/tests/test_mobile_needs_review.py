@@ -468,7 +468,7 @@ class TestMobileNeedsReview(IntegrationTestCase):
 			self._as(self.manager, mnr.approve_needs_review, review=submitted.name)
 
 	def test_the_approver_sees_the_approved_quantities_of_the_review(self):
-		request, review = self._reviewed(self.supervisor)
+		request, _review = self._reviewed(self.supervisor)
 		row = next(
 			r for r in self._as(self.manager, mnr.list_requests_to_review)["rows"] if r.name == request
 		)
