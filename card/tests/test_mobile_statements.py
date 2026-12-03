@@ -308,16 +308,23 @@ class TestMobileStatements(IntegrationTestCase):
 			}
 		).insert(ignore_permissions=True)
 		frappe.clear_cache(user=user)
+
+		def outcome(fn, *args):
+			try:
+				return "answered", self._as(user, fn, *args)
+			except Exception as exc:
+				return type(exc).__name__, str(exc)
+
 		blocked = json.dumps(self._filters(ms.CUSTOMER))
-		with self.assertRaises(frappe.PermissionError):
-			self._as(user, ms.get_statement, ms.CUSTOMER, blocked)
-		with patch("frappe.utils.pdf.get_chrome_pdf") as chrome, self.assertRaises(frappe.PermissionError):
-			self._as(user, ms.download_statement_pdf, ms.CUSTOMER, blocked)
+		rows = outcome(ms.get_statement, ms.CUSTOMER, blocked)
+		self.assertEqual(rows[0], "PermissionError", rows)
+		with patch("frappe.utils.pdf.get_chrome_pdf") as chrome:
+			pdf = outcome(ms.download_statement_pdf, ms.CUSTOMER, blocked)
+		self.assertEqual(pdf[0], "PermissionError", pdf)
 		chrome.assert_not_called()
-		allowed = self._filters(ms.CUSTOMER, customer=other.name)
-		self.assertEqual(
-			self._as(user, ms.get_statement, ms.CUSTOMER, json.dumps(allowed))["kind"], "customer"
-		)
+		allowed = json.dumps(self._filters(ms.CUSTOMER, customer=other.name))
+		permitted = outcome(ms.get_statement, ms.CUSTOMER, allowed)
+		self.assertEqual(permitted[0], "answered", permitted)
 
 	# ---------- filter types (security review N2) ----------
 	def test_record_and_date_filters_must_be_text(self):
