@@ -49,6 +49,7 @@ const shown = ref<StatementFilters | null>(null)
 const loading = ref(false)
 const pdfBusy = ref(false)
 const error = ref('')
+const pdfError = ref('')
 const errorState = ref<StateKind>('error')
 let ask = 0
 
@@ -76,7 +77,11 @@ const companyOptions = computed(() =>
 const needsParty = computed(
   () => kind.value === 'customer' || statementType.value === SUPPLIER_TYPE,
 )
-const canRun = computed(() => !!company.value && (!needsParty.value || !!party.value))
+// a date range needs both dates (the report refuses one alone)
+const rangeOk = computed(() => kind.value !== 'supplier' || !!fromDate.value === !!toDate.value)
+const canRun = computed(
+  () => !!company.value && (!needsParty.value || !!party.value) && rangeOk.value,
+)
 const columns = computed(() => dataColumns(result.value?.columns ?? []))
 
 onMounted(async () => {
@@ -84,7 +89,8 @@ onMounted(async () => {
     const a = await getAccess()
     access.value = a
     kind.value = a.customer ? 'customer' : 'supplier'
-    company.value = a.company ?? a.companies[0] ?? ''
+    // the server leaves the company empty when the user must choose one of several (as Desk does)
+    company.value = a.company ?? (a.companies.length === 1 ? a.companies[0] : '')
     includeDraft.value = !!a.include_draft
     if (a.statement_type) statementType.value = a.statement_type
   } catch (e) {
@@ -114,6 +120,7 @@ async function run() {
   const id = ++ask
   loading.value = true
   error.value = ''
+  pdfError.value = ''
   const filters = currentFilters()
   try {
     const answer = await getStatement(kind.value, filters)
@@ -133,24 +140,28 @@ async function run() {
 async function pdf() {
   if (!shown.value || !result.value) return
   pdfBusy.value = true
-  error.value = ''
+  pdfError.value = ''
   try {
     // the PDF of the filters the screen shows, not of a form edited after the run
     await downloadPdf(result.value.kind, shown.value)
   } catch (e) {
-    error.value = errorText(e)
-    errorState.value = errorKind(e)
+    // the statement stays on screen; only the PDF failed
+    pdfError.value = errorText(e)
   } finally {
     pdfBusy.value = false
   }
 }
 
 function reset(k: StatementKind) {
+  // an answer still on its way belongs to the old kind or company: drop it
+  ask++
+  loading.value = false
   kind.value = k
   party.value = ''
   result.value = null
   shown.value = null
   error.value = ''
+  pdfError.value = ''
 }
 const cell = (row: Record<string, unknown>, c: StatementColumn) =>
   formatCell(row[c.fieldname], c, locale)
@@ -272,11 +283,14 @@ const tileText = (value: unknown, datatype?: string) =>
             }}</span>
           </li>
         </ul>
-        <div class="flex justify-end">
+        <div class="flex flex-wrap items-center justify-end gap-2">
+          <p v-if="pdfError" class="grow text-sm text-status-bad-fg" data-testid="pdf-error">
+            {{ pdfError }}
+          </p>
           <Button
             variant="subtle"
             icon-left="lucide-download"
-            :label="__('PDF', [], 'Card Mobile')"
+            :label="pdfError ? __('Try again', [], 'Card Mobile') : __('PDF', [], 'Card Mobile')"
             :loading="pdfBusy"
             :disabled="!result.rows.length"
             data-testid="pdf"

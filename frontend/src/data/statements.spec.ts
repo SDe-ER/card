@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import routerSource from '../router.ts?raw'
+import partySource from '../components/PartySearch.vue?raw'
 import pageSource from '../pages/Statements.vue?raw'
 import homeSource from '../pages/Home.vue?raw'
 import {
@@ -123,5 +124,27 @@ describe('wiring', () => {
     expect(pageSource).toContain('data-testid="rows"')
     expect(pageSource).toContain('data-testid="rows-table"')
     expect(pageSource).toContain('lg:hidden')
+  })
+
+  it('a change of kind or company drops the answer still on its way', () => {
+    expect(pageSource).toMatch(/function reset\([^)]*\) \{[^}]*ask\+\+[^}]*loading\.value = false/)
+  })
+
+  it('a PDF failure is shown beside the button and never replaces the statement', () => {
+    expect(pageSource).toContain('pdfError')
+    expect(pageSource).toMatch(/async function pdf\(\)[\s\S]*?pdfError\.value = errorText\(e\)/)
+    expect(pageSource).not.toMatch(
+      /async function pdf\(\)[\s\S]*?error\.value = errorText[\s\S]*?function reset/,
+    )
+  })
+
+  it('the company is chosen by the user when the server names none, and a date range needs both dates', () => {
+    expect(pageSource).toContain("a.companies.length === 1 ? a.companies[0] : ''")
+    expect(pageSource).toContain('!!fromDate.value === !!toDate.value')
+  })
+
+  it('focusing the party field never clears the picked party', () => {
+    expect(partySource).toContain('@focus="opened"')
+    expect(partySource).not.toMatch(/function opened\(\)[^}]*value\.value = ''/)
   })
 })

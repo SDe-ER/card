@@ -287,6 +287,59 @@ class TestMobileStatements(IntegrationTestCase):
 		self.assertEqual(frappe.local.response.type, "pdf")
 		self.assertEqual(frappe.local.response.filecontent, b"%PDF-1.4 test")
 
+	# ---------- party scope (security review S1) ----------
+	def test_a_party_the_user_may_not_read_is_refused(self):
+		from card.api import recompute_customer
+
+		other = frappe.new_doc("Customer")
+		other.customer_name = "TEST-MST-CUST2-" + self.token
+		other.customer_group = _leaf("Customer Group", "customer_group_name", "All Customer Groups")
+		other.territory = _leaf("Territory", "territory_name", "All Territories")
+		other.insert(ignore_permissions=True)
+		recompute_customer(other.name)
+		user = self._user(["Card Manager"])
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Card Equipment Customer",
+				"for_value": other.name,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+		blocked = json.dumps(self._filters(ms.CUSTOMER))
+		with self.assertRaises(frappe.PermissionError):
+			self._as(user, ms.get_statement, ms.CUSTOMER, blocked)
+		with patch("frappe.utils.pdf.get_chrome_pdf") as chrome, self.assertRaises(frappe.PermissionError):
+			self._as(user, ms.download_statement_pdf, ms.CUSTOMER, blocked)
+		chrome.assert_not_called()
+		allowed = self._filters(ms.CUSTOMER, customer=other.name)
+		self.assertEqual(
+			self._as(user, ms.get_statement, ms.CUSTOMER, json.dumps(allowed))["kind"], "customer"
+		)
+
+	# ---------- filter types (security review N2) ----------
+	def test_record_and_date_filters_must_be_text(self):
+		for key, bad in (("company", 1), ("customer", 0), ("supplier", True), ("from_date", 20260901)):
+			with self.subTest(key=key), self.assertRaises(frappe.ValidationError):
+				ms.get_statement(ms.CUSTOMER, json.dumps({key: bad}))
+		self.assertEqual(
+			ms._filters({"from_year": 2026, "include_draft": 1}), {"from_year": 2026, "include_draft": 1}
+		)
+
+	# ---------- messages (security review N3) ----------
+	def test_the_access_probe_keeps_earlier_messages(self):
+		frappe.local.message_log = [{"message": "queued earlier"}]
+		user = self._user(["Card Operator"])
+		frappe.set_user(user)
+		try:
+			self.assertEqual(ms.statement_access(), {"customer": False, "supplier": False})
+			self.assertEqual([m["message"] for m in frappe.local.message_log], ["queued earlier"])
+		finally:
+			frappe.set_user("Administrator")
+			frappe.local.message_log = []
+
 	# ---------- read only ----------
 	def test_reads_write_nothing(self):
 		before = frappe.db.count("Card Monthly Card"), frappe.db.count("Version")

@@ -46,6 +46,8 @@ FILTER_KEYS = frozenset(
 	}
 )
 SCALARS = (str, int, float, bool)
+# these filters name a record or a date: a number or a flag there is never valid
+TEXT_KEYS = frozenset({"company", "customer", "supplier", "statement_type", "from_date", "to_date"})
 
 
 def _refuse():
@@ -60,11 +62,12 @@ def _module(kind):
 
 def _may_run(kind):
 	"""The Desk rule for running the report, as ``frappe.desk.query_report.run`` applies it."""
+	logged = len(frappe.local.message_log)
 	try:
 		get_report_doc(_module(kind).REPORT)
 	except (frappe.PermissionError, frappe.ValidationError, frappe.DoesNotExistError):
-		# the refusal is an answer here, not a message for the user's screen
-		frappe.clear_messages()
+		# the refusal is an answer here, not a message for the user's screen; messages queued earlier stay
+		del frappe.local.message_log[logged:]
 		return False
 	return True
 
@@ -89,6 +92,8 @@ def _filters(raw):
 	if not isinstance(value, dict) or set(value) - FILTER_KEYS:
 		frappe.throw(_("Invalid filters"))
 	if any(v is not None and not isinstance(v, SCALARS) for v in value.values()):
+		frappe.throw(_("Invalid filters"))
+	if any(v is not None and not isinstance(v, str) for k, v in value.items() if k in TEXT_KEYS):
 		frappe.throw(_("Invalid filters"))
 	return {key: v for key, v in value.items() if v not in (None, "")}
 

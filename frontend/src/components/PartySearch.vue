@@ -41,6 +41,13 @@ function typed(next: string) {
   timer = setTimeout(() => fetchPage(next, 0), 250)
 }
 
+// focusing the field opens the list; it never clears a party that was picked
+function opened() {
+  open.value = true
+  clearTimeout(timer)
+  timer = setTimeout(() => fetchPage(value.value ? '' : text.value, 0), 250)
+}
+
 function pick(option: PartyOption) {
   value.value = option.value
   text.value = option.label
@@ -69,7 +76,7 @@ onBeforeUnmount(() => clearTimeout(timer))
       autocomplete="off"
       :label="label"
       data-testid="party"
-      @focus="typed(value ? '' : text)"
+      @focus="opened"
       @update:model-value="typed($event as string)"
     />
     <ul
