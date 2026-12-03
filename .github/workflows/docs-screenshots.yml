@@ -178,12 +178,14 @@ jobs:
           node scripts/screenshots/capture.mjs 2>&1 | tee -a "$RUNNER_TEMP/capture.log"
 
       - name: Seed fictitious payments for the Card Mobile payments screen shots (after the other shots)
+        if: ${{ !cancelled() }}  # independent of the other shots: an unrelated shot failing earlier must not hide these
         working-directory: /home/runner/frappe-bench/sites
         run: |
           ../env/bin/python -c "import frappe; frappe.init(site='test_site', sites_path='.'); frappe.connect(); frappe.set_user('Administrator'); exec(open('${GITHUB_WORKSPACE}/website/scripts/screenshots/ci_payments.py').read())" | tee "${RUNNER_TEMP}/payments_seed.log"
           grep -q PAYMENTS_DONE "${RUNNER_TEMP}/payments_seed.log"
 
       - name: Capture the Card Mobile payments screen shots (after their data is seeded)
+        if: ${{ !cancelled() }}  # independent of the other shots: an unrelated shot failing earlier must not hide these
         working-directory: website
         env:
           SITE: http://test_site:8000
