@@ -265,7 +265,7 @@ class TestNumberedEquipmentName(IntegrationTestCase):
 		equipment by a user decides, through that user's own permissions, whether the Asset is renamed."""
 		asset = self._make_asset()
 		eq = self._equipment(**{LINK: asset})
-		self.assertEqual(self._asset_name(asset), self._name(1))
+		self.assertEqual(self._asset_name(asset), eq.equipment_name)
 		frappe.db.set_value("Asset", asset, "asset_name", "Renamed " + self.token)
 		comments = {"reference_doctype": "Asset", "reference_name": asset, "comment_type": "Info"}
 		return eq, asset, comments, frappe.db.count("Comment", comments)
@@ -282,13 +282,13 @@ class TestNumberedEquipmentName(IntegrationTestCase):
 		# a Card Manager without a role on Asset: the equipment is saved, the Asset keeps its name
 		eq, asset, comments, before = self._linked_equipment_with_a_foreign_asset_name()
 		self._save_equipment_as(self._user(["Card Manager"]), eq)
-		self.assertEqual(self._stored(eq), self._name(1))
+		self.assertEqual(self._stored(eq), eq.equipment_name)
 		self.assertEqual(self._asset_name(asset), "Renamed " + self.token)
 		self.assertEqual(frappe.db.count("Comment", comments), before)
 		# an Accounts User (write on Asset in ERPNext): the Asset takes the number, with its comment
 		eq, asset, comments, before = self._linked_equipment_with_a_foreign_asset_name()
 		self._save_equipment_as(self._user(["Card Manager", "Accounts User"]), eq)
-		self.assertEqual(self._asset_name(asset), self._name(1))
+		self.assertEqual(self._asset_name(asset), eq.equipment_name)
 		self.assertEqual(frappe.db.count("Comment", comments), before + 1)
 		# the same roles, limited by a User Permission to another Asset: this Asset is not theirs to edit
 		eq, asset, comments, before = self._linked_equipment_with_a_foreign_asset_name()

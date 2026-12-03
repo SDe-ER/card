@@ -126,22 +126,22 @@ class TestStatementPrintPage(IntegrationTestCase):
 		info = frappe.db.get_value("Currency", code, ["symbol", "symbol_on_right"], as_dict=True)
 		symbol = info.symbol or code
 		page = self._page(
-			"<h1>{%= title %}</h1>"
-			"{% for (var i = 0; i < data.length; i++) { %}"
-			"<p class='row'>{%= frappe.utils.escape_html(data[i].label) %}</p>{% } %}"
-			"<p id='net'>{%= format_currency(1234.5) %}</p>"
-			"<p id='other'>{%= format_currency(1234.5, 'ZZZ', 0) %}</p>"
-			"<p id='tr'>{%= __('Net') %}</p>",
+			'<h1>{%= title %}</h1>'
+			'{% for (var i = 0; i < data.length; i++) { %}'
+			'<p class="row">{%= frappe.utils.escape_html(data[i].label) %}</p>{% } %}'
+			'<p id="net">{%= format_currency(1234.5) %}</p>'
+			'<p id="other">{%= format_currency(1234.5, "ZZZ", 0) %}</p>'
+			'<p id="tr">{%= __("Net") %}</p>',
 			[{"label": "Row one"}, {"label": "Row two"}],
 		)
 		payload = self._payload(page)
 		self.assertEqual(payload["currency"], code)
 		out = self._render(page)
-		self.assertEqual(out.count("<p class='row'>"), 2)
+		self.assertEqual(out.count('<p class="row">'), 2)
 		self.assertIn("Row one", out)
 		self.assertIn("Row two", out)
 		self.assertIn(frappe._("Equipment Supplier Statement"), out)
-		net = re.search(r"<p id='net'>(.*?)</p>", out).group(1)
+		net = re.search(r'<p id="net">(.*?)</p>', out).group(1)
 		# the amount is formatted with two decimals and carries the symbol of the company currency, on its side
 		self.assertEqual(re.sub(r"\D", "", net), "123450")
 		if frappe.db.get_default("hide_currency_symbol") in ("1", "Yes"):
@@ -153,7 +153,7 @@ class TestStatementPrintPage(IntegrationTestCase):
 		if frappe.db.get_default("hide_currency_symbol") not in ("1", "Yes"):
 			self.assertIn(symbol, net)
 		# another currency is passed through: its own code, as the site has no symbol for it, no decimals asked
-		other = re.search(r"<p id='other'>(.*?)</p>", out).group(1)
+		other = re.search(r'<p id="other">(.*?)</p>', out).group(1)
 		self.assertEqual(re.sub(r"\D", "", other), "1235")
 		self.assertIn("ZZZ", other)
 

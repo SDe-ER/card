@@ -13,6 +13,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from card.card.report.equipment_customer_statement import statement_pdf
+from card.statement_print import print_choices
 from card.tests.test_controllers import _ensure_masters
 
 CHROME = "frappe.utils.pdf.get_chrome_pdf"
@@ -152,11 +153,17 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
 				statement_pdf.download_pdf(self._filters(), print_format=name)
 			chrome.assert_not_called()
-		# the choices are plain texts: print_choices refuses a list, an object or an unknown orientation
-		for bad in ({"print_format": ["x"]}, {"letter_head": {"a": 1}}, {"orientation": "Sideways"}):
-			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
+		# the choices are plain texts: Frappe's argument type check refuses a list or an object before the method
+		# runs (FrappeTypeError, also on a direct call); print_choices refuses them too, and an unknown orientation
+		for bad in ({"print_format": ["x"]}, {"letter_head": {"a": 1}}):
+			with patch(CHROME) as chrome, self.assertRaises(frappe.exceptions.FrappeTypeError):
 				statement_pdf.download_pdf(self._filters(), **bad)
 			chrome.assert_not_called()
+			with self.assertRaises(frappe.ValidationError):
+				print_choices(**bad)
+		with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
+			statement_pdf.download_pdf(self._filters(), orientation="Sideways")
+		chrome.assert_not_called()
 
 	def test_pdf_needs_the_report_print_right_for_a_chosen_format(self):
 		chosen = self._print_format()
