@@ -116,6 +116,7 @@ const hoursLabel = (h: number) => `${formatHours(h)} ${__('Hours', [], 'Card Mob
       <FormControl
         v-model="month"
         type="select"
+        :placeholder="__('Select', [], 'Card Mobile')"
         size="md"
         :options="monthOptions"
         :label="__('Month', [], 'Card Mobile')"
@@ -124,6 +125,7 @@ const hoursLabel = (h: number) => `${formatHours(h)} ${__('Hours', [], 'Card Mob
       <FormControl
         v-model="docstatus"
         type="select"
+        :placeholder="__('Select', [], 'Card Mobile')"
         size="md"
         :options="stateOptions"
         :label="__('State', [], 'Card Mobile')"

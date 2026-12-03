@@ -82,6 +82,7 @@ const stopReason = computed({
       v-if="reasons"
       v-model="stopReason"
       type="select"
+      :placeholder="__('Select', [], 'Card Mobile')"
       size="lg"
       :label="__('Stop reason')"
       :options="reasonOptions"

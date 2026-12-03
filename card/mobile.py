@@ -50,6 +50,13 @@ def monthly_cards_reader(user=None):
 	return role_reads("Card Monthly Card")
 
 
+def equipment_reader():
+	"""The user's roles read Card Equipment (DocPerm, not only own records): the equipment screens (phase b)."""
+	from card.report_access import role_reads
+
+	return role_reads("Card Equipment")
+
+
 def has_app_permission(require_employee=True):
 	"""Apps screen entry and page gate for Card Mobile: a Card portal role and, unless told
 	otherwise, an Active Employee; or a catalog viewer (no Employee needed)."""
@@ -58,7 +65,7 @@ def has_app_permission(require_employee=True):
 	if catalog_only():
 		return True
 	# phase (a), DEC-20261130-002: whoever reads Monthly Cards in Desk opens them in Card Mobile (no Employee needed)
-	if monthly_cards_reader():
+	if monthly_cards_reader() or equipment_reader():
 		return True
 	if not has_any_role(PORTAL_ROLES):
 		return False
@@ -102,6 +109,7 @@ def get_session_context():
 		"employee": active_employee(user),
 		"catalog_only": catalog_only(user),
 		"monthly_cards": monthly_cards_reader(),
+		"equipment": equipment_reader(),
 		"card_version": card.__version__,
 	}
 

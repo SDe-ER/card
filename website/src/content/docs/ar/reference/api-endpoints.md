@@ -39,6 +39,7 @@ sidebar:
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
+| [`card.mobile_docs`](#card-mobile-docs) | 6 |
 | [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
@@ -298,6 +299,18 @@ sidebar:
 | `card.mobile_diesel.get_equipment_diesel` | GET | `equipment: str`<br/>`days: int = diesel_burn.DEFAULT_DAYS` |
 | `card.mobile_diesel.list_equipment_fills` | GET | `equipment: str`<br/>`start: int = 0`<br/>`page_length: int = 20` |
 | `card.mobile_diesel.register_diesel_fill` | POST | `equipment: str`<br/>`litres: float`<br/>`date: str \| None = None`<br/>`remarks: str \| None = None`<br/>`request_id: str \| None = None` |
+
+
+<h2 id="card-mobile-docs"><code>card.mobile_docs</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_docs.get_doc_form` | GET | `doctype: str` |
+| `card.mobile_docs.list_docs` | GET | `doctype: str`<br/>`filters: str \| None = None`<br/>`txt: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_docs.get_doc` | GET | `doctype: str`<br/>`name: str` |
+| `card.mobile_docs.search_link` | GET | `doctype: str`<br/>`fieldname: str`<br/>`txt: str \| None = None`<br/>`table: str \| None = None` |
+| `card.mobile_docs.save_doc` | POST | `doctype: str`<br/>`data: str` |
+| `card.mobile_docs.delete_doc` | POST | `doctype: str`<br/>`name: str` |
 
 
 <h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
