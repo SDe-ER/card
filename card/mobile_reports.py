@@ -21,6 +21,7 @@ Read only: no write action, no ``ignore_permissions``."""
 import re
 
 import frappe
+import frappe.permissions  # not loaded by `import frappe` alone
 from frappe import _
 from frappe.desk.query_report import get_report_doc, run
 from frappe.desk.search import search_link
@@ -240,6 +241,22 @@ def _filters(spec, raw):
 	return clean
 
 
+def _refuse_foreign_company(company):
+	"""A company that no Company User Permission of the user names (or that does not exist) is refused before the
+	report run, as Desk's own PDF functions do: a refusal inside the run writes an Error Log row, and a read never
+	writes. A company the user may see for some DocTypes only is left to the report (``resolve_company``)."""
+	if not company:
+		return
+	entries = frappe.permissions.get_user_permissions(frappe.session.user).get("Company") or []
+	allowed = (
+		{entry.get("doc") for entry in entries} if entries else set(frappe.get_all("Company", pluck="name"))
+	)
+	if company not in allowed:
+		frappe.throw(
+			_("You are not permitted to view data of company {0}").format(company), frappe.PermissionError
+		)
+
+
 def _link_filters(spec):
 	return [
 		{"fieldname": f["fieldname"], "fieldtype": "Link", "options": f["options"]}
@@ -268,9 +285,11 @@ def get_report(report: str, filters: str | dict | None = None):
 	At most ``ROW_CAP`` rows; ``total`` is the number of rows the report returned and ``total_row`` the Desk total
 	row of a report that has one."""
 	spec = _require(report)
+	clean = _filters(spec, filters)
+	_refuse_foreign_company(clean.get("company"))
 	result = run(
 		report,
-		filters=frappe.as_json(_filters(spec, filters)),
+		filters=frappe.as_json(clean),
 		ignore_prepared_report=True,
 		js_filters=_link_filters(spec),
 	)

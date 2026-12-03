@@ -196,7 +196,14 @@ class TestMobileReports(_AnalyticsBase):
 		def go():
 			if not mr._may_run(name):
 				return None
-			return self._desk(name, filters), mr.get_report(name, json.dumps(filters))
+			try:
+				desk = self._desk(name, filters)
+			except frappe.PermissionError:
+				# the report itself refuses this user (a right on another DocType): the phone refuses him too
+				with self.assertRaises(frappe.PermissionError):
+					mr.get_report(name, json.dumps(filters))
+				return None
+			return desk, mr.get_report(name, json.dumps(filters))
 
 		return self._as(user, go)
 

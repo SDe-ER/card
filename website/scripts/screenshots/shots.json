@@ -664,15 +664,15 @@
       "waitSel": "[data-testid='rows']"
     },
     {
-      "name": "pr-reports-diesel-phone",
+      "name": "pr-reports-meter-phone",
       "path": "/cdms/reports",
       "mobile": true,
       "fixedDate": "2026-11-10T10:00:00",
       "clickSteps": [
         "[role=combobox]",
         [
-          "Equipment Diesel Consumption",
-          "استهلاك ديزل المعدات"
+          "Equipment Meter Reconciliation",
+          "مطابقة عدادات المعدات"
         ],
         "[data-testid=\"run\"]"
       ],
@@ -710,7 +710,7 @@
       "waitSel": "[data-testid='rows-table']"
     },
     {
-      "name": "pr-reports-diesel-desktop",
+      "name": "pr-reports-meter-desktop",
       "path": "/cdms/reports",
       "size": [
         1366,
@@ -720,8 +720,8 @@
       "clickSteps": [
         "[role=combobox]",
         [
-          "Equipment Diesel Consumption",
-          "استهلاك ديزل المعدات"
+          "Equipment Meter Reconciliation",
+          "مطابقة عدادات المعدات"
         ],
         "[data-testid=\"run\"]"
       ],
