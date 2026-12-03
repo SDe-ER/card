@@ -859,6 +859,6 @@ class TestMobileDocs(_CustomerCardsBase):
 	def test_a_hidden_row_field_is_not_returned(self):
 		self._property("Card Equipment Component", "role", "hidden", 1)
 		row = frappe._dict(name="x", component="c", role="secret")
-		out = md._row_payload(row, frappe.get_meta("Card Equipment Component"), {0})
+		out = md._row_payload(row, frappe.get_meta("Card Equipment Component"), {0, 1})
 		self.assertNotIn("role", out)
 		self.assertEqual(out["component"], "c")
