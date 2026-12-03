@@ -11685,8 +11685,8 @@ msgstr "عرض {0} من {1} صفًا"
 
 #: frontend/src/pages/Reports.vue
 msgctxt "Card Mobile"
-msgid "The report has {0} rows. This screen carries the first {1}. Narrow the filters to see the rest."
-msgstr "يحتوي التقرير على {0} صفًا. تعرض هذه الشاشة أول {1}. ضيّق الفلاتر لرؤية الباقي."
+msgid "Total of all {0} rows"
+msgstr "إجمالي كل {0} صفًا"
 
 #: frontend/src/pages/Reports.vue
 msgctxt "Card Mobile"

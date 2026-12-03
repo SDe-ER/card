@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import routerSource from '../router.ts?raw'
 import pageSource from '../pages/Reports.vue?raw'
@@ -7,6 +7,7 @@ import homeSource from '../pages/Home.vue?raw'
 import {
   buildFilters,
   canOpen,
+  downloadCsv,
   initialValues,
   isSearch,
   messageLines,
@@ -172,7 +173,19 @@ describe('wiring', () => {
     expect(pageSource).toContain('data-testid="rows-table"')
     expect(pageSource).toContain('lg:hidden')
     expect(pageSource).toContain("'Showing {0} of {1} rows'")
-    expect(pageSource).toContain('data-testid="capped"')
+  })
+
+  it('rows beyond the first block come from the server, and the total row says it is the total of all rows', () => {
+    expect(pageSource).toContain('getReport(current.report, shown.value, current.rows.length)')
+    expect(pageSource).toContain("'Total of all {0} rows'")
+    expect(pageSource).not.toContain('tfoot')
+    expect(pageSource).not.toContain('result.capped')
+  })
+
+  it('"Load more" of a search pages the text of the list on screen, not the picked label', () => {
+    expect(searchSource).toContain('fetchPage(query, options.length)')
+    expect(searchSource).toMatch(/if \(!start\) query = next/)
+    expect(searchSource).not.toContain('fetchPage(text, options.length)')
   })
 
   it('a change of report or company drops the answer still on its way', () => {
@@ -187,5 +200,26 @@ describe('wiring', () => {
   it('focusing a search field never clears a picked value', () => {
     expect(searchSource).toContain('@focus="opened"')
     expect(searchSource).not.toMatch(/function opened\(\)[^}]*value\.value = ''/)
+  })
+})
+
+describe('the CSV', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('is asked from the Card endpoint, never from the Desk export function directly', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: false, status: 403, json: async () => ({}) })
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('window', { csrf_token: 'token' })
+    await expect(downloadCsv('Unbilled Card Work', { company: 'Fake Co' })).rejects.toBeTruthy()
+    const [url, init] = fetchMock.mock.calls[0]
+    expect(url).toBe('/api/method/card.mobile_reports.export_report')
+    expect(init.method).toBe('POST')
+    expect(String(init.body)).toBe(
+      new URLSearchParams({
+        report: 'Unbilled Card Work',
+        filters: JSON.stringify({ company: 'Fake Co' }),
+      }).toString(),
+    )
+    expect(pageSource).not.toContain('query_report')
   })
 })

@@ -61,7 +61,10 @@ const missing = computed(() => (info.value ? missingRequired(info.value, values.
 const columns = computed(() => visibleColumns(result.value?.columns ?? []))
 const count = computed(() => shownCount(page.value, result.value?.rows.length ?? 0))
 const rows = computed(() => (result.value?.rows ?? []).slice(0, count.value))
-const allShown = computed(() => count.value >= (result.value?.rows.length ?? 0))
+// every row of the whole report is on the screen (the server pages the report in blocks)
+const allShown = computed(() => count.value >= (result.value?.total ?? 0))
+const nextCount = computed(() => Math.min(PAGE, (result.value?.total ?? 0) - count.value))
+const loadingMore = ref(false)
 
 onMounted(async () => {
   try {
@@ -111,6 +114,30 @@ async function run() {
   } finally {
     if (id === ask) loading.value = false
   }
+}
+
+// the next rows: on the screen already, or the next block from the server (the same filters as the first block)
+async function showMore() {
+  const current = result.value
+  if (!current || !shown.value || loadingMore.value) return
+  const wanted = (page.value + 1) * PAGE
+  if (wanted > current.rows.length && current.more) {
+    const id = ask
+    loadingMore.value = true
+    try {
+      const next = await getReport(current.report, shown.value, current.rows.length)
+      if (id !== ask || result.value !== current) return
+      current.rows = [...current.rows, ...next.rows]
+      current.more = next.more
+      current.total = next.total
+    } catch (e) {
+      if (id === ask) csvError.value = errorText(e)
+      return
+    } finally {
+      if (id === ask) loadingMore.value = false
+    }
+  }
+  page.value++
 }
 
 async function csv() {
@@ -276,19 +303,6 @@ const tileText = (value: unknown, datatype?: string) =>
             @click="csv"
           />
         </div>
-        <p
-          v-if="result.capped"
-          class="rounded-card bg-card-section p-3 text-sm"
-          data-testid="capped"
-        >
-          {{
-            __(
-              'The report has {0} rows. This screen carries the first {1}. Narrow the filters to see the rest.',
-              [result.total, result.row_cap],
-              'Card Mobile',
-            )
-          }}
-        </p>
         <StateView
           v-if="!result.rows.length"
           kind="empty"
@@ -309,18 +323,6 @@ const tileText = (value: unknown, datatype?: string) =>
                   >
                     {{ f.text }}
                   </dd>
-                </template>
-              </dl>
-            </li>
-            <li v-if="result.total_row && allShown" class="space-y-1 p-3">
-              <dl class="grid grid-cols-2 gap-x-3 text-sm font-semibold" data-testid="total-row">
-                <template v-for="c in columns" :key="c.fieldname">
-                  <template v-if="cell(result.total_row, c) !== ''">
-                    <dt>{{ c.label }}</dt>
-                    <dd class="text-end tabular-nums" dir="ltr">
-                      {{ cell(result.total_row, c) }}
-                    </dd>
-                  </template>
                 </template>
               </dl>
             </li>
@@ -353,31 +355,35 @@ const tileText = (value: unknown, datatype?: string) =>
                   </td>
                 </tr>
               </tbody>
-              <tfoot v-if="result.total_row && allShown">
-                <tr class="bg-card-section font-semibold">
-                  <td
-                    v-for="c in columns"
-                    :key="c.fieldname"
-                    class="p-3"
-                    :class="isNumeric(c) ? 'text-end tabular-nums' : 'text-start'"
-                    :dir="isNumeric(c) ? 'ltr' : 'auto'"
-                  >
-                    {{ cell(result.total_row, c) }}
-                  </td>
-                </tr>
-              </tfoot>
             </table>
           </div>
           <Button
             v-if="!allShown"
             variant="subtle"
             class="h-11 w-full"
-            :label="
-              __('Show {0} more', [Math.min(PAGE, result.rows.length - count)], 'Card Mobile')
-            "
+            :label="__('Show {0} more', [nextCount], 'Card Mobile')"
+            :loading="loadingMore"
             data-testid="more"
-            @click="page++"
+            @click="showMore"
           />
+          <!-- the Desk total row is the total of ALL rows of the report, so it says so, whatever is on screen -->
+          <section
+            v-if="result.total_row"
+            class="space-y-1 card-surface p-3"
+            data-testid="total-row"
+          >
+            <h2 class="text-label-md text-ink-gray-6">
+              {{ __('Total of all {0} rows', [result.total], 'Card Mobile') }}
+            </h2>
+            <dl class="grid grid-cols-2 gap-x-3 text-sm font-semibold">
+              <template v-for="c in columns" :key="c.fieldname">
+                <template v-if="cell(result.total_row, c) !== ''">
+                  <dt>{{ c.label }}</dt>
+                  <dd class="text-end tabular-nums" dir="ltr">{{ cell(result.total_row, c) }}</dd>
+                </template>
+              </template>
+            </dl>
+          </section>
         </template>
       </template>
     </template>

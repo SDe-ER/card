@@ -46,8 +46,10 @@ export interface ReportResult {
   label: string
   columns: StatementColumn[]
   rows: ReportRow[]
+  // the rows of the whole report, the first row of this page, and whether rows follow it
   total: number
-  capped: boolean
+  start: number
+  more: boolean
   row_cap: number
   total_row: ReportRow | null
   summary: SummaryTile[]
@@ -83,8 +85,12 @@ export const searchValues = (
     start: String(start),
   })
 
-export const getReport = (report: string, filters: Record<string, unknown>) =>
-  get<ReportResult>(`${M}get_report`, { report, filters: JSON.stringify(filters) })
+export const getReport = (report: string, filters: Record<string, unknown>, start = 0) =>
+  get<ReportResult>(`${M}get_report`, {
+    report,
+    filters: JSON.stringify(filters),
+    start: String(start),
+  })
 
 // The form values a report starts with: the server's Desk defaults; a company the server names, else the only one
 export function initialValues(info: ReportInfo, company: string | null): FormValues {
@@ -147,23 +153,19 @@ export function messageLines(message: string | null | undefined): string[] {
 export const PAGE = 50
 export const shownCount = (page: number, sent: number) => Math.min(page * PAGE, sent)
 
-// The CSV: the Desk export function of the report (frappe.desk.query_report.export_query), posted with the
-// session's CSRF token; the response is the file.
+// The CSV: card.mobile_reports.export_report (the checks of the screen, then the Desk export of the report), posted
+// with the session's CSRF token; the response is the file.
 export async function downloadCsv(report: string, filters: Record<string, unknown>) {
   let res: Response
   try {
-    res = await fetch('/api/method/frappe.desk.query_report.export_query', {
+    res = await fetch('/api/method/card.mobile_reports.export_report', {
       method: 'POST',
       headers: {
         Accept: 'text/csv',
         'Content-Type': 'application/x-www-form-urlencoded',
         'X-Frappe-CSRF-Token': window.csrf_token || '',
       },
-      body: new URLSearchParams({
-        report_name: report,
-        file_format_type: 'CSV',
-        filters: JSON.stringify(filters),
-      }),
+      body: new URLSearchParams({ report, filters: JSON.stringify(filters) }),
     })
   } catch {
     throw new TypeError('Network request failed')

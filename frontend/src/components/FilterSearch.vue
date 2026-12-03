@@ -10,6 +10,8 @@ const value = defineModel<string>({ required: true })
 const props = defineProps<{ report: string; fieldname: string; company: string; label: string }>()
 
 const text = ref('')
+// the text of the search the list on screen answers: "Load more" pages THAT search, never the label of a picked value
+let query = ''
 const options = ref<ValueOption[]>([])
 const more = ref(false)
 const open = ref(false)
@@ -19,6 +21,7 @@ let ask = 0
 
 async function fetchPage(next: string, start: number) {
   const id = ++ask
+  if (!start) query = next
   try {
     const found = await searchValues(props.report, props.fieldname, next, props.company, start)
     if (id !== ask) return
@@ -116,7 +119,7 @@ onBeforeUnmount(() => clearTimeout(timer))
         <button
           type="button"
           class="min-h-11 w-full px-3 text-start text-sm text-card-accent-strong"
-          @click="fetchPage(text, options.length)"
+          @click="fetchPage(query, options.length)"
         >
           {{ __('Load more', [], 'Card Mobile') }}
         </button>
