@@ -287,6 +287,8 @@ def _decide(name, status, modified, reason=None):
 	_require_access()
 	doc = _load(name)
 	doc.check_permission("read")
+	if not _can_decide():
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 	if cint(doc.docstatus) != 1:
 		# on a draft the save would be a draft rebuild, not an approval
 		frappe.throw(_("Only a submitted period run is approved or returned."), frappe.ValidationError)

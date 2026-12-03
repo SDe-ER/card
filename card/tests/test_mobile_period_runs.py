@@ -291,12 +291,12 @@ class TestMobilePeriodRuns(PeriodCloseBase):
 	def test_delete_is_a_drafts_and_the_system_managers(self):
 		name = self._draft_run("09", AFTER_SEPT)
 		with self.assertRaises(frappe.PermissionError):
-			as_user(self.users["Card Manager"], mp.delete_run, name)
-		as_user(self.users["System Manager"], mp.delete_run, name)
+			as_user(self.users["Card Manager"], mp.delete_run, name, self._stamp(name))
+		as_user(self.users["System Manager"], mp.delete_run, name, self._stamp(name))
 		self.assertFalse(frappe.db.exists(RUN, name))
 		submitted = self._submitted_run("10", AFTER_OCT)
 		with self.assertRaises(frappe.ValidationError):
-			as_user(self.users["System Manager"], mp.delete_run, submitted)
+			as_user(self.users["System Manager"], mp.delete_run, submitted, self._stamp(submitted))
 
 	def test_a_cross_company_run_cannot_be_changed(self):
 		name = self._submitted_run("09", AFTER_SEPT)

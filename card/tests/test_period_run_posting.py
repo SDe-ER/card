@@ -558,6 +558,12 @@ class TestPeriodRunPostingConcurrency(IntegrationTestCase):
 		from card.tests import test_assignment_overlap_concurrency as model
 
 		self.model = model
+		# the run is approved for a synthetic month in 2100+: the month-end rule (card.approval_period) is a
+		# separate subject, tested in test_period_run_month_end; here the month counts as ended
+		for module in (period_run, period_gate):
+			patcher = patch.object(module, "month_ended", lambda year, month: True)
+			patcher.start()
+			self.addCleanup(patcher.stop)
 		self.token = frappe.generate_hash(length=8)
 		self.month, self.year = (
 			"%02d" % (int(self.token[:4], 16) % 12 + 1),
