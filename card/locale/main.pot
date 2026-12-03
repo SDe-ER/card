@@ -14693,3 +14693,67 @@ msgstr ""
 #: card/public/js/customer_invoice_link.js
 msgid "Linked to monthly cards: {0} and {1} more"
 msgstr ""
+
+#: card/card/doctype/card_equipment_type/card_equipment_type.json
+msgid "Numbered name prefix"
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Equipment {0} is numbered: its name stays {1} with a number."
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Numbered name"
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "The name {0} is already used by equipment {1}. Use another number."
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Number already used"
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Asset name changed from {0} to {1} by equipment {2}."
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Equipment of type {0} is numbered: the name is set to {1}."
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "The name of Asset {0} was not changed: you cannot edit this Asset. Ask a user who can to name it {1}."
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Asset name not changed"
+msgstr ""
+
+#: card/statement_print.py
+msgid "Invalid print settings"
+msgstr ""
+
+#: card/statement_print.py
+msgid "Print Format {0} is not an enabled print format of the report {1}."
+msgstr ""
+
+#: card/statement_print.py
+msgid "Print Format {0} cannot be used for the PDF of this statement: it is not a JS format."
+msgstr ""
+
+#: card/statement_print.py
+msgid "Letter Head {0} was not found or is disabled."
+msgstr ""
+
+#: card/statement_print.py
+msgid "This Frappe version cannot add a letter head to the PDF of a report."
+msgstr ""
+
+#: card/statement_print.py
+msgid "The print format could not be rendered."
+msgstr ""
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "The name {0} is already used by another equipment of this company. Use another number."
+msgstr ""

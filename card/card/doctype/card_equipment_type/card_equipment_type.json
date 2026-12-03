@@ -55,7 +55,6 @@
    "options": "Asset Category"
   },
   {
-   "description": "Equipment of this type is named with this text and the next free number, for example: Crusher No. 9. Leave empty for free names.",
    "fieldname": "numbered_name_prefix",
    "fieldtype": "Data",
    "label": "Numbered name prefix"

@@ -445,16 +445,11 @@ function card_set_component_query(frm) {
 }
 
 // Owner 2026-12-02: a numbered equipment type ("Crusher No.") names its new equipment on save,
-// so the name is not asked for
+// so the name is not asked for. No help text under the field (Owner 2026-10-19): the save message says the name.
 function card_numbered_name_hint(frm) {
 	const field = "numbered_name_prefix";
 	const apply = (prefix) => {
 		frm.toggle_reqd("equipment_name", !prefix);
-		// the description is rendered as HTML: the prefix is escaped
-		const hint = __("Leave empty: the next number is given on save ({0} N).", [
-			frappe.utils.escape_html(prefix || ""),
-		]);
-		frm.set_df_property("equipment_name", "description", prefix ? hint : "");
 	};
 	if (!frm.is_new() || !frm.doc.equipment_type) return apply(null);
 	const asked = frm.doc.equipment_type;
