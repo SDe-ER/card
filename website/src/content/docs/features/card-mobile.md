@@ -330,6 +330,53 @@ instead. A plain meter reading never counts as a service. Nothing is stored and 
 Maintenance reports hold no cost and no amount. A Card Manager can link an ERPNext **Asset Repair** to a report in
 Desk; Card only reads that link and never creates, changes or submits an Asset or an Asset Repair. Costs, parts and
 completion stay in ERPNext. 
+
+### Customer and supplier statements
+
+Added with issues #365 and #369. **Statements** opens from the home screen (and from the bottom bar of a Card User
+who has no portal role). It shows the **Equipment Customer Statement** and the **Equipment Supplier Statement** with
+the same server logic and the same server PDF as Card Desk: the phone sends the filters, and the server runs the
+report and returns its rows. Nothing is calculated again on the phone.
+
+| Part | What it does |
+|---|---|
+| Party | A search box with paging. It offers the customers or suppliers the Desk filter of the report offers, for the company you pick |
+| Period | From and to month and year, as in Desk. The supplier statement also takes a date range (both dates, or none) and the statement type |
+| Include drafts | The same option as in Desk; it starts from the Card Settings default |
+| Result | The rows as the report returns them, with the report's summary figures. A wide screen shows a table; a phone shows one block per row. Amounts keep every decimal the report returned |
+| PDF | Downloads the same PDF as the **PDF** button of the report in Desk |
+
+Access is the Desk rule. A user who may run a statement report in Desk (Card User, Card Manager, Accounts Manager or
+System Manager) sees the entry for it; a Card Operator, a Card Supervisor and an Accounts User get no entry and the
+server refuses them. The report still decides the company and the amounts the user may see. The screen only reads: it
+posts nothing and changes no record; the PDF adds the one access-log row that Desk also writes.
+
+### Reports
+
+Added with issue #369. **Reports** opens from the home screen. Pick a report, set its filters and press **Show report**.
+The phone shows what the report in Card Desk shows: it sends the filters, the server runs the report with the user's
+own permissions and returns its rows. Nothing is calculated again on the phone.
+
+| Part | What it does |
+|---|---|
+| Report picker | Lists only the Card reports you may run in Desk (the report roles, any "Role Permission for Page and Report" setting and the report right on the report's DocType). A report you cannot run in Desk is not listed and the server refuses it |
+| Filters | The form is drawn from the filters of the chosen report, with the same names and the same starting values as Desk: company, project, equipment and other searches, choices, dates, numbers and tick boxes |
+| Result | The Desk summary figures, a table on a wide screen and one block per row on a phone, and the Desk total row when the report has one. A note says "Showing N of M rows"; the phone asks the server for 300 rows at a time and **Show more** loads the next block. The Desk total row is shown as "Total of all N rows" (the total of the whole report, not of the rows on the screen) |
+| CSV | The same CSV export as the Export button of the report in Desk, with all the rows of the report. The server first makes the same checks as for the screen, then asks Desk for the file. It shows only for a user who holds the export right on the report's DocType. There is no PDF: Desk has none for these reports (the two statements keep theirs) |
+
+Amounts follow Desk exactly, because the rows are the Desk run: a user who may not read the money level of a card gets
+the reduced columns Desk gives him, and a Card Operator never gets an amount. A company outside your permissions is
+refused. A request the report cannot run (a period longer than 732 days or 24 months, a start after the end, a year outside
+2000-2100, a missing required filter) is refused with "Invalid filters". When a report has optional dates and you give none, the phone shows the last 732 days up to today; giving only one of the two dates is refused. The screen only reads: it posts nothing and changes no record.
+
+Reports offered: Equipment Diesel Consumption, Operating Cost by Project, Transport Cost by Project, Equipment Meter
+Reconciliation, Equipment Downtime, Unbilled Card Work, Asset Mapping Review, Diesel Group Analysis, Diesel Variance
+Anomaly, Equipment Consumption, Equipment Customers Summary, Equipment Diesel Analysis, Equipment Expenses Without
+Equipment, Equipment Location History, Equipment Maintenance Cost, Equipment Make Model Values, Equipment Needs
+Summary, Equipment Partial Margin, Equipment Suppliers Summary, Posting Source Integrity, Project Invoice
+Profitability, Repeat Equipment Requests, Transport Accounting Review and Worker Custody. The two statements stay on
+the Statements screen. Diesel Invoice Reconciliation (its supplier filter is a multi-choice list) and Card Settlement
+Status (its party filter depends on the party type) are not offered on the phone yet; use Desk.
 ### Planned screens
 
 Planned, not implemented:

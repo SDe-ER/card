@@ -44,6 +44,8 @@ sidebar:
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_reports`](#card-mobile-reports) | 4 |
+| [`card.mobile_statements`](#card-mobile-statements) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -354,6 +356,26 @@ sidebar:
 | `card.mobile_notifications.get_unread_count` | GET | لا يوجد |
 | `card.mobile_notifications.mark_read` | POST | `name: str` |
 | `card.mobile_notifications.mark_all_read` | POST | لا يوجد |
+
+
+<h2 id="card-mobile-reports"><code>card.mobile_reports</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_reports.list_reports` | GET | لا يوجد |
+| `card.mobile_reports.get_report` | GET | `report: str`<br/>`filters: str \| dict \| None = None`<br/>`start: int = 0` |
+| `card.mobile_reports.export_report` | POST | `report: str`<br/>`filters: str \| dict \| None = None` |
+| `card.mobile_reports.search_filter_values` | GET | `report: str`<br/>`fieldname: str`<br/>`txt: str \| None = None`<br/>`company: str \| None = None`<br/>`start: int = 0` |
+
+
+<h2 id="card-mobile-statements"><code>card.mobile_statements</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_statements.get_statement_access` | GET | لا يوجد |
+| `card.mobile_statements.search_parties` | GET | `kind: str`<br/>`txt: str \| None = None`<br/>`company: str \| None = None`<br/>`start: int = 0` |
+| `card.mobile_statements.get_statement` | GET | `kind: str`<br/>`filters: str \| dict \| None = None` |
+| `card.mobile_statements.download_statement_pdf` | POST | `kind: str`<br/>`filters: str \| dict \| None = None` |
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

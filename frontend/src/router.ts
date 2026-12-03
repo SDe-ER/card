@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getSessionContext, sessionUser } from './data/session'
 import { canEnter, isReviewer } from './data/management'
+import { canOpen as canOpenStatements } from './data/statements'
+import { canOpen as canOpenReports } from './data/reports'
 
 export const router = createRouter({
   // the same path as `frontendRoute` in vite.config.ts
@@ -60,6 +62,22 @@ export const router = createRouter({
       name: 'MonthlyCardView',
       meta: { monthlyCards: true, wide: true },
       component: () => import('./pages/MonthlyCardForm.vue'),
+    },
+    // issue #365/#369: customer and supplier statements, the Desk reports and PDF. Admitted by the server flag
+    // `statements` (the user may run a statement report on Desk); the server decides every call
+    {
+      path: '/statements',
+      name: 'Statements',
+      meta: { statements: true, wide: true },
+      component: () => import('./pages/Statements.vue'),
+    },
+    // issue #369: the Card reports with the Desk filters. Admitted by the server flag `reports` (the user may run a
+    // Card report on Desk); the server decides every call
+    {
+      path: '/reports',
+      name: 'Reports',
+      meta: { reports: true, wide: true },
+      component: () => import('./pages/Reports.vue'),
     },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
     // issue #358: management view, reviewers only (the server refuses everyone else too)
@@ -146,6 +164,8 @@ router.beforeEach(async (to) => {
   if (!ctx && !sessionUser()) return { name: 'Login' }
   // whoever reads Monthly Cards in Desk opens them here, with or without an Employee or a portal role
   if (to.meta.monthlyCards && ctx?.monthly_cards) return true
+  if (to.meta.statements && canOpenStatements(ctx?.statements)) return true
+  if (to.meta.reports && canOpenReports(ctx?.reports)) return true
   if (ctx?.catalog_only) return CATALOG_ONLY_PAGES.includes(String(to.name)) || { name: 'Catalog' }
   if (!ctx || !canEnter(ctx, !!to.meta.reviewer || !!to.meta.reviewerOk))
     return { name: 'NoAccess' }

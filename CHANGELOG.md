@@ -15,6 +15,43 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile: customer and supplier statements with the Desk server logic and PDF** (issues #365 and #369,
+  FR-211; Owner decision DEC-20261130-002 phase (e)). A new **Statements** screen: a party picker with server search
+  and paging, the Desk period (months; a date range for the supplier statement) and the include-drafts option, the
+  rows exactly as the report returns them (a table on a wide screen) and a **PDF** button. New module
+  `card/mobile_statements.py`: `get_statement_access`, `search_parties` and `get_statement` (GET) and
+  `download_statement_pdf` (POST). Nothing is calculated again: the rows come from the standard report run
+  (`frappe.desk.query_report.run` on `Equipment Customer Statement` and `Equipment Supplier Statement`, the call Desk
+  makes) and the PDF is the Desk `download_pdf` of each report, called by its public entry point, so a later change
+  of the PDF layout reaches the phone without a change here. Permissions: the Desk rule only (`get_report_doc`:
+  report roles and the report right on Card Monthly Card; company by `resolve_company`; Link filter values; money
+  level of the report); a user who may run neither statement gets a refusal and no menu entry (`statements` in
+  `get_session_context`). No schema, role, DocPerm or patch change; no write; the PDF writes the one Access Log row
+  Desk writes. Rollback: revert the commit and rebuild Card Mobile; nothing is stored.
+- **Card Mobile: the Card reports with the Desk filters and permissions** (issue #369, FR-213; Owner decision
+  DEC-20261130-002 phase (g); stacked on the statements of #405). A new **Reports** screen: a report picker, a filter
+  form drawn from the filters of the chosen report, and the result (a table on a wide screen, one block per row on a
+  phone, "Showing N of M rows"; the server answers 300 rows at a time and "Show more" asks the next block with `start`).
+  New module `card/mobile_reports.py`: `list_reports`, `get_report` and `search_filter_values` (GET) and `export_report`
+  (POST), and `card/mobile_report_specs.py` (the filter definitions). The
+  picker offers only the Card reports the user may run on Desk (`get_report_doc`: report roles, "Role Permission for
+  Page and Report", report right on the reference DocType) - no role list is written in the code. The rows come from
+  the standard report run (`frappe.desk.query_report.run`, the call Desk makes), so every column, amount and money-level
+  reduction is the Desk answer; the server checks each request before the run: the filter names and types, the required
+  fields, a period of at most 732 days or 24 months that runs forwards (one date alone is refused; with no dates the last
+  732 days up to today are shown), years 2000-2100, finite numbers, the company
+  (`permitted_companies` for the report DocType, honouring `applicable_for`) and every Link value (the check `run`
+  makes). A bad request is a clean "Invalid filters" refusal, never a server error. The Desk total row is shown as the
+  total of all rows. CSV: `export_report` (POST) makes the same checks and then calls the Desk function
+  `frappe.desk.query_report.export_query` (which checks the export right on the reference DocType); the phone no longer
+  posts to the Desk function. The Desk has no server PDF for these reports, so there is none. `get_session_context`
+  checks the menu entry with two queries and loads no Report document for a user no report names (Card Operator). 24 reports are
+  offered; the two statements stay on the Statements screen; Diesel Invoice Reconciliation (MultiSelectList filter)
+  and Card Settlement Status (Dynamic Link filter) are not offered. A test compares the filter definitions with each
+  report's Desk JavaScript. No schema, role, DocPerm or patch change; no write. Rollback: revert the commit and rebuild
+  Card Mobile; nothing is stored.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

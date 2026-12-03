@@ -12,6 +12,10 @@ export interface SessionContext {
   catalog_only: boolean
   // the user's roles read Card Monthly Card in Desk: the monthly cards screens (phase a)
   monthly_cards?: boolean
+  // the statements the user may run in Desk (customer, supplier): the Statements screen (issues #365, #369)
+  statements?: { customer: boolean; supplier: boolean }
+  // the user may run a Card report in Desk: the Reports screen (issue #369)
+  reports?: boolean
   card_version: string
 }
 

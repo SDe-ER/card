@@ -44,6 +44,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_reports`](#card-mobile-reports) | 4 |
+| [`card.mobile_statements`](#card-mobile-statements) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -494,6 +496,36 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
+
+
+<h2 id="card-mobile-reports"><code>card.mobile_reports</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_reports.list_reports` | GET | none |
+| `card.mobile_reports.get_report` | GET | `report: str`<br/>`filters: str \| dict \| None = None`<br/>`start: int = 0` |
+| `card.mobile_reports.export_report` | POST | `report: str`<br/>`filters: str \| dict \| None = None` |
+| `card.mobile_reports.search_filter_values` | GET | `report: str`<br/>`fieldname: str`<br/>`txt: str \| None = None`<br/>`company: str \| None = None`<br/>`start: int = 0` |
+
+- `list_reports` — What the Reports screen needs: the reports the user may run on Desk with the filter form of each, the companies he may see and the company Desk would preselect. A user who may run none is refused (no menu entry either).
+- `get_report` — The report as the Desk returns it (columns, rows, summary tiles, message), run with the user's permissions. At most ``ROW_CAP`` rows from row ``start`` on: ``total`` is the number of rows the report returned (the whole report, whatever the page), ``more`` says rows follow this page, and ``total_row`` is the Desk total row of a report that has one, the total of ALL rows. Each page runs the report again (the Desk has no paging either).
+- `export_report` — The CSV of the report, all its rows, as the Desk exports it. The checks are those of ``get_report``; the file is then made by ``frappe.desk.query_report.export_query`` with the checked filters, and that function refuses a user who lacks the export right on the report's DocType. Nothing is written.
+- `search_filter_values` — One page of the values a filter may take, as the Desk filter of the same field offers them: the company list, the Desk project query (``card.api.card_project_options``) or the Desk link search of the DocType under the user's own read right and User Permissions (``frappe.desk.search.search_link``). ``more`` says there is a next page. Reads only.
+
+
+<h2 id="card-mobile-statements"><code>card.mobile_statements</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_statements.get_statement_access` | GET | none |
+| `card.mobile_statements.search_parties` | GET | `kind: str`<br/>`txt: str \| None = None`<br/>`company: str \| None = None`<br/>`start: int = 0` |
+| `card.mobile_statements.get_statement` | GET | `kind: str`<br/>`filters: str \| dict \| None = None` |
+| `card.mobile_statements.download_statement_pdf` | POST | `kind: str`<br/>`filters: str \| dict \| None = None` |
+
+- `get_statement_access` — What the Statements screen needs: which statements the user may run, the companies he may see and the Desk defaults of the report filters. A user who may run neither is refused (no menu entry either).
+- `search_parties` — One page of customers or suppliers for the picker: the Desk link query of the report (``card.api``), so a party shows only when it has a card in a company the user may see. Server search, ``PAGE_MAX`` rows a page; ``more`` says there is a next page.
+- `get_statement` — The statement as the report returns it (columns, rows, summary tiles, message), from the standard report run with the user's permissions, as the Desk PDF runs it.
+- `download_statement_pdf` — The statement PDF: the Desk ``download_pdf`` of the report, called as Desk calls it (the server builds the page and renders it; the response is the PDF file).
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>
