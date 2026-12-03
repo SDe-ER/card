@@ -93,6 +93,26 @@ date, its lines with quantities, and the review status:
 | Approved | Green |
 | Rejected | Red |
 
+### Equipment requests (review)
+
+A Card Supervisor, Card Manager or System Manager opens **Equipment requests** from the home screen. The list shows
+the open requests (Pending and In review) of his permitted companies and projects, oldest first, with the operator,
+project, date and lines (quantities only, no amount). The buttons come from the server:
+
+- **Review** on a pending request: tick the lines to accept (an unticked line gets approved quantity 0), add a note,
+  then **Accept the ticked lines**, or **Reject the request** (a note is required). This makes and submits the
+  Equipment Needs Review of that request, as the Desk steps do, and the request becomes *In review*.
+- **Approve** on a request whose review is submitted: for a Card Manager or System Manager who did not prepare,
+  edit or submit that review. It creates the draft Material Requests and tool handovers, and the request becomes
+  *Approved*, or *Rejected* when every line was rejected. If a line has no Item, the screen shows the message of
+  Desk and a link to the review in Desk, where the line is matched.
+
+The phone approves only a review that holds this request alone, and it shows the approved quantity and route of each
+line. A review made in Desk over several requests (or a request split over reviews) shows a link to Desk instead of an
+Approve button. The list shows only the requests that the Desk list shows to the same user.
+
+A Card Operator and a Card User cannot open this screen, and the server refuses them on every call.
+
 ### Catalog
 
 The catalog searches the standard ERPNext item catalogue by name, code, barcode or OEM number, with **Item group**

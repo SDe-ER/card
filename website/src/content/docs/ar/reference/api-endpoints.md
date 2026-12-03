@@ -43,6 +43,7 @@ sidebar:
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
+| [`card.mobile_needs_review`](#card-mobile-needs-review) | 3 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
@@ -344,6 +345,15 @@ sidebar:
 |---|---|---|
 | `card.mobile_my_cards.list_my_cards` | GET | `year: int \| None = None`<br/>`month: int \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
 | `card.mobile_my_cards.get_my_card` | GET | `name: str` |
+
+
+<h2 id="card-mobile-needs-review"><code>card.mobile_needs_review</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_needs_review.list_requests_to_review` | GET | لا يوجد |
+| `card.mobile_needs_review.review_request` | POST | `request: str`<br/>`decision: str`<br/>`note: str \| None = None`<br/>`rejected_lines: str \| list \| None = None` |
+| `card.mobile_needs_review.approve_needs_review` | POST | `review: str` |
 
 
 <h2 id="card-mobile-notifications"><code>card.mobile_notifications</code></h2>

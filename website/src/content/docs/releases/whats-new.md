@@ -18,7 +18,13 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-03 — Review operators' equipment requests from the phone.** In Card Mobile, a Card Supervisor, Card
+  Manager or System Manager opens **Equipment requests** from the home screen and sees the requests that wait for
+  review, with their lines. He ticks the lines to accept, adds a note and accepts, or rejects the whole request with a
+  note. A Card Manager who did not prepare the review then approves it, and Card creates the draft Material Requests
+  as it does on Desk. The operator sees the result (In review, Approved or Rejected) in **My requests**. The rules
+  are the Desk rules: nobody approves a review he prepared, and a line with no Item is matched in Desk first. No
+  amounts are shown.
 
 ## v4.19.0 — 2026-12-01
 

@@ -38,6 +38,7 @@ READ_ONLY = (
 	"card.mobile_my_cards.get_my_card",
 	"card.mobile_diesel.get_equipment_diesel",
 	"card.mobile_diesel.list_equipment_fills",
+	"card.mobile_needs_review.list_requests_to_review",
 	"card.mobile_maintenance.list_maintenance_equipment",
 	"card.mobile_maintenance.get_maintenance_summary",
 	"card.mobile_maintenance.list_maintenance",
