@@ -162,14 +162,15 @@ def _card_payload(row):
 
 # ---------- the candidate names (one parameterised query, names only) ----------
 def _like(text):
-	"""``%text%`` with the LIKE wildcards of ``text`` escaped (escape character ``!``)."""
-	escaped = text.replace("!", "!!").replace("%", "!%").replace("_", "!_")
+	"""``%text%`` with the LIKE wildcards of ``text`` escaped with the default backslash escape of MariaDB (frappe's
+	``like`` takes no ESCAPE clause); a backslash typed by the user is dropped so it cannot escape the pattern."""
+	escaped = text.replace("\\", "").replace("%", "\\%").replace("_", "\\_")
 	return f"%{escaped}%"
 
 
 def _any_like(fields, text):
 	"""OR of ``field LIKE %text%`` over the pypika ``fields``."""
-	criteria = [field.like(_like(text), escape="!") for field in fields]
+	criteria = [field.like(_like(text)) for field in fields]
 	result = criteria[0]
 	for criterion in criteria[1:]:
 		result = result | criterion

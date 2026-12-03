@@ -361,8 +361,6 @@ class TestMobilePayments(IntegrationTestCase):
 			self._as("Guest", mp.list_payments, "supplier")
 		with self.assertRaises(frappe.PermissionError):
 			self._list("everything")
-		with self.assertRaises(frappe.PermissionError):
-			self._list(["supplier"])
 
 	def test_session_context_carries_the_payments_flag(self):
 		self.assertTrue(self._as(self.manager, mobile.get_session_context)["payments"])

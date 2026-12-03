@@ -96,7 +96,7 @@ def seed():
 	if not all(card for _eq, card in pairs):
 		print("PAYMENTS_FAILED no demo cards")
 		return
-	(eq1, card1), (eq2, card2) = pairs
+	(_eq1, card1), (eq2, card2) = pairs
 	if frappe.db.exists("Payment Entry", f"ACC-PAY-{TAG}-1"):
 		print("PAYMENTS_DONE")
 		return
