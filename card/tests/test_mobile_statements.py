@@ -26,6 +26,8 @@ OWNED_TYPE = "معدات ملك"
 # who runs the reports on Desk (the report roles) and who does not
 ALLOWED = ("System Manager", "Card Manager", "Card User", "Accounts Manager")
 REFUSED = ("Card Operator", "Card Supervisor", "Accounts User")
+# frappe refuses a Link filter value the user may not read with a ValidationError, a company with a PermissionError
+REFUSALS = ("PermissionError", "ValidationError")
 
 
 def _plain(value):
@@ -317,10 +319,10 @@ class TestMobileStatements(IntegrationTestCase):
 
 		blocked = json.dumps(self._filters(ms.CUSTOMER))
 		rows = outcome(ms.get_statement, ms.CUSTOMER, blocked)
-		self.assertEqual(rows[0], "PermissionError", rows)
+		self.assertIn(rows[0], REFUSALS, rows)
 		with patch("frappe.utils.pdf.get_chrome_pdf") as chrome:
 			pdf = outcome(ms.download_statement_pdf, ms.CUSTOMER, blocked)
-		self.assertEqual(pdf[0], "PermissionError", pdf)
+		self.assertIn(pdf[0], REFUSALS, pdf)
 		chrome.assert_not_called()
 		allowed = json.dumps(self._filters(ms.CUSTOMER, customer=other.name))
 		permitted = outcome(ms.get_statement, ms.CUSTOMER, allowed)

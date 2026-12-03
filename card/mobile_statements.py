@@ -22,7 +22,7 @@ from frappe.utils import cint
 from card.api import card_customers_query, card_suppliers_query
 from card.card.report.equipment_customer_statement import statement_pdf as customer_pdf
 from card.card.report.equipment_supplier_statement import statement_pdf as supplier_pdf
-from card.report_access import permitted_companies
+from card.report_access import permitted_companies, resolve_company
 from card.settings import setting
 
 CUSTOMER = "customer"
@@ -153,9 +153,12 @@ def get_statement(kind: str, filters: str | dict | None = None):
 	"""The statement as the report returns it (columns, rows, summary tiles, message), from the standard report run
 	with the user's permissions, as the Desk PDF runs it."""
 	module = _require(kind)
+	filters = _filters(filters or {})
+	# the company check first, as Desk's download_pdf does it: a refusal never enters the report run
+	filters["company"] = resolve_company(filters)
 	result = run(
 		module.REPORT,
-		filters=frappe.as_json(_filters(filters or {})),
+		filters=frappe.as_json(filters),
 		ignore_prepared_report=True,
 		js_filters=module.LINK_FILTERS,
 	)
