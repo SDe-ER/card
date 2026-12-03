@@ -460,6 +460,26 @@
       ]
     },
     {
+      "name": "pr-crusher-statement-desktop",
+      "path": "/app/query-report/Equipment Supplier Statement?company={company}&supplier=Desert Equipment Rentals&from_date=2026-10-01&to_date=2026-10-31",
+      "waitSel": ".dt-scrollable .dt-row"
+    },
+    {
+      "name": "pr-crusher-statement-phone",
+      "path": "/app/query-report/Equipment Supplier Statement?company={company}&supplier=Desert Equipment Rentals&from_date=2026-10-01&to_date=2026-10-31",
+      "mobile": true,
+      "waitSel": ".dt-scrollable .dt-row"
+    },
+    {
+      "name": "pr-crusher-equipment-list-desktop",
+      "path": "/app/card-equipment?equipment_name=%5B%22like%22%2C%22Crusher%25%22%5D"
+    },
+    {
+      "name": "pr-crusher-equipment-list-phone",
+      "path": "/app/card-equipment?equipment_name=%5B%22like%22%2C%22Crusher%25%22%5D",
+      "mobile": true
+    },
+    {
       "name": "pr-p0-profile-phone-before",
       "path": "/cdms/profile",
       "lang": "ar",
