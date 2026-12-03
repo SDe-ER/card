@@ -12,20 +12,23 @@ amount and money-level reduction is the Desk answer.
 - The filters: ``card.mobile_report_specs`` (the same field names as the report's Desk JavaScript; a test compares
   them). A filter value is checked for its type; the report itself checks the company (``resolve_company``) and the
   Link values (``run`` with the Link filters, as the Desk statements do).
-- Export: CSV only through the Desk function ``frappe.desk.query_report.export_query``, which the phone posts to
-  directly; the catalog says per report whether the user holds the export right on the reference DocType. No PDF
-  here: the Desk has no server PDF for these reports (the two statements have theirs, in ``card.mobile_statements``).
+- Export: CSV through ``export_report`` (POST), which runs the same allow-list, filter typing, company and Link-value
+  checks as ``get_report`` and then hands the checked filters to the Desk function
+  ``frappe.desk.query_report.export_query`` (which checks the user's export right on the reference DocType). The
+  catalog says per report whether the user holds that right. No PDF here: the Desk has no server PDF for these
+  reports (the two statements have theirs, in ``card.mobile_statements``).
 
 Read only: no write action, no ``ignore_permissions``."""
 
+import math
 import re
 
 import frappe
 import frappe.permissions  # not loaded by `import frappe` alone
 from frappe import _
-from frappe.desk.query_report import get_report_doc, run
+from frappe.desk.query_report import export_query, get_report_doc, run, validate_filters_permissions
 from frappe.desk.search import search_link
-from frappe.utils import cint, cstr, get_first_day, get_last_day, getdate, nowdate
+from frappe.utils import cint, cstr, date_diff, get_first_day, get_last_day, getdate, nowdate
 
 from card.api import card_project_options
 from card.mobile_report_specs import (
@@ -41,9 +44,13 @@ from card.mobile_report_specs import (
 )
 from card.report_access import permitted_companies
 
-# the most rows one answer carries; the screen shows how many there are in all and shows them page by page
+# the most rows one answer carries (a page); ``start`` asks the next page of the same report
 ROW_CAP = 300
 SEARCH_PAGE = 20
+# the longest period one request may cover: a full fiscal year and the year it is compared with
+MAX_SPAN_DAYS = 732
+MAX_SPAN_MONTHS = 24
+YEAR_MIN, YEAR_MAX = 2000, 2100
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 COLUMN_KEYS = ("fieldname", "label", "fieldtype", "options", "hidden", "width")
 
@@ -78,18 +85,35 @@ def _card_reports():
 	return [name for name in SPECS if name in existing]
 
 
+def _candidates(names):
+	"""The reports the user's roles can open, from two queries and no document load: a report with no role (Frappe opens
+	it to everyone), one that names a role the user holds, or one with a "Role Permission for Page and Report"
+	override. ``_may_run`` (the Desk rule) then decides each. A user with none of these (Card Operator) costs two
+	queries."""
+	if not names:
+		return []
+	roles = set(frappe.get_roles())
+	named = {}
+	for row in frappe.get_all(
+		"Has Role", filters={"parenttype": "Report", "parent": ["in", names]}, fields=["parent", "role"]
+	):
+		named.setdefault(row.parent, set()).add(row.role)
+	overridden = set(frappe.get_all("Custom Role", filters={"report": ["in", names]}, pluck="report"))
+	return [n for n in names if not named.get(n) or named[n] & roles or n in overridden]
+
+
 def runnable_reports():
 	"""The Card reports the user may run on Desk and the phone can draw a form for."""
 	if frappe.session.user == "Guest":
 		return []
-	return [name for name in _card_reports() if _may_run(name)]
+	return [name for name in _candidates(_card_reports()) if _may_run(name)]
 
 
 def reports_available():
 	"""True when the user may run at least one report here (the menu entry of the phone follows it)."""
 	if frappe.session.user == "Guest":
 		return False
-	return any(_may_run(name) for name in _card_reports())
+	return any(_may_run(name) for name in _candidates(_card_reports()))
 
 
 def _require(report):
@@ -193,24 +217,32 @@ def _typed(field, value):
 		if not isinstance(value, str) or not DATE_RE.match(value):
 			_invalid()
 		try:
-			getdate(value)
+			day = getdate(value)
 		except Exception:
+			_invalid()
+		if not YEAR_MIN <= day.year <= YEAR_MAX:
 			_invalid()
 		return value
 	if kind == INT:
 		if isinstance(value, bool) or not isinstance(value, int | str):
 			_invalid()
 		try:
-			return int(value)
+			number = int(value)
 		except ValueError:
 			_invalid()
+		if field["fieldname"].endswith("year") and not YEAR_MIN <= number <= YEAR_MAX:
+			_invalid()
+		return number
 	if kind == FLOAT:
 		if isinstance(value, bool) or not isinstance(value, int | float | str):
 			_invalid()
 		try:
-			return float(value)
+			number = float(value)
 		except ValueError:
 			_invalid()
+		if not math.isfinite(number):
+			_invalid()
+		return number
 	if kind == CHECK:
 		if value not in (0, 1, True, False, "0", "1"):
 			_invalid()
@@ -225,7 +257,10 @@ def _typed(field, value):
 def _filters(spec, raw):
 	"""The filters as plain typed values of the report's own filter names; an unknown name, a list or an object is
 	refused. An empty value is not sent to the report (as the Desk filter bar does)."""
-	value = frappe.parse_json(raw) if isinstance(raw, str) else raw
+	try:
+		value = frappe.parse_json(raw) if isinstance(raw, str) else raw
+	except ValueError:
+		_invalid()
 	if value is None:
 		value = {}
 	if not isinstance(value, dict):
@@ -238,20 +273,35 @@ def _filters(spec, raw):
 		if item is None or item == "":
 			continue
 		clean[key] = _typed(fields[key], item)
+	# a field the report requires is required here too: the report must never be the one that refuses an absent value
+	if any(f["reqd"] and f["fieldtype"] != CHECK and f["fieldname"] not in clean for f in spec):
+		_invalid()
+	_check_period(clean)
 	return clean
 
 
-def _refuse_foreign_company(company):
-	"""A company that no Company User Permission of the user names (or that does not exist) is refused before the
-	report run, as Desk's own PDF functions do: a refusal inside the run writes an Error Log row, and a read never
-	writes. A company the user may see for some DocTypes only is left to the report (``resolve_company``)."""
+def _check_period(clean):
+	"""A period runs forwards and is no longer than a fiscal year plus the year it is compared with."""
+	start, end = clean.get("from_date"), clean.get("to_date")
+	if start and end and not 0 <= date_diff(end, start) < MAX_SPAN_DAYS:
+		_invalid()
+	months = [clean.get(k) for k in ("from_month", "from_year", "to_month", "to_year")]
+	if all(v not in (None, "") for v in months):
+		first = months[1] * 12 + int(months[0])
+		last = months[3] * 12 + int(months[2])
+		if not 0 <= last - first < MAX_SPAN_MONTHS:
+			_invalid()
+
+
+def _refuse_foreign_company(report, company):
+	"""A company the user may not see for the report's DocType is refused before the report run, as Desk's own PDF
+	functions do: a refusal inside the run writes an Error Log row, and a read never writes. The rule is the one the
+	reports apply (``card.report_access.permitted_companies``: a Company User Permission counts for the DocType when
+	it applies to every DocType or to that one). A report that reads several DocTypes still applies its own
+	intersection (``resolve_company``) on top."""
 	if not company:
 		return
-	entries = frappe.permissions.get_user_permissions(frappe.session.user).get("Company") or []
-	allowed = (
-		{entry.get("doc") for entry in entries} if entries else set(frappe.get_all("Company", pluck="name"))
-	)
-	if company not in allowed:
+	if company not in permitted_companies(frappe.get_cached_value("Report", report, "ref_doctype")):
 		frappe.throw(
 			_("You are not permitted to view data of company {0}").format(company), frappe.PermissionError
 		)
@@ -279,14 +329,24 @@ def _total_dict(total, columns):
 	return {c["fieldname"]: v for c, v in zip(columns, total, strict=False) if v not in (None, "")}
 
 
-@frappe.whitelist(methods=["GET"])
-def get_report(report: str, filters: str | dict | None = None):
-	"""The report as the Desk returns it (columns, rows, summary tiles, message), run with the user's permissions.
-	At most ``ROW_CAP`` rows; ``total`` is the number of rows the report returned and ``total_row`` the Desk total
-	row of a report that has one."""
+def _checked(report, filters):
+	"""The allow-listed report with its filters typed and checked: the report is one the user may run, the values are
+	of the report's own filter names and types, the period is bounded, the company is one the user may see and every
+	Link value is one he may read (the check ``run`` makes for ``js_filters``, made here so that an export has it too)."""
 	spec = _require(report)
 	clean = _filters(spec, filters)
-	_refuse_foreign_company(clean.get("company"))
+	_refuse_foreign_company(report, clean.get("company"))
+	validate_filters_permissions(report, frappe.as_json(clean), js_filters=_link_filters(spec))
+	return spec, clean
+
+
+@frappe.whitelist(methods=["GET"])
+def get_report(report: str, filters: str | dict | None = None, start: int = 0):
+	"""The report as the Desk returns it (columns, rows, summary tiles, message), run with the user's permissions.
+	At most ``ROW_CAP`` rows from row ``start`` on: ``total`` is the number of rows the report returned (the whole
+	report, whatever the page), ``more`` says rows follow this page, and ``total_row`` is the Desk total row of a
+	report that has one, the total of ALL rows. Each page runs the report again (the Desk has no paging either)."""
+	spec, clean = _checked(report, filters)
 	result = run(
 		report,
 		filters=frappe.as_json(clean),
@@ -299,18 +359,39 @@ def get_report(report: str, filters: str | dict | None = None):
 	if result.get("add_total_row") and rows:
 		total_row = _total_dict(rows.pop(), columns)
 	total = len(rows)
+	start = min(max(cint(start), 0), total)
 	return {
 		"report": report,
 		"label": _(report),
 		"columns": [_column(c) for c in columns],
-		"rows": rows[:ROW_CAP],
+		"rows": rows[start : start + ROW_CAP],
 		"total": total,
-		"capped": total > ROW_CAP,
+		"start": start,
+		"more": start + ROW_CAP < total,
 		"row_cap": ROW_CAP,
 		"total_row": total_row,
 		"summary": result.get("report_summary") or [],
 		"message": result.get("message"),
 	}
+
+
+@frappe.whitelist(methods=["POST"])
+def export_report(report: str, filters: str | dict | None = None):
+	"""The CSV of the report, all its rows, as the Desk exports it. The checks are those of ``get_report``; the file
+	is then made by ``frappe.desk.query_report.export_query`` with the checked filters, and that function refuses a
+	user who lacks the export right on the report's DocType. Nothing is written."""
+	_spec, clean = _checked(report, filters)
+	frappe.permissions.can_export(
+		frappe.get_cached_value("Report", report, "ref_doctype"), raise_exception=True
+	)
+	saved = frappe.local.form_dict
+	frappe.local.form_dict = frappe._dict(
+		report_name=report, file_format_type="CSV", filters=frappe.as_json(clean)
+	)
+	try:
+		export_query()
+	finally:
+		frappe.local.form_dict = saved
 
 
 @frappe.whitelist(methods=["GET"])

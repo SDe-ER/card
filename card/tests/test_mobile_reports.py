@@ -19,6 +19,7 @@ from frappe.tests import IntegrationTestCase
 
 from card import mobile_report_specs as specs
 from card import mobile_reports as mr
+from card.report_access import role_reads_money
 from card.tests.test_analytics_reports import _AnalyticsBase
 
 ROLES = (
@@ -211,6 +212,8 @@ class TestMobileReports(_AnalyticsBase):
 	def test_methods_are_get_only(self):
 		for fn in (mr.list_reports, mr.get_report, mr.search_filter_values):
 			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"], fn.__name__)
+		# the export builds a file from a body of filters: it is a POST
+		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[mr.export_report], ["POST"])
 
 	# ---------- the picker equals the Desk-runnable reports, per role ----------
 	def test_picker_lists_exactly_the_desk_runnable_reports_per_role(self):
@@ -450,7 +453,7 @@ class TestMobileReports(_AnalyticsBase):
 		with patch.object(mr, "run", return_value=fake), patch.object(mr, "ROW_CAP", 2):
 			out = mr.get_report("Equipment Consumption", "{}")
 		self.assertEqual(out["rows"], [{"a": "x", "n": 1}, {"a": "y", "n": 2}])
-		self.assertEqual((out["total"], out["capped"], out["row_cap"]), (3, True, 2))
+		self.assertEqual((out["total"], out["more"], out["row_cap"], out["start"]), (3, True, 2, 0))
 		self.assertEqual(out["total_row"], {"a": "Total", "n": 6})
 		self.assertEqual(out["summary"], [{"label": "L", "value": 6}])
 		self.assertEqual(out["message"], "m")
@@ -493,19 +496,258 @@ class TestMobileReports(_AnalyticsBase):
 			},
 		)
 
-	# ---------- export ----------
-	def test_csv_export_is_the_desk_function(self):
-		from frappe.desk.query_report import export_query
+	# ---------- the filters the server enforces itself ----------
+	def _months(self, **kw):
+		return {
+			"company": self.company,
+			"from_month": "09",
+			"from_year": 2026,
+			"to_month": "09",
+			"to_year": 2026,
+			**kw,
+		}
 
-		saved = frappe.local.form_dict
-		frappe.local.form_dict = frappe._dict(
-			report_name="Operating Cost by Project",
-			file_format_type="CSV",
-			filters=json.dumps({"company": self.company, **PERIOD}),
+	def test_a_bad_request_is_refused_before_the_report_and_writes_no_error_log(self):
+		errors = frappe.db.count("Error Log")
+		months = "Equipment Customers Summary"
+		meter = "Equipment Meter Reconciliation"
+		unbilled = "Unbilled Card Work"
+		bad = [
+			(months, "abc"),  # not JSON
+			(months, "{broken"),
+			(months, self._months(from_year=0)),
+			(months, self._months(from_year=-1)),
+			(months, self._months(to_year=99999)),
+			(months, self._months(from_year=2026, to_year=2025)),  # backwards
+			(months, self._months(to_year=2030)),  # longer than 24 months
+			(months, {"from_month": "09", "from_year": 2026}),  # no company
+			(months, {k: v for k, v in self._months().items() if k != "from_month"}),
+			(meter, {"company": self.company, "tolerance_pct": "nan"}),
+			(meter, {"company": self.company, "tolerance_pct": "inf"}),
+			(meter, {"company": self.company, "tolerance_pct": "1e999"}),
+			(unbilled, {"company": self.company, "from_date": "2026-12-31", "to_date": "2026-01-01"}),
+			(unbilled, {"company": self.company, "from_date": "2020-01-01", "to_date": "2026-12-31"}),
+			(unbilled, {"company": self.company, "from_date": "1999-01-01"}),
+			(unbilled, {"from_date": "2026-01-01", "to_date": "2026-02-01"}),  # no company
+		]
+		for name, filters in bad:
+			raw = filters if isinstance(filters, str) else json.dumps(filters)
+			with self.subTest(report=name, filters=raw), patch.object(mr, "run") as fake:
+				with self.assertRaises(frappe.ValidationError):
+					mr.get_report(name, raw)
+				with self.assertRaises(frappe.ValidationError):
+					mr.export_report(name, raw)
+				fake.assert_not_called()
+		self.assertEqual(frappe.db.count("Error Log"), errors)
+
+	def test_a_period_of_a_fiscal_year_and_its_comparison_is_allowed(self):
+		with patch.object(mr, "run", return_value={"columns": [], "result": []}) as fake:
+			mr.get_report(
+				"Unbilled Card Work",
+				json.dumps({"company": self.company, "from_date": "2025-01-01", "to_date": "2026-12-31"}),
+			)
+			mr.get_report(
+				"Equipment Customers Summary", json.dumps(self._months(from_year=2025, to_month="08"))
+			)
+		self.assertEqual(fake.call_count, 2)
+
+	# ---------- paging ----------
+	def test_rows_beyond_the_first_block_are_reached_by_start(self):
+		fake = {
+			"columns": [{"fieldname": "a", "label": "A", "fieldtype": "Data"}],
+			"result": [{"a": str(i)} for i in range(5)] + [["Total"]],
+			"add_total_row": True,
+		}
+		with patch.object(mr, "run", return_value=fake), patch.object(mr, "ROW_CAP", 2):
+			pages = [mr.get_report("Equipment Consumption", "{}", start) for start in (0, 2, 4)]
+			beyond = mr.get_report("Equipment Consumption", "{}", 99)
+			negative = mr.get_report("Equipment Consumption", "{}", -3)
+		self.assertEqual([[r["a"] for r in p["rows"]] for p in pages], [["0", "1"], ["2", "3"], ["4"]])
+		self.assertEqual([p["more"] for p in pages], [True, True, False])
+		self.assertEqual({p["total"] for p in pages}, {5})
+		self.assertEqual([p["start"] for p in pages], [0, 2, 4])
+		# the total row is the total of all rows on every page
+		self.assertEqual([p["total_row"] for p in pages], [{"a": "Total"}] * 3)
+		self.assertEqual((beyond["rows"], beyond["more"], beyond["start"]), ([], False, 5))
+		self.assertEqual(negative["start"], 0)
+
+	# ---------- company: the rule of the reports (applicable_for) ----------
+	def _permitted(self, roles, allow, value, applicable_for=None):
+		user = self._user(roles)
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": allow,
+				"for_value": value,
+				"apply_to_all_doctypes": 0 if applicable_for else 1,
+				"applicable_for": applicable_for,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+		return user
+
+	def test_a_company_permission_for_another_doctype_does_not_refuse_the_company(self):
+		other = self._other_company()
+		roles = ["Card Manager", "Accounts Manager"]
+		hr_only = self._permitted(roles, "Company", self.company, applicable_for="Employee")
+		everything = self._permitted(roles, "Company", self.company)
+		filters = json.dumps({"company": other, **PERIOD})
+		with patch.object(mr, "run", return_value={"columns": [], "result": []}) as fake:
+			self._as(hr_only, mr.get_report, "Equipment Diesel Consumption", filters)
+			fake.assert_called_once()
+			with self.assertRaises(frappe.PermissionError):
+				self._as(everything, mr.get_report, "Equipment Diesel Consumption", filters)
+			fake.assert_called_once()
+		self.assertIn(other, self._as(hr_only, mr.list_reports)["companies"])
+		self.assertNotIn(other, self._as(everything, mr.list_reports)["companies"])
+
+	# ---------- Link values the user may not read ----------
+	def _records(self):
+		"""Two records of each Link filter kind: ``{doctype: (first, second)}``."""
+		if not frappe.db.exists("Gender", "Male"):
+			frappe.get_doc({"doctype": "Gender", "gender": "Male"}).insert(ignore_permissions=True)
+		out = {"Card Equipment": (self.equipment.name, self._sub_rental().name)}
+		reasons = []
+		for i in (1, 2):
+			reason = frappe.get_doc(
+				{
+					"doctype": "Card Stop Reason",
+					"company": self.company,
+					"reason_name": f"TEST-MR-STOP-{i}-{frappe.generate_hash(length=6)}",
+					"enabled": 1,
+				}
+			).insert(ignore_permissions=True)
+			reasons.append(reason.name)
+		out["Card Stop Reason"] = tuple(reasons)
+		groups = []
+		for i in (1, 2):
+			group = frappe.new_doc("Equipment Operating Group")
+			group.update({"company": self.company, "group_name": f"TEST-MR-GRP-{i}-{self.token}"})
+			group.name = f"TEST-MR-GRP-{i}-{self.token}"
+			group.db_insert()
+			groups.append(group.name)
+		out["Equipment Operating Group"] = tuple(groups)
+		employees = []
+		for i in (1, 2):
+			employee = frappe.get_doc(
+				{
+					"doctype": "Employee",
+					"first_name": f"Mr{i} {frappe.generate_hash(length=5)}",
+					"gender": "Male",
+					"date_of_birth": "1990-01-01",
+					"date_of_joining": "2020-01-01",
+					"company": self.company,
+					"status": "Active",
+				}
+			).insert(ignore_permissions=True)
+			employees.append(employee.name)
+		out["Employee"] = tuple(employees)
+		return out
+
+	def _link_cases(self):
+		period = {"company": self.company, **PERIOD}
+		return (
+			("Equipment Diesel Consumption", "equipment", period),
+			("Equipment Downtime", "equipment", period),
+			("Equipment Downtime", "stop_reason", period),
+			("Diesel Group Analysis", "group", period),
+			("Worker Custody", "employee", {}),
 		)
-		try:
-			export_query()
-		finally:
-			frappe.local.form_dict = saved
+
+	def test_a_link_value_the_user_may_not_read_is_refused_on_every_link_filter_kind(self):
+		records = self._records()
+		for name, fieldname, base in self._link_cases():
+			doctype = next(f["options"] for f in mr.SPECS[name] if f["fieldname"] == fieldname)
+			mine, theirs = records[doctype]
+			user = self._permitted(["Card Manager", "Accounts Manager", "System Manager"], doctype, mine)
+			stub = {"columns": [], "result": []}
+			with (
+				self.subTest(report=name, filter=fieldname),
+				patch.object(mr, "run", return_value=stub) as fake,
+			):
+				self.assertTrue(self._as(user, mr._may_run, name), "the user must be able to run the report")
+				self._as(user, mr.get_report, name, json.dumps({**base, fieldname: mine}))  # control
+				self.assertEqual(fake.call_count, 1)
+				for call in (mr.get_report, mr.export_report):
+					with self.assertRaises((frappe.ValidationError, frappe.PermissionError)):
+						self._as(user, call, name, json.dumps({**base, fieldname: theirs}))
+				self.assertEqual(fake.call_count, 1)
+
+	# ---------- export ----------
+	def test_export_has_the_checks_of_the_screen(self):
+		other = self._other_company()
+		manager = self._permitted(["Card Manager", "Accounts Manager"], "Company", self.company)
+		card_user = self._user(["Card User"])
+		name = "Equipment Diesel Consumption"
+		formed = []
+
+		def capture():
+			formed.append(dict(frappe.local.form_dict))
+
+		with patch.object(mr, "export_query", side_effect=capture) as fake:
+			# a company the user may not see
+			with self.assertRaises(frappe.PermissionError):
+				self._as(manager, mr.export_report, name, json.dumps({"company": other, **PERIOD}))
+			# a role without the Desk export right
+			with self.assertRaises(frappe.PermissionError):
+				self._as(card_user, mr.export_report, name, json.dumps({"company": self.company, **PERIOD}))
+			# a report the phone does not offer
+			with self.assertRaises(frappe.PermissionError):
+				self._as(manager, mr.export_report, "Equipment Customer Statement", "{}")
+			fake.assert_not_called()
+			self._as(manager, mr.export_report, name, json.dumps({"company": self.company, **PERIOD}))
+		fake.assert_called_once()
+		self.assertEqual(formed[0]["report_name"], name)
+		self.assertEqual(formed[0]["file_format_type"], "CSV")
+		self.assertEqual(json.loads(formed[0]["filters"]), {"company": self.company, **PERIOD})
+
+	def test_csv_export_is_the_desk_function(self):
+		mr.export_report("Operating Cost by Project", json.dumps({"company": self.company, **PERIOD}))
 		self.assertTrue(frappe.response["filename"].endswith(".csv"))
 		self.assertEqual(frappe.response["type"], "binary")
+
+	# ---------- a role without the money level ----------
+	def test_a_role_without_the_money_level_gets_the_reduced_answer_of_desk(self):
+		"""A real role, no patching: it may run the report and read Monthly Cards but holds no permlevel-1 right."""
+		from frappe.permissions import add_permission, update_permission_property
+
+		name = "Equipment Customers Summary"
+		role = frappe.get_doc(
+			{"doctype": "Role", "role_name": "TEST-NOMONEY-" + self.token, "desk_access": 1}
+		).insert(ignore_permissions=True)
+		add_permission("Card Monthly Card", role.name, 0)
+		for ptype in ("read", "report"):
+			update_permission_property("Card Monthly Card", role.name, 0, ptype, 1)
+		frappe.get_doc({"doctype": "Custom Role", "report": name, "roles": [{"role": role.name}]}).insert(
+			ignore_permissions=True
+		)
+		frappe.clear_cache(doctype="Card Monthly Card")
+		frappe.clear_document_cache("Report", name)
+		user = self._user([role.name])
+		filters = self._months()
+
+		self.assertTrue(self._as(user, mr._may_run, name), "the test role must be able to run the report")
+		self.assertFalse(self._as(user, role_reads_money), "the test role must not read the money level")
+		full = mr.get_report(name, json.dumps(filters))
+		desk = self._as(user, self._desk, name, filters)
+		phone = self._as(user, mr.get_report, name, json.dumps(filters))
+
+		self.assertEqual(
+			[c["fieldname"] for c in phone["columns"]], [c["fieldname"] for c in desk["columns"]]
+		)
+		self.assertEqual(_plain(phone["rows"]), _plain(self._desk_rows(desk)))
+		self.assertEqual(_plain(phone["summary"]), _plain(desk.get("report_summary") or []))
+		self.assertGreater(len(full["columns"]), len(phone["columns"]))
+		for key in ("accrued", "diff"):
+			self.assertNotIn(key, [c["fieldname"] for c in phone["columns"]])
+			self.assertTrue(all(key not in row for row in phone["rows"]))
+			self.assertNotIn(key, phone["total_row"] or {})
+		tiles = {t.get("label") for t in phone["summary"]}
+		self.assertTrue({"Total accrued (cards)", "Not invoiced through Card"}.isdisjoint(tiles))
+
+	# ---------- the menu entry is cheap ----------
+	def test_the_menu_entry_does_not_load_a_report_for_a_user_no_report_names(self):
+		operator = self._user(["Card Operator"])
+		with patch.object(mr, "get_report_doc", side_effect=AssertionError("a report was loaded")):
+			self.assertFalse(self._as(operator, mr.reports_available))
