@@ -95,7 +95,8 @@
 			},
 			get_random: function (length) {
 				var out = "";
-				while (out.length < length) out += "abcdefghijklmnopqrstuvwxyz".charAt(Math.floor(Math.random() * 26));
+				while (out.length < length)
+					out += "abcdefghijklmnopqrstuvwxyz".charAt(Math.floor(Math.random() * 26));
 				return out;
 			},
 		},
@@ -122,7 +123,11 @@
 		var target = document.getElementById("card-statement-body");
 		var report = {
 			report_name: payload.report_name,
-			raw_data: { columns: payload.columns, result: payload.rows, report_summary: payload.summary },
+			raw_data: {
+				columns: payload.columns,
+				result: payload.rows,
+				report_summary: payload.summary,
+			},
 			columns: payload.columns,
 			data: payload.rows,
 			get_filter_values: function () {

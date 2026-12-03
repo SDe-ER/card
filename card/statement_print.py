@@ -127,6 +127,7 @@ def _script_json(value):
 
 
 def _script_text(path):
+	# nosemgrep: frappe-security-file-traversal (the path is a fixed app file, never user input)
 	with open(path, encoding="utf-8") as f:
 		return f.read().replace("</script", "<\\/script")
 
