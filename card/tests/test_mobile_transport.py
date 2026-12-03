@@ -20,7 +20,7 @@ from card.cancel_reason import cancel_with_reason
 from card.governance_workflows import ACTION_APPROVE, ACTION_RETURN, ACTION_SEND, WORKFLOWS
 from card.intake import DuplicateIntakeError
 from card.tests.test_customer import _CustomerCardsBase
-from card.tests.transport_parties import company_paid, company_paid_values
+from card.tests.transport_parties import company_paid
 
 TRN = "Equipment Transport"
 EVERY_ROLE = (
@@ -38,9 +38,10 @@ NON_READERS = ("Card Operator", "Card Supervisor", "Accounts User")
 LEVEL1 = {"Card Manager", "Accounts Manager", "System Manager"}
 
 
-def _paid(company):
-	"""The company pays and bears the cost: the case the transport price rule applies to."""
-	return {"responsibility": "Company bears the cost", **company_paid_values(company)}
+def _paid(project):
+	"""The company pays and bears the cost on a chosen cost project: the case the transport price rule applies to.
+	Only what the app form offers (the controller derives the payer, the basis and the cost center)."""
+	return {"responsibility": "Company bears the cost", "cost_project": project}
 
 
 def _as(user, fn, *args, **kwargs):
@@ -385,12 +386,12 @@ class TestMobileTransport(_CustomerCardsBase):
 			with self.subTest(role=role):
 				frappe.set_user(self.users[role])
 				try:
-					payload = self._new_payload(amount=777, **_paid(self.company))
+					payload = self._new_payload(amount=777, **_paid(self.project))
 					app = self._result_of(lambda: md.save_doc(TRN, payload))
 
 					def on_desk():
 						doc = frappe.new_doc(TRN)
-						doc.update(self._values(self.equipment, amount=777, **_paid(self.company)))
+						doc.update(self._values(self.equipment, amount=777, **_paid(self.project)))
 						doc.append("items", {"card_equipment": self.equipment.name})
 						doc.insert()
 
@@ -528,7 +529,7 @@ class TestMobileTransport(_CustomerCardsBase):
 	def _draft_by(self, role):
 		"""A draft that a user of `role` creates through the app (so the user is its creator)."""
 		user = self.users[role]
-		made = _as(user, md.save_doc, TRN, self._new_payload(**_paid(self.company)))
+		made = _as(user, md.save_doc, TRN, self._new_payload(**_paid(self.project)))
 		frappe.db.set_value(TRN, made["name"], "workflow_state", "Draft", update_modified=False)
 		return made["name"], user
 
@@ -685,7 +686,7 @@ class TestMobileTransport(_CustomerCardsBase):
 		desk = self._result_of(lambda: _as(user, lambda: frappe.get_doc(TRN, name).submit()))
 		app = self._result_of(lambda: _as(user, mt.submit_transport, name, self._stamp(name)))
 		self.assertEqual(app, desk)
-		self.assertEqual(app, "PermissionError")
+		self.assertEqual(app, "IntakeSecondPersonError")  # a PermissionError subclass
 		self.assertEqual(frappe.db.get_value(TRN, name, "docstatus"), 0)
 		other = self._user("Card Manager")
 		done = _as(other, mt.submit_transport, name, self._stamp(name))
@@ -751,8 +752,8 @@ class TestMobileTransport(_CustomerCardsBase):
 				self.assertFalse(flags["cancel"], "a cancelled transport is not cancelled again")
 				desk = _as(user, frappe.client.get, TRN, cancelled.name)
 				rows = _as(user, md.get_doc, TRN, cancelled.name)["doc"]["items"]
-				self.assertEqual(len(rows), len(desk.items))
-				for app_row, desk_row in zip(rows, desk.items, strict=True):
+				self.assertEqual(len(rows), len(desk["items"]))
+				for app_row, desk_row in zip(rows, desk["items"], strict=True):
 					self.assertEqual(self._norm(app_row["amount"]), self._norm(desk_row.amount))
 					self.assertEqual(app_row["card_equipment"], desk_row.card_equipment)
 
@@ -767,8 +768,9 @@ class TestMobileTransport(_CustomerCardsBase):
 		for holder in (stored, *stored.items):
 			self.assertFalse(holder.created_assignment)
 			self.assertFalse(holder.previous_assignment)
+		# the status is derived on save for the new draft; a carried decision would show here as Approved or Rejected
+		self.assertNotIn(stored.financial_status, ("Pending", "Approved", "Rejected"))
 		for fieldname in (
-			"financial_status",
 			"financial_decision",
 			"cancel_reason",
 			"return_reason",

@@ -11801,6 +11801,8 @@ msgstr "إرسال للمراجعة"
 msgctxt "Card Mobile"
 msgid "Return for Correction"
 msgstr "إرجاع للتصحيح"
+
+msgctxt "Card Mobile"
 msgid "Select"
 msgstr "اختر"
 
