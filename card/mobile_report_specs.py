@@ -259,6 +259,44 @@ SPECS = {
 	"Worker Custody": [_field("employee", "Employee", LINK, options="Employee")],
 }
 
+# The DocTypes each report with a company filter scopes the company by (the arguments of its own ``resolve_company``).
+# The phone refuses a company outside ``permitted_companies(*these)`` before the run, so a refusal never happens inside
+# ``run`` (which would write an Error Log row). A test checks that every name is one the report module knows.
+COMPANY_DOCTYPES = {
+	"Equipment Diesel Consumption": ("Project Diesel Fill", "Card Monthly Card"),
+	"Operating Cost by Project": ("Project Diesel Fill", "Equipment Transport"),
+	"Transport Cost by Project": ("Equipment Transport",),
+	"Equipment Meter Reconciliation": ("Card Equipment", "Card Monthly Card"),
+	"Equipment Downtime": ("Card Monthly Card",),
+	"Unbilled Card Work": ("Card Monthly Card", "GL Posting Log"),
+	"Asset Mapping Review": ("Asset", "Card Equipment"),
+	"Diesel Group Analysis": ("Equipment Operating Group", "Project Diesel Fill", "Card Equipment"),
+	"Diesel Variance Anomaly": ("Card Monthly Card", "Project Diesel Fill", "Equipment Meter Reading"),
+	"Equipment Customers Summary": ("Card Monthly Card",),
+	"Equipment Diesel Analysis": ("Card Monthly Card", "Project Diesel Fill"),
+	"Equipment Expenses Without Equipment": ("GL Entry",),
+	"Equipment Location History": ("Card Equipment", "Card Equipment Assignment", "Equipment Transport"),
+	"Equipment Maintenance Cost": ("Purchase Invoice", "Stock Entry", "GL Entry"),
+	"Equipment Partial Margin": (
+		"Card Monthly Card",
+		"Project Diesel Fill",
+		"Equipment Transport",
+		"Sales Invoice",
+		"Purchase Invoice",
+		"Stock Entry",
+		"GL Entry",
+	),
+	"Equipment Suppliers Summary": ("Card Monthly Card",),
+	"Posting Source Integrity": (
+		"GL Posting Log",
+		"Card Monthly Card",
+		"Project Diesel Fill",
+		"Equipment Transport",
+	),
+	"Project Invoice Profitability": ("Sales Invoice", "Purchase Invoice"),
+	"Transport Accounting Review": ("Equipment Transport",),
+}
+
 # Card reports that exist but are not in SPECS, with the reason (a test checks that every Card report is in one place)
 SERVED_BY_STATEMENTS = (
 	"Equipment Customer Statement",

@@ -8,6 +8,8 @@ the reduced columns Desk gives him, a company outside the user's permissions is 
 answers GET only. A second group of tests keeps the filter specs of ``card.mobile_report_specs`` equal to the Desk
 JavaScript of each report. Fake data only; every record is rolled back."""
 
+import importlib
+import inspect
 import json
 import os
 import re
@@ -16,6 +18,7 @@ from unittest.mock import patch
 import frappe
 from frappe.desk.query_report import get_report_doc, run
 from frappe.tests import IntegrationTestCase
+from frappe.utils import date_diff, nowdate
 
 from card import mobile_report_specs as specs
 from card import mobile_reports as mr
@@ -141,6 +144,26 @@ class TestFilterSpecsFollowDesk(IntegrationTestCase):
 				frappe.get_app_path("card", "card", "report", scrub, scrub + ".js"), encoding="utf-8"
 			) as h:
 				self.assertIn(f'fieldtype: "{kind}"', h.read())
+
+	def test_company_doctypes_name_what_each_report_scopes_by(self):
+		with_company = {
+			n for n, spec in specs.SPECS.items() if any(f["fieldtype"] == specs.COMPANY for f in spec)
+		}
+		self.assertEqual(set(specs.COMPANY_DOCTYPES), with_company)
+		for name, doctypes in specs.COMPANY_DOCTYPES.items():
+			scrub = frappe.scrub(name)
+			module = importlib.import_module(f"card.card.report.{scrub}.{scrub}")
+			source = inspect.getsource(module)
+			known = set()
+			for value in vars(module).values():
+				if isinstance(value, str):
+					known.add(value)
+				elif isinstance(value, tuple):
+					known.update(v for v in value if isinstance(v, str))
+			for doctype in doctypes:
+				with self.subTest(report=name, doctype=doctype):
+					default = doctype == "Card Monthly Card" and "resolve_company(filters)" in source
+					self.assertTrue(doctype in known or doctype in source or default)
 
 	def test_every_report_directory_is_classified(self):
 		root = frappe.get_app_path("card", "card", "report")
@@ -551,6 +574,29 @@ class TestMobileReports(_AnalyticsBase):
 			)
 		self.assertEqual(fake.call_count, 2)
 
+	def test_one_end_of_a_period_alone_is_refused_and_no_dates_mean_the_last_two_years(self):
+		name = "Equipment Diesel Consumption"
+		with patch.object(mr, "run", return_value={"columns": [], "result": []}) as fake:
+			for only in ({"from_date": "2000-01-01"}, {"to_date": "2026-12-31"}):
+				with self.assertRaises(frappe.ValidationError):
+					mr.get_report(name, json.dumps({"company": self.company, **only}))
+				with self.assertRaises(frappe.ValidationError):
+					mr.export_report(name, json.dumps({"company": self.company, **only}))
+			fake.assert_not_called()
+			mr.get_report(name, json.dumps({"company": self.company}))
+		sent = json.loads(fake.call_args.kwargs["filters"])
+		self.assertEqual(sent["to_date"], nowdate())
+		self.assertEqual(date_diff(sent["to_date"], sent["from_date"]), mr.MAX_SPAN_DAYS - 1)
+
+	def test_a_month_range_with_a_far_end_year_only_is_bounded(self):
+		months = {"company": self.company, "from_month": "01", "from_year": 2026}
+		with patch.object(mr, "run", return_value={"columns": [], "result": []}) as fake:
+			with self.assertRaises(frappe.ValidationError):
+				mr.get_report("Equipment Diesel Analysis", json.dumps({**months, "to_year": 2100}))
+			fake.assert_not_called()
+			mr.get_report("Equipment Diesel Analysis", json.dumps(months))
+			fake.assert_called_once()
+
 	# ---------- paging ----------
 	def test_rows_beyond_the_first_block_are_reached_by_start(self):
 		fake = {
@@ -601,6 +647,26 @@ class TestMobileReports(_AnalyticsBase):
 			fake.assert_called_once()
 		self.assertIn(other, self._as(hr_only, mr.list_reports)["companies"])
 		self.assertNotIn(other, self._as(everything, mr.list_reports)["companies"])
+
+	def test_the_company_check_covers_every_doctype_the_report_scopes_by(self):
+		"""A Company permission for GL Entry only: the report scopes by GL Entry, so company B is refused BEFORE the run
+		(a refusal inside the run writes an Error Log row)."""
+		other = self._other_company()
+		user = self._permitted(
+			["Accounts Manager", "Card Manager", "System Manager"],
+			"Company",
+			self.company,
+			applicable_for="GL Entry",
+		)
+		name = "Equipment Expenses Without Equipment"
+		errors = frappe.db.count("Error Log")
+		with patch.object(mr, "run") as fake:
+			self.assertTrue(self._as(user, mr._may_run, name), "the user must be able to run the report")
+			for call in (mr.get_report, mr.export_report):
+				with self.assertRaises(frappe.PermissionError):
+					self._as(user, call, name, json.dumps({"company": other, **PERIOD}))
+			fake.assert_not_called()
+		self.assertEqual(frappe.db.count("Error Log"), errors)
 
 	# ---------- Link values the user may not read ----------
 	def _records(self):

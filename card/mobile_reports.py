@@ -28,12 +28,13 @@ import frappe.permissions  # not loaded by `import frappe` alone
 from frappe import _
 from frappe.desk.query_report import export_query, get_report_doc, run, validate_filters_permissions
 from frappe.desk.search import search_link
-from frappe.utils import cint, cstr, date_diff, get_first_day, get_last_day, getdate, nowdate
+from frappe.utils import add_days, cint, cstr, date_diff, get_first_day, get_last_day, getdate, nowdate
 
 from card.api import card_project_options
 from card.mobile_report_specs import (
 	CHECK,
 	COMPANY,
+	COMPANY_DOCTYPES,
 	DATE,
 	FLOAT,
 	INT,
@@ -276,19 +277,31 @@ def _filters(spec, raw):
 	# a field the report requires is required here too: the report must never be the one that refuses an absent value
 	if any(f["reqd"] and f["fieldtype"] != CHECK and f["fieldname"] not in clean for f in spec):
 		_invalid()
-	_check_period(clean)
+	_check_period(spec, clean)
 	return clean
 
 
-def _check_period(clean):
-	"""A period runs forwards and is no longer than a fiscal year plus the year it is compared with."""
-	start, end = clean.get("from_date"), clean.get("to_date")
-	if start and end and not 0 <= date_diff(end, start) < MAX_SPAN_DAYS:
-		_invalid()
-	months = [clean.get(k) for k in ("from_month", "from_year", "to_month", "to_year")]
-	if all(v not in (None, "") for v in months):
-		first = months[1] * 12 + int(months[0])
-		last = months[3] * 12 + int(months[2])
+def _check_period(spec, clean):
+	"""A period runs forwards and is no longer than a fiscal year plus the year it is compared with, whatever the
+	request leaves out: with no dates at all the last ``MAX_SPAN_DAYS`` days up to today are used (the screen has no
+	"all history" run); one end alone is refused (the other end is the user's to say). A month range without its end
+	is one month, as the reports read it."""
+	names = {f["fieldname"] for f in spec}
+	if {"from_date", "to_date"} <= names:
+		start, end = clean.get("from_date"), clean.get("to_date")
+		if start and end:
+			if not 0 <= date_diff(end, start) < MAX_SPAN_DAYS:
+				_invalid()
+		elif start or end:
+			_invalid()
+		else:
+			clean["to_date"] = nowdate()
+			clean["from_date"] = add_days(clean["to_date"], 1 - MAX_SPAN_DAYS)
+	if {"from_month", "from_year"} <= names and clean.get("from_month") and clean.get("from_year"):
+		first = clean["from_year"] * 12 + int(clean["from_month"])
+		last = (clean.get("to_year") or clean["from_year"]) * 12 + int(
+			clean.get("to_month") or clean["from_month"]
+		)
 		if not 0 <= last - first < MAX_SPAN_MONTHS:
 			_invalid()
 
@@ -297,11 +310,12 @@ def _refuse_foreign_company(report, company):
 	"""A company the user may not see for the report's DocType is refused before the report run, as Desk's own PDF
 	functions do: a refusal inside the run writes an Error Log row, and a read never writes. The rule is the one the
 	reports apply (``card.report_access.permitted_companies``: a Company User Permission counts for the DocType when
-	it applies to every DocType or to that one). A report that reads several DocTypes still applies its own
-	intersection (``resolve_company``) on top."""
+	it applies to every DocType or to that one), over every DocType the report scopes the company by
+	(``COMPANY_DOCTYPES``, the arguments of its own ``resolve_company``)."""
 	if not company:
 		return
-	if company not in permitted_companies(frappe.get_cached_value("Report", report, "ref_doctype")):
+	doctypes = COMPANY_DOCTYPES.get(report) or (frappe.get_cached_value("Report", report, "ref_doctype"),)
+	if company not in permitted_companies(*doctypes):
 		frappe.throw(
 			_("You are not permitted to view data of company {0}").format(company), frappe.PermissionError
 		)
