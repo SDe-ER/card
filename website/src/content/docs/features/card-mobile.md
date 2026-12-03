@@ -367,7 +367,7 @@ own permissions and returns its rows. Nothing is calculated again on the phone.
 Amounts follow Desk exactly, because the rows are the Desk run: a user who may not read the money level of a card gets
 the reduced columns Desk gives him, and a Card Operator never gets an amount. A company outside your permissions is
 refused. A request the report cannot run (a period longer than 732 days or 24 months, a start after the end, a year outside
-2000-2100, a missing required filter) is refused with "Invalid filters". The screen only reads: it posts nothing and changes no record.
+2000-2100, a missing required filter) is refused with "Invalid filters". When a report has optional dates and you give none, the phone shows the last 732 days up to today; giving only one of the two dates is refused. The screen only reads: it posts nothing and changes no record.
 
 Reports offered: Equipment Diesel Consumption, Operating Cost by Project, Transport Cost by Project, Equipment Meter
 Reconciliation, Equipment Downtime, Unbilled Card Work, Asset Mapping Review, Diesel Group Analysis, Diesel Variance

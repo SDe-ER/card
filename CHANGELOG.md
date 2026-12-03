@@ -39,7 +39,8 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Page and Report", report right on the reference DocType) - no role list is written in the code. The rows come from
   the standard report run (`frappe.desk.query_report.run`, the call Desk makes), so every column, amount and money-level
   reduction is the Desk answer; the server checks each request before the run: the filter names and types, the required
-  fields, a period of at most 732 days or 24 months that runs forwards, years 2000-2100, finite numbers, the company
+  fields, a period of at most 732 days or 24 months that runs forwards (one date alone is refused; with no dates the last
+  732 days up to today are shown), years 2000-2100, finite numbers, the company
   (`permitted_companies` for the report DocType, honouring `applicable_for`) and every Link value (the check `run`
   makes). A bad request is a clean "Invalid filters" refusal, never a server error. The Desk total row is shown as the
   total of all rows. CSV: `export_report` (POST) makes the same checks and then calls the Desk function
