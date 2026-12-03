@@ -305,6 +305,15 @@ def approve_needs_review(review: str):
 	(Card Manager or System Manager, Material Request create right, never a preparer of the review, the lines
 	matched to an Item) after the scope check. Returns the draft Material Requests it made."""
 	_require_reviewer()
+	# the role and the Material Request right first (as approve_review): an unauthorised role learns nothing
+	# about the shape of the review
+	if not has_any_role(APPROVER_ROLES):
+		frappe.throw(_("Only Card Manager may approve equipment needs."), frappe.PermissionError)
+	if not frappe.has_permission("Material Request", "create"):
+		frappe.throw(
+			_("You also need permission to create Material Requests in ERPNext (for example Stock User)."),
+			frappe.PermissionError,
+		)
 	_visible(REVIEW, review, ["name", "project"])
 	_alone(review)
 	return {"review": review, "material_requests": materials.approve_review(review)}

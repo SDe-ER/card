@@ -59,7 +59,7 @@ class TestMobileNeedsReview(IntegrationTestCase):
 
 	# ---------- builders ----------
 	def _user(self, prefix, roles, company=True):
-		email = f"nr-{prefix}-{self.token}@example.com"
+		email = f"nr-{prefix}-{self.token}-{frappe.generate_hash(length=4)}@example.com"
 		frappe.get_doc(
 			{
 				"doctype": "User",
@@ -457,8 +457,9 @@ class TestMobileNeedsReview(IntegrationTestCase):
 		request = self._ask()
 		first_line, second_line = self._lines(request)
 		submitted = self._desk_review(keep={first_line})
+		# the request is still Pending, so a second review takes the line the first one dropped
+		self._desk_review(keep={second_line})
 		submitted.submit()
-		self._desk_review(keep={second_line})  # a draft that holds the other line
 		row = next(
 			r for r in self._as(self.manager, mnr.list_requests_to_review)["rows"] if r.name == request
 		)
