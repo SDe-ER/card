@@ -585,8 +585,7 @@
     {
       "name": "pr-nr-before-phone",
       "path": "/app/equipment-needs-review",
-      "mobile": true,
-      "waitSel": ".list-row-container, .no-result"
+      "mobile": true
     },
     {
       "name": "pr-nr-before-desktop",
@@ -594,8 +593,7 @@
       "size": [
         1366,
         768
-      ],
-      "waitSel": ".list-row-container, .no-result"
+      ]
     },
     {
       "name": "pr-nr-after-phone",
