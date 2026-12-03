@@ -55,7 +55,17 @@ ACCOUNTS_ROLE = "Accounts Manager"
 ASSIGNMENT_LINKS = ("previous_assignment", "created_assignment")
 # server-written state that an amended draft starts without (Desk's amend also drops these by name or by the
 # server's own recomputation on save)
-NOT_CARRIED = (*FINANCIAL_FIELDS, "cancel_reason", "workflow_state", "return_reason", "submitted_by")
+# (an amended draft is a new, unposted source: the posting links are cleared too)
+NOT_CARRIED = (
+	*FINANCIAL_FIELDS,
+	"cancel_reason",
+	"workflow_state",
+	"return_reason",
+	"submitted_by",
+	"purchase_invoice",
+	"gl_posting",
+	"posted",
+)
 
 
 def _workflow_info(doc):
@@ -182,11 +192,14 @@ def amend_transport(name: str):
 	origin.check_permission("read")
 	# the right first: a user without it learns nothing about the transport's state
 	frappe.has_permission(DOCTYPE, "amend", doc=origin, throw=True)
-	# two amends at once: the second waits here and then finds the first
+	# two amends at once: the second waits on this row lock, then the locking read below sees what the first
+	# committed (a plain read would use the snapshot of this transaction, taken before the first one committed)
 	frappe.db.get_value(DOCTYPE, origin.name, "name", for_update=True)
 	if cint(origin.docstatus) != 2:
 		frappe.throw(_("Only a cancelled transport is amended."), frappe.ValidationError)
-	if frappe.db.exists(DOCTYPE, {"amended_from": origin.name, "docstatus": ["<", 2]}):
+	if frappe.db.get_value(
+		DOCTYPE, {"amended_from": origin.name, "docstatus": ["<", 2]}, "name", for_update=True
+	):
 		frappe.throw(_("Transport {0} was already amended.").format(origin.name), frappe.ValidationError)
 	# as Desk's amend: the no_copy fields travel too (the intake source key, channel, time and evidence stay, so the
 	# same sheet cannot be entered again); then what the cancel undid and the approval data are cleared by name

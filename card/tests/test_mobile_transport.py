@@ -17,8 +17,10 @@ from frappe.utils import add_days, cint, nowdate
 from card import mobile_docs as md
 from card import mobile_transport as mt
 from card.cancel_reason import cancel_with_reason
+from card.card.doctype.equipment_transport.equipment_transport import FINANCIAL_FIELDS
 from card.governance_workflows import ACTION_APPROVE, ACTION_RETURN, ACTION_SEND, WORKFLOWS
 from card.intake import DuplicateIntakeError
+from card.tests.sample_files import png
 from card.tests.test_customer import _CustomerCardsBase
 from card.tests.transport_parties import company_paid
 
@@ -692,6 +694,46 @@ class TestMobileTransport(_CustomerCardsBase):
 		done = _as(other, mt.submit_transport, name, self._stamp(name))
 		self.assertEqual(done["docstatus"], 1)
 
+	def test_the_second_person_rule_runs_through_the_workflow_approve(self):
+		self._set_second_person_rule(1)
+		self._activate_workflow()
+		enterer, editor, third = (
+			self.users["Card Manager"],
+			self._user("Card Manager"),
+			self._user("Card Manager"),
+		)
+		payload = self._new_payload(
+			amount=100, intake_source_key="MT-WF-" + self.token, intake_channel="Paper", **_paid(self.project)
+		)
+		name = _as(enterer, md.save_doc, TRN, payload)["name"]
+		frappe.db.set_value(TRN, name, "workflow_state", "Draft", update_modified=False)
+		# the editor saved the draft, so the editor may not approve it where the company asks for a second person
+		edit = json.dumps({"name": name, "modified": self._stamp(name), "values": {"remarks": "checked"}})
+		_as(editor, md.save_doc, TRN, edit)
+		_as(enterer, mt.run_transport_workflow_action, name, ACTION_SEND, None, self._stamp(name))
+		app = self._app_action(editor, name, ACTION_APPROVE)
+		desk = self._desk_action(editor, name, ACTION_APPROVE)
+		self.assertEqual(app, desk)
+		self.assertEqual(app, "IntakeSecondPersonError")
+		self.assertEqual(frappe.db.get_value(TRN, name, "docstatus"), 0)
+		done = _as(third, mt.run_transport_workflow_action, name, ACTION_APPROVE, None, self._stamp(name))
+		self.assertEqual(done["docstatus"], 1)
+
+	def test_return_for_correction_by_a_card_user_equals_desk(self):
+		self._activate_workflow()
+		name, creator = self._draft_by("Card Manager")
+		_as(creator, mt.run_transport_workflow_action, name, ACTION_SEND, None, self._stamp(name))
+		user = self.users["Card User"]
+		app = self._app_action(user, name, ACTION_RETURN, "wrong machine")
+		desk = self._result_of(
+			lambda: _as(
+				user,
+				lambda: frappe.model.workflow.apply_workflow(frappe.get_doc(TRN, name), ACTION_RETURN),
+			)
+		)
+		self.assertEqual(self._state(name), "Pending Review", "neither path moved the state")
+		self.assertEqual(app == "ok", desk == "ok")
+
 	def test_submit_outcomes_equal_desk_for_all_seven_roles(self):
 		for role in EVERY_ROLE:
 			with self.subTest(role=role):
@@ -783,19 +825,102 @@ class TestMobileTransport(_CustomerCardsBase):
 			frappe.db.get_value("Card Equipment", equipment.name, "current_project"), self.project
 		)
 
+	def test_amend_carries_no_recorded_financial_decision_and_no_posting_state(self):
+		manager = self.users["Card Manager"]
+		first = self._transport(self._equipment())
+		frappe.db.set_value(TRN, first.name, "responsibility", "Company pays, bills the customer")
+		frappe.get_doc(TRN, first.name).submit()
+		_as(manager, cancel_with_reason, TRN, first.name, "wrong date")
+		# what an Accounts Manager's recorded decision and a posting leave on the cancelled transport
+		frappe.db.set_value(
+			TRN,
+			first.name,
+			{
+				"financial_status": "Approved",
+				"financial_decision": "Bill customer",
+				"customer": self.customer,
+				"billing_amount": 650,
+				"billing_reference": "R-1",
+				"decision_note": "agreed",
+				"financial_approver": self.users["Accounts Manager"],
+				"financial_decided_on": frappe.utils.now_datetime(),
+				"posted": 1,
+			},
+		)
+		amended = _as(manager, mt.amend_transport, first.name)
+		stored = frappe.get_doc(TRN, amended["name"])
+		for fieldname in FINANCIAL_FIELDS:
+			if fieldname != "financial_status":
+				self.assertFalse(stored.get(fieldname), fieldname)
+		self.assertEqual(stored.financial_status, "Pending", "derived again for the new draft, not carried")
+		self.assertFalse(stored.posted)
+		self.assertFalse(stored.purchase_invoice)
+		self.assertFalse(stored.gl_posting)
+		self.assertNotEqual(stored.workflow_state, "Cancelled")
+
+	def test_amend_checks_for_an_earlier_amendment_with_a_locking_read(self):
+		"""A plain read would use this transaction's older snapshot and miss an amendment the other request just
+		committed (InnoDB REPEATABLE READ): the check is a locking read, taken after the row lock."""
+		from unittest.mock import patch
+
+		manager = self.users["Card Manager"]
+		first = self._transport(self._equipment(), submit=True)
+		_as(manager, cancel_with_reason, TRN, first.name, "wrong date")
+		real, calls = frappe.db.get_value, []
+
+		def spy(*args, **kwargs):
+			calls.append((args, kwargs))
+			return real(*args, **kwargs)
+
+		with patch.object(frappe.db, "get_value", side_effect=spy):
+			_as(manager, mt.amend_transport, first.name)
+		locking = [
+			a
+			for a, k in calls
+			if k.get("for_update") and len(a) > 1 and isinstance(a[1], dict) and a[1].get("amended_from")
+		]
+		self.assertTrue(locking, "the already-amended check must be a locking read")
+		with self.assertRaises(frappe.ValidationError):
+			_as(manager, mt.amend_transport, first.name)
+
 	def test_amend_keeps_the_intake_source_key_so_the_same_sheet_is_not_entered_again(self):
 		manager = self.users["Card Manager"]
 		key = "MT-AM-" + self.token
 		first = self._transport(self._equipment())
-		frappe.db.set_value(TRN, first.name, {"intake_source_key": key, "intake_channel": "Paper"})
+		evidence = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"{frappe.generate_hash(length=6)}-sheet.png",
+				"content": png("mt-am-" + self.token),
+				"is_private": 1,
+			}
+		).insert(ignore_permissions=True)
+		doc = frappe.get_doc(TRN, first.name)
+		doc.update(
+			{"intake_source_key": key, "intake_channel": "Paper", "intake_evidence": evidence.file_url}
+		)
+		doc.save(ignore_permissions=True)
 		frappe.get_doc(TRN, first.name).submit()
 		_as(manager, cancel_with_reason, TRN, first.name, "wrong date")
+		origin = frappe.db.get_value(TRN, first.name, ["intake_evidence", "intake_evidence_hash"])
+		self.assertTrue(origin[1], "the origin holds the hash of its evidence file")
 		amended = _as(manager, mt.amend_transport, first.name)
 		kept = frappe.db.get_value(
-			TRN, amended["name"], ["intake_source_key", "intake_channel", "intake_declared"]
+			TRN,
+			amended["name"],
+			[
+				"intake_source_key",
+				"intake_channel",
+				"intake_declared",
+				"intake_evidence",
+				"intake_evidence_hash",
+			],
 		)
 		self.assertEqual(tuple(kept[:2]), (key, "Paper"))
 		self.assertEqual(cint(kept[2]), 1)
+		self.assertEqual(
+			tuple(kept[3:]), tuple(origin), "the evidence file and its hash travel with the amendment"
+		)
 		again = frappe.new_doc(TRN)
 		again.update(self._values(self.equipment, intake_source_key=key, intake_channel="Paper"))
 		again.append("items", {"card_equipment": self.equipment.name})

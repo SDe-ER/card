@@ -409,16 +409,23 @@ def _load(doctype, name):
 
 def workflow_allows_edit(doc):
 	"""Desk makes a record read only unless one of the user's roles may edit in its current Workflow state
-	(``allow_edit`` of the Workflow Document State). Without an active Workflow, or a record without a state yet,
-	nothing is added to the permission check. Administrator edits, as in Desk."""
+	(``allow_edit`` of the Workflow Document State). Without an active Workflow nothing is added to the permission
+	check. The state is read from the Workflow's own state field; a record without a state takes the first state of
+	its docstatus, as Desk does. Administrator edits, as in Desk."""
 	from frappe.model.workflow import get_workflow_name
 
 	name = get_workflow_name(doc.doctype)
-	state = doc.get("workflow_state")
-	if not name or not state or frappe.session.user == "Administrator":
+	if not name or frappe.session.user == "Administrator":
+		return True
+	workflow = frappe.get_cached_doc("Workflow", name)
+	state = doc.get(workflow.workflow_state_field or "workflow_state")
+	if not state:
+		state = next(
+			(row.state for row in workflow.states if cint(row.doc_status) == cint(doc.docstatus)), None
+		)
+	if not state:
 		return True
 	roles = set(frappe.get_roles())
-	workflow = frappe.get_cached_doc("Workflow", name)
 	return any(row.state == state and row.allow_edit in roles for row in workflow.states)
 
 
