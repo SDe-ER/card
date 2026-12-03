@@ -44,6 +44,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_payments`](#card-mobile-payments) | 2 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -494,6 +495,17 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
+
+
+<h2 id="card-mobile-payments"><code>card.mobile_payments</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_payments.get_payments_access` | GET | none |
+| `card.mobile_payments.list_payments` | GET | `kind: str`<br/>`company: str \| None = None`<br/>`equipment: str \| None = None`<br/>`from_date: str \| None = None`<br/>`to_date: str \| None = None`<br/>`txt: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+
+- `get_payments_access` — The lists the user may open (``kinds``); a user with none is refused like every other endpoint here.
+- `list_payments` — One page of a payments list, newest first (``{"kind", "rows", "start", "page_length", "has_more"}``). Reads only; every row comes from ``frappe.get_list`` under the user's own permissions.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

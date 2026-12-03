@@ -12,6 +12,8 @@ export interface SessionContext {
   catalog_only: boolean
   // the user's roles read Card Monthly Card in Desk: the monthly cards screens (phase a)
   monthly_cards?: boolean
+  // the payments lists are open to this user (Desk read rights on the payment documents and the Card amount rule)
+  payments?: boolean
   card_version: string
 }
 

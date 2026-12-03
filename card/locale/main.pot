@@ -14683,3 +14683,58 @@ msgstr ""
 #: card/public/js/customer_invoice_link.js
 msgid "Linked to monthly cards: {0} and {1} more"
 msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Payments"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Supplier payments"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Customer collections"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Cash payments"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "View only; posting and approval are done on Desk."
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Reference, party, card or machine"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "No payments linked to Card records for this filter."
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "From date"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "To date"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Reference"
+msgstr ""
+
+#: frontend/src/pages/Payments.vue
+msgctxt "Card Mobile"
+msgid "Party"
+msgstr ""

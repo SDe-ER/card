@@ -94,6 +94,8 @@ def get_session_context():
 	"""The signed-in user's Card Mobile context. Reads only."""
 	if not has_app_permission(require_employee=False):
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	from card.mobile_payments import allowed_kinds
+
 	user = frappe.session.user
 	return {
 		"user": user,
@@ -102,6 +104,8 @@ def get_session_context():
 		"employee": active_employee(user),
 		"catalog_only": catalog_only(user),
 		"monthly_cards": monthly_cards_reader(),
+		# issue #364: the read-only payments lists (the user's own Desk read rights and the Card amount rule)
+		"payments": bool(allowed_kinds()),
 		"card_version": card.__version__,
 	}
 

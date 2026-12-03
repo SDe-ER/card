@@ -18,7 +18,12 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-03 — See supplier payments and customer collections on the phone, read only.** Card Mobile has a new
+  **Payments** screen with three lists: payments to suppliers, collections from customers and cash payments. Each row
+  shows the reference, date, party, amount and the cards and machines it belongs to. You can search, filter by date and
+  page through the list. It shows only payments that CARD can tie to its own cards (through the invoices CARD
+  recognised and its cash payments). It opens only for a user who can read these documents in Desk and can see Card
+  amounts; a Card Operator never sees it. The screen is view only: posting and approval are done on Desk.
 
 ## v4.19.0 — 2026-12-01
 

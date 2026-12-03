@@ -15,6 +15,19 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile: read-only supplier payments and customer collections** (issue #364, FR-212; Owner decision
+  DEC-20261130-002 replaced the manager-only rule: amounts and financial views follow the user's Desk permissions).
+  New `card/mobile_payments.py` with two GET methods, `get_payments_access` and `list_payments`, and a Payments screen
+  with three lists: supplier payments, customer collections (Payment Entry against an invoice or accrual Journal Entry
+  that CARD recognised, found through GL Posting Log, its sources and the standard Payment Entry Reference) and cash
+  payments (the Journal Entry of a posted Card Cash Disbursement). Rows show reference, date, party, amount and the linked
+  cards and machines, with search, date filters and server-side paging. A list opens only for a user whose roles read the
+  payment documents in Desk and permlevel 1 of Card Monthly Card; rows come from `frappe.get_list`. The session context
+  gains a `payments` flag. Permissions: nothing widened (no DocPerm or role change). Accounting: none; no write
+  endpoint, no posting code, no schema change. API: two new GET methods. Rollback: remove the module and the screen; no
+  data to undo. PR: #402.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by
