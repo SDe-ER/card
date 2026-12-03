@@ -50,6 +50,13 @@ def monthly_cards_reader(user=None):
 	return role_reads("Card Monthly Card")
 
 
+def period_runs_reader():
+	"""The user's roles read Card Period Run (DocPerm, not only own records): the Card Mobile period close."""
+	from card.report_access import role_reads
+
+	return role_reads("Card Period Run")
+
+
 def has_app_permission(require_employee=True):
 	"""Apps screen entry and page gate for Card Mobile: a Card portal role and, unless told
 	otherwise, an Active Employee; or a catalog viewer (no Employee needed)."""
@@ -102,6 +109,8 @@ def get_session_context():
 		"employee": active_employee(user),
 		"catalog_only": catalog_only(user),
 		"monthly_cards": monthly_cards_reader(),
+		# FR-210: the user's roles read Card Period Run in Desk (the period close screens)
+		"period_runs": period_runs_reader(),
 		"card_version": card.__version__,
 	}
 

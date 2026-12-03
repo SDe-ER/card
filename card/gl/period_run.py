@@ -89,6 +89,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, cstr, flt, get_last_day, getdate, now_datetime
 
 from card import transport_costs as tc
+from card.approval_period import check_period_close_allowed
 from card.cancel_reason import _refuse_changes
 from card.constants import CUSTOMER_BILLING_DIRECTIONS, SUPPLIER_BILLING_DIRECTIONS
 from card.daily_log import _add_preparers, _has_any_role
@@ -847,7 +848,9 @@ def prepare_run(doc: Document) -> None:
 
 
 def record_submitter(doc: Document) -> None:
-	"""before_submit: the submitter is a preparer."""
+	"""before_submit: FR-210, a run is closed only after its month has ended (``card.approval_period``, the card
+	approval's own rule; no role or flag skips it); the submitter is a preparer."""
+	check_period_close_allowed(doc)
 	doc.submitted_by = frappe.session.user
 
 
@@ -893,6 +896,7 @@ def check_transition(doc: Document) -> None:
 
 
 def _approve(doc: Document) -> None:
+	check_period_close_allowed(doc)
 	state = check_current(doc)
 	if not state.current:
 		frappe.throw(

@@ -15,6 +15,29 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile: the period close (Card Period Run) with Desk parity, and one shared month-end rule (issue #367,
+  FR-210).** A user whose roles read Card Period Run in Desk (Card Manager, Accounts Manager, System Manager) opens
+  **Period close** from the monthly cards screen (`/cdms/period-runs`): the list with the Desk filters, one run with its
+  summary, whether its source documents changed since it was built, and the actions Desk offers that user: prepare
+  (or build again) the draft run of a company-month, close it (submit), approve, return with a reason, cancel, amend a
+  cancelled run and delete a draft (System Manager). New `card/mobile_period_runs.py`: GET `get_run_access`,
+  `list_runs`, `get_run`; POST `prepare_run`, `submit_run`, `approve_run`, `return_run`, `cancel_run`, `amend_run`,
+  `delete_run`. Each action calls the controller path Desk calls (`card.gl.period_run.build_run`, `submit`, a save of
+  `approval_status`, `cancel`), so the approver roles, the stale-run check, the preparer rule (creator-never-approves,
+  Warn or Refuse) and the company scope run unchanged; no `ignore_permissions`. Totals and amounts reach only a role
+  that reads permlevel 1 of the run. A Card Operator, Card Supervisor, Card User or Accounts User has no entry point.
+  **Behaviour change in Desk (the Owner's guardrail):** a Card Period Run can no longer be closed (submitted) or
+  approved before its accounting month has ended in Riyadh. The rule is the card approval's own
+  (`card.approval_period`, now `check_period_close_allowed`), enforced in the run's controller (`before_submit` and the
+  approval), so it holds for the Desk form, REST, bulk and the phone alike; no role, System Manager and Administrator
+  included, and no flag skips it. A draft can still be prepared and saved before the month ends; returning a run is not a
+  close. A run submitted before this change keeps its state; only a further approval waits for the month end. Impact:
+  permissions: none widened (no DocPerm, role or permlevel change; the session context gets `period_runs`); accounting:
+  none (a run is a review record and writes no document; posting the month stays in Desk); data: none, no patch; API: 10
+  new whitelisted methods (matrix rows added). Rollback: revert the pull request and rebuild Card Mobile; no data change
+  to undo. Not exposed in the app: none of the Desk actions of the run posts or submits an accounting document.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

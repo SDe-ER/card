@@ -70,6 +70,30 @@ def check_card_approval_allowed(doc, today: date | None = None):
 		)
 
 
+def period_close_refused_message(year, month) -> str:
+	return (
+		_(
+			"A period run cannot be closed before the end of its accounting month. You may prepare the run and save it as a draft until the month ends."
+		)
+		+ " "
+		+ _("Earliest permitted close date: {0}").format(
+			frappe.utils.formatdate(earliest_approval_date(year, month))
+		)
+	)
+
+
+def check_period_close_allowed(doc, today: date | None = None):
+	"""FR-210: the one month-end rule for a Card Period Run. Refuse its close (submit, and the approval of a
+	submitted run) before its month has ended in Riyadh. Same clock, same end-of-month date and same error class as
+	the card approval; no role is exempt, Administrator included, and no flag skips it."""
+	if not month_ended(doc.year, doc.month, today):
+		frappe.throw(
+			period_close_refused_message(doc.year, doc.month),
+			ApprovalBeforeMonthEndError,
+			title=_("Close before month end"),
+		)
+
+
 def before_submit(doc, method=None):
 	"""doc_events ``before_submit`` of Card Monthly Card (first in the list): every submit is an approval."""
 	check_card_approval_allowed(doc)

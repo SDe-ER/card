@@ -18,7 +18,13 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-03 — Close the period from the phone, and a period cannot be closed before its month ends.** A user who can
+  read the Card Period Run in Desk (Card Manager, Accounts Manager, System Manager) can now prepare, close, approve,
+  return, cancel and amend it in Card Mobile, with the same permissions and the same rules as Desk. **This also changes
+  Desk:** a period run can no longer be closed or approved before the accounting month has ended, for every role and
+  from every screen, System Manager included; a draft can still be prepared during the month. No role or permission is
+  added. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+  See [Card Mobile](/card/features/card-mobile/#period-close).
 
 ## v4.19.0 — 2026-12-01
 

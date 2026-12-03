@@ -11612,3 +11612,113 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: frontend/src/pages/PeriodRuns.vue (issue #367, FR-210)
+
+msgctxt "Card Mobile"
+msgid "Period close"
+msgstr "إقفال الفترة"
+
+msgctxt "Card Mobile"
+msgid "Prepare a period run"
+msgstr "تجهيز إقفال فترة"
+
+msgctxt "Card Mobile"
+msgid "Prepare"
+msgstr "تجهيز"
+
+msgctxt "Card Mobile"
+msgid "Period run"
+msgstr "إقفال الفترة"
+
+msgctxt "Card Mobile"
+msgid "Version"
+msgstr "الإصدار"
+
+msgctxt "Card Mobile"
+msgid "Source documents"
+msgstr "المستندات المصدر"
+
+msgctxt "Card Mobile"
+msgid "Supplier total"
+msgstr "إجمالي الموردين"
+
+msgctxt "Card Mobile"
+msgid "Customer total"
+msgstr "إجمالي العملاء"
+
+msgctxt "Card Mobile"
+msgid "No period runs for this period."
+msgstr "لا توجد إقفالات لهذه الفترة."
+
+msgctxt "Card Mobile"
+msgid "Build again"
+msgstr "إعادة البناء"
+
+msgctxt "Card Mobile"
+msgid "Close the period"
+msgstr "إقفال الفترة"
+
+msgctxt "Card Mobile"
+msgid "Approve period run"
+msgstr "اعتماد إقفال الفترة"
+
+msgctxt "Card Mobile"
+msgid "Return period run"
+msgstr "إرجاع إقفال الفترة"
+
+msgctxt "Card Mobile"
+msgid "Cancel the period run"
+msgstr "إلغاء إقفال الفترة"
+
+msgctxt "Card Mobile"
+msgid "Close this period?"
+msgstr "إقفال هذه الفترة؟"
+
+msgctxt "Card Mobile"
+msgid "Submitting the period run closes it. Its snapshot is frozen and goes to the approver."
+msgstr "اعتماد التقديم يقفل الفترة. تُجمَّد اللقطة وتذهب إلى المعتمِد."
+
+msgctxt "Card Mobile"
+msgid "Approve this period run?"
+msgstr "اعتماد إقفال هذه الفترة؟"
+
+msgctxt "Card Mobile"
+msgid "Delete this draft period run?"
+msgstr "حذف مسودة إقفال الفترة هذه؟"
+
+msgctxt "Card Mobile"
+msgid "The source documents of this period run are unchanged since it was built."
+msgstr "المستندات المصدر لإقفال هذه الفترة لم تتغير منذ بنائه."
+
+msgctxt "Card Mobile"
+msgid "The source documents of this period run changed after it was built; cancel and amend it to build a new version."
+msgstr "تغيّرت المستندات المصدر لإقفال هذه الفترة بعد بنائه؛ ألغِه وعدّله لبناء إصدار جديد."
+
+msgctxt "Card Mobile"
+msgid "Returned"
+msgstr "مُرجع"
+
+#: card/mobile_period_runs.py
+msgid "A period run cannot be closed before the end of its accounting month. You may prepare the run and save it as a draft until the month ends."
+msgstr "لا يمكن إقفال الفترة قبل نهاية شهرها المحاسبي. يمكنك تجهيز الإقفال وحفظه كمسودة حتى ينتهي الشهر."
+
+#: card/mobile_period_runs.py
+msgid "Earliest permitted close date: {0}"
+msgstr "أول تاريخ مسموح للإقفال: {0}"
+
+#: card/mobile_period_runs.py
+msgid "Close before month end"
+msgstr "إقفال قبل نهاية الشهر"
+
+#: card/mobile_period_runs.py
+msgid "Only a cancelled period run is amended."
+msgstr "لا يُعدَّل إلا إقفال فترة ملغى."
+
+#: card/mobile_period_runs.py
+msgid "Period run {0} was already amended."
+msgstr "إقفال الفترة {0} عُدِّل من قبل."
+
+#: card/mobile_period_runs.py
+msgid "Only a draft period run is deleted."
+msgstr "لا يُحذف إلا مسودة إقفال الفترة."

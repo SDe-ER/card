@@ -44,6 +44,7 @@ sidebar:
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_period_runs`](#card-mobile-period-runs) | 10 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -354,6 +355,22 @@ sidebar:
 | `card.mobile_notifications.get_unread_count` | GET | لا يوجد |
 | `card.mobile_notifications.mark_read` | POST | `name: str` |
 | `card.mobile_notifications.mark_all_read` | POST | لا يوجد |
+
+
+<h2 id="card-mobile-period-runs"><code>card.mobile_period_runs</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_period_runs.get_run_access` | GET | لا يوجد |
+| `card.mobile_period_runs.list_runs` | GET | `company: str \| None = None`<br/>`year: int \| None = None`<br/>`month: str \| None = None`<br/>`docstatus: int \| None = None`<br/>`approval_status: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_period_runs.get_run` | GET | `name: str` |
+| `card.mobile_period_runs.prepare_run` | POST | `company: str`<br/>`month: str`<br/>`year: str` |
+| `card.mobile_period_runs.submit_run` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.approve_run` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.return_run` | POST | `name: str`<br/>`reason: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.cancel_run` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.amend_run` | POST | `name: str` |
+| `card.mobile_period_runs.delete_run` | POST | `name: str` |
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>
