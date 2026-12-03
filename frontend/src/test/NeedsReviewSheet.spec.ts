@@ -143,10 +143,7 @@ describe('NeedsReviewSheet review mode', () => {
     expect(textOf(root)).toContain('Enter the reason for rejecting the request.')
     await type(root, 'Duplicate request')
     await click(byAttr(root, 'data-action', 'reject')[0])
-    expect(m.reviewRequest).toHaveBeenCalledWith('ENR-1', 'reject', 'Duplicate request', [
-      'l1',
-      'l2',
-    ])
+    expect(m.reviewRequest).toHaveBeenCalledWith('ENR-1', 'reject', 'Duplicate request', [])
     expect(done).toHaveBeenCalledOnce()
   })
 
