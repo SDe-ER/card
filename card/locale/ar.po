@@ -11652,3 +11652,8 @@ msgstr "PDF"
 msgctxt "Card Mobile"
 msgid "No rows for this period."
 msgstr "لا توجد صفوف لهذه الفترة."
+
+#: frontend/src/pages/Statements.vue
+msgctxt "Card Mobile"
+msgid "Select date"
+msgstr "اختر التاريخ"

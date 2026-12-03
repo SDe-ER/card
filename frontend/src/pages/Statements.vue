@@ -242,8 +242,20 @@ const tileText = (value: unknown, datatype?: string) =>
         />
         <FormControl v-model="toYear" type="number" size="md" :label="__('To year')" />
         <template v-if="kind === 'supplier'">
-          <FormControl v-model="fromDate" type="date" size="md" :label="__('From date')" />
-          <FormControl v-model="toDate" type="date" size="md" :label="__('To date')" />
+          <FormControl
+            v-model="fromDate"
+            type="date"
+            size="md"
+            :label="__('From date')"
+            :placeholder="__('Select date', [], 'Card Mobile')"
+          />
+          <FormControl
+            v-model="toDate"
+            type="date"
+            size="md"
+            :label="__('To date')"
+            :placeholder="__('Select date', [], 'Card Mobile')"
+          />
         </template>
         <FormControl
           v-model="includeDraft"
