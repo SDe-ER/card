@@ -44,6 +44,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_statements`](#card-mobile-statements) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -494,6 +495,21 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
+
+
+<h2 id="card-mobile-statements"><code>card.mobile_statements</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_statements.get_statement_access` | GET | none |
+| `card.mobile_statements.search_parties` | GET | `kind: str`<br/>`txt: str \| None = None`<br/>`company: str \| None = None`<br/>`start: int = 0` |
+| `card.mobile_statements.get_statement` | GET | `kind: str`<br/>`filters: str \| dict \| None = None` |
+| `card.mobile_statements.download_statement_pdf` | POST | `kind: str`<br/>`filters: str \| dict \| None = None` |
+
+- `get_statement_access` — What the Statements screen needs: which statements the user may run, the companies he may see and the Desk defaults of the report filters. A user who may run neither is refused (no menu entry either).
+- `search_parties` — One page of customers or suppliers for the picker: the Desk link query of the report (``card.api``), so a party shows only when it has a card in a company the user may see. Server search, ``PAGE_MAX`` rows a page; ``more`` says there is a next page.
+- `get_statement` — The statement as the report returns it (columns, rows, summary tiles, message), from the standard report run with the user's permissions, as the Desk PDF runs it.
+- `download_statement_pdf` — The statement PDF: the Desk ``download_pdf`` of the report, called as Desk calls it (the server builds the page and renders it; the response is the PDF file).
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

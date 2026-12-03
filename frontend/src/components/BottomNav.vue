@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { getSessionContext } from '../data/session'
+import { canOpen as canOpenStatements } from '../data/statements'
 import { __ } from '../i18n'
 
 const profile = {
@@ -20,6 +21,11 @@ const cardsItem = {
   icon: 'lucide-calendar-days',
   label: __('Monthly cards', [], 'Card Mobile'),
 }
+const statementsItem = {
+  to: { name: 'Statements' },
+  icon: 'lucide-file-text',
+  label: __('Statements', [], 'Card Mobile'),
+}
 // a catalog viewer (Card User) has no requests
 const catalogItem = {
   to: { name: 'Catalog' },
@@ -30,9 +36,11 @@ const catalogItem = {
 const catalogOnly = ref<boolean | null>(null)
 const monthlyCards = ref(false)
 const portalRole = ref(true)
+const statements = ref(false)
 getSessionContext()
   .then((ctx) => {
     monthlyCards.value = !!ctx?.monthly_cards
+    statements.value = canOpenStatements(ctx?.statements)
     portalRole.value = !!ctx?.roles.length
     catalogOnly.value = !!ctx?.catalog_only
   })
@@ -44,6 +52,7 @@ const items = computed(() => {
     return [
       ...(catalogOnly.value ? [catalogItem] : []),
       ...(monthlyCards.value ? [cardsItem] : []),
+      ...(statements.value ? [statementsItem] : []),
       profile,
     ]
   return operatorItems

@@ -581,6 +581,62 @@
       ],
       "fixedDate": "2026-10-28T10:00:00",
       "waitSel": "[data-testid='net-amount']"
+    },
+    {
+      "name": "pr-statements-customer-phone",
+      "path": "/cdms/statements",
+      "mobile": true,
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[data-testid=\"party\"] input, input[data-testid=\"party\"]",
+        "[role=\"option\"] button",
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows']"
+    },
+    {
+      "name": "pr-statements-customer-desktop",
+      "path": "/cdms/statements",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[data-testid=\"party\"] input, input[data-testid=\"party\"]",
+        "[role=\"option\"] button",
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows-table']"
+    },
+    {
+      "name": "pr-statements-supplier-phone",
+      "path": "/cdms/statements",
+      "mobile": true,
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[data-testid=\"kind-supplier\"]",
+        "[data-testid=\"party\"] input, input[data-testid=\"party\"]",
+        "[role=\"option\"] button",
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows']"
+    },
+    {
+      "name": "pr-statements-supplier-desktop",
+      "path": "/cdms/statements",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[data-testid=\"kind-supplier\"]",
+        "[data-testid=\"party\"] input, input[data-testid=\"party\"]",
+        "[role=\"option\"] button",
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows-table']"
     }
   ]
 }

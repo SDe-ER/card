@@ -15,6 +15,21 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile: customer and supplier statements with the Desk server logic and PDF** (issues #365 and #369,
+  FR-211; Owner decision DEC-20261130-002 phase (e)). A new **Statements** screen: a party picker with server search
+  and paging, the Desk period (months; a date range for the supplier statement) and the include-drafts option, the
+  rows exactly as the report returns them (a table on a wide screen) and a **PDF** button. New module
+  `card/mobile_statements.py`: `get_statement_access`, `search_parties` and `get_statement` (GET) and
+  `download_statement_pdf` (POST). Nothing is calculated again: the rows come from the standard report run
+  (`frappe.desk.query_report.run` on `Equipment Customer Statement` and `Equipment Supplier Statement`, the call Desk
+  makes) and the PDF is the Desk `download_pdf` of each report, called by its public entry point, so a later change
+  of the PDF layout reaches the phone without a change here. Permissions: the Desk rule only (`get_report_doc`:
+  report roles and the report right on Card Monthly Card; company by `resolve_company`; Link filter values; money
+  level of the report); a user who may run neither statement gets a refusal and no menu entry (`statements` in
+  `get_session_context`). No schema, role, DocPerm or patch change; no write; the PDF writes the one Access Log row
+  Desk writes. Rollback: revert the commit and rebuild Card Mobile; nothing is stored.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by
