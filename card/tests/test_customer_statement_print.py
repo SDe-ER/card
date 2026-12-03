@@ -118,7 +118,9 @@ class TestCustomerStatementPrint(IntegrationTestCase):
 		self.assertIn("card_statement_print_choices(this.print_settings)", screen)
 		# code review F1: the PDF dialog always opens on "Landscape", so its orientation is no choice and never
 		# reaches the server (the portrait A4 statement stays portrait); the print page sends its own orientation
-		self.assertIn("function card_statement_print_choices(print_settings, with_orientation = true) {", screen)
+		self.assertIn(
+			"function card_statement_print_choices(print_settings, with_orientation = true) {", screen
+		)
 		self.assertIn("if (with_orientation && s.orientation) choices.orientation = s.orientation;", screen)
 		self.assertIn("{ filters, ...card_statement_print_choices(print_settings, false) },", screen)
 		self.assertIn('if (has_value("stopped_hours"))', template)
