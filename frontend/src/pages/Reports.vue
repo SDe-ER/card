@@ -16,6 +16,7 @@ import {
   initialValues,
   missingRequired,
   isSearch,
+  messageLines,
   PAGE,
   shownCount,
   visibleColumns,
@@ -236,9 +237,14 @@ const tileText = (value: unknown, datatype?: string) =>
       <StateView v-if="error" :kind="errorState" :message="error" retry @retry="run" />
       <SkeletonRows v-else-if="loading" />
       <template v-else-if="result">
-        <p v-if="result.message" class="rounded-card bg-card-section p-3 text-sm" dir="auto">
-          {{ result.message }}
-        </p>
+        <div
+          v-if="messageLines(result.message).length"
+          class="space-y-1 rounded-card bg-card-section p-3 text-sm"
+          dir="auto"
+          data-testid="message"
+        >
+          <p v-for="(line, i) in messageLines(result.message)" :key="i">{{ line }}</p>
+        </div>
         <ul v-if="result.summary.length" class="grid grid-cols-2 gap-2 lg:grid-cols-4">
           <li
             v-for="tile in result.summary"

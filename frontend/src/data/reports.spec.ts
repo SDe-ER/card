@@ -9,6 +9,7 @@ import {
   canOpen,
   initialValues,
   isSearch,
+  messageLines,
   missingRequired,
   PAGE,
   shownCount,
@@ -131,6 +132,15 @@ describe('report rows', () => {
     expect(shownCount(1, 300)).toBe(PAGE)
     expect(shownCount(2, 70)).toBe(70)
     expect(shownCount(1, 3)).toBe(3)
+  })
+
+  it('a report message shows as plain lines, never as markup', () => {
+    expect(messageLines('One.<br>Two.<br/>Three <b>bold</b><script>x</script>')).toEqual([
+      'One.',
+      'Two.',
+      'Three boldx',
+    ])
+    expect(messageLines(null)).toEqual([])
   })
 
   it('the menu entry follows the server flag', () => {

@@ -8,14 +8,7 @@ import type { StatementColumn, SummaryTile } from './statements'
 const M = 'card.mobile_reports.'
 
 export type FilterType =
-  | 'Company'
-  | 'Project'
-  | 'Link'
-  | 'Select'
-  | 'Date'
-  | 'Int'
-  | 'Float'
-  | 'Check'
+  'Company' | 'Project' | 'Link' | 'Select' | 'Date' | 'Int' | 'Float' | 'Check'
 
 export interface SelectOption {
   value: string
@@ -134,6 +127,21 @@ export const isSearch = (f: ReportFilter) => f.fieldtype === 'Link' || f.fieldty
 
 // the columns the screen draws: hidden ones are left out
 export const visibleColumns = (columns: StatementColumn[]) => columns.filter((c) => !c.hidden)
+
+// A report message is Desk HTML (line breaks as <br>). It is shown as plain text lines: breaks become lines and every
+// other tag is dropped, repeated until nothing is left (Vue escapes the rest).
+export function messageLines(message: string | null | undefined): string[] {
+  let text = String(message ?? '').replace(/<br\s*\/?>/gi, '\n')
+  let previous
+  do {
+    previous = text
+    text = text.replace(/<[^>]*>/g, '')
+  } while (text !== previous)
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+}
 
 // How many rows the screen shows: a page at a time of the rows the server sent
 export const PAGE = 50
