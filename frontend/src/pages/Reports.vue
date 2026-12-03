@@ -43,6 +43,7 @@ const loading = ref(false)
 const csvBusy = ref(false)
 const error = ref('')
 const csvError = ref('')
+const moreError = ref('')
 const errorState = ref<StateKind>('error')
 let ask = 0
 
@@ -84,6 +85,7 @@ function drop() {
   page.value = 1
   error.value = ''
   csvError.value = ''
+  moreError.value = ''
 }
 
 function choose(name: string) {
@@ -124,6 +126,7 @@ async function showMore() {
   if (wanted > current.rows.length && current.more) {
     const id = ask
     loadingMore.value = true
+    moreError.value = ''
     try {
       const next = await getReport(current.report, shown.value, current.rows.length)
       if (id !== ask || result.value !== current) return
@@ -131,7 +134,7 @@ async function showMore() {
       current.more = next.more
       current.total = next.total
     } catch (e) {
-      if (id === ask) csvError.value = errorText(e)
+      if (id === ask) moreError.value = errorText(e)
       return
     } finally {
       if (id === ask) loadingMore.value = false
@@ -366,6 +369,9 @@ const tileText = (value: unknown, datatype?: string) =>
             data-testid="more"
             @click="showMore"
           />
+          <p v-if="moreError" class="text-sm text-status-bad-fg" data-testid="more-error">
+            {{ moreError }}
+          </p>
           <!-- the Desk total row is the total of ALL rows of the report, so it says so, whatever is on screen -->
           <section
             v-if="result.total_row"

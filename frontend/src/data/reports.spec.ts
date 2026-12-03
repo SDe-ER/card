@@ -182,6 +182,16 @@ describe('wiring', () => {
     expect(pageSource).not.toContain('result.capped')
   })
 
+  it('a failed "Show more" shows in its own error line, never in the CSV one', () => {
+    const body = pageSource.slice(
+      pageSource.indexOf('async function showMore'),
+      pageSource.indexOf('async function csv'),
+    )
+    expect(body).toContain('moreError.value = errorText(e)')
+    expect(body).not.toContain('csvError')
+    expect(pageSource).toContain('data-testid="more-error"')
+  })
+
   it('"Load more" of a search pages the text of the list on screen, not the picked label', () => {
     expect(searchSource).toContain('fetchPage(query, options.length)')
     expect(searchSource).toMatch(/if \(!start\) query = next/)
