@@ -44,6 +44,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_period_runs`](#card-mobile-period-runs) | 10 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -494,6 +495,33 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
+
+
+<h2 id="card-mobile-period-runs"><code>card.mobile_period_runs</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_period_runs.get_run_access` | GET | none |
+| `card.mobile_period_runs.list_runs` | GET | `company: str \| None = None`<br/>`year: int \| None = None`<br/>`month: str \| None = None`<br/>`docstatus: int \| None = None`<br/>`approval_status: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_period_runs.get_run` | GET | `name: str` |
+| `card.mobile_period_runs.prepare_run` | POST | `company: str`<br/>`month: str`<br/>`year: str` |
+| `card.mobile_period_runs.submit_run` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.approve_run` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.return_run` | POST | `name: str`<br/>`reason: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.cancel_run` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_period_runs.amend_run` | POST | `name: str` |
+| `card.mobile_period_runs.delete_run` | POST | `name: str`<br/>`modified: str \| None = None` |
+
+- `get_run_access` — Whether the signed-in user gets the period close screens and what the roles allow (the screen only draws it; every write endpoint checks again). Reads only.
+- `list_runs` — The period runs the user may read, newest period first, as Desk's list shows them (``{"rows", "start", "page_length", "has_more"}``). The totals are in a row only for a user who reads permlevel 1. Reads only.
+- `get_run` — One period run as Desk's form loads it for this user, whether its source documents changed since it was built (``period_run.run_state``, what the form's headline shows), and the actions the user may take. Reads only.
+- `prepare_run` — Desk's New period run and its draft Save: ``card.gl.period_run.build_run`` (Card Manager or System Manager; create or write on the run and the company scope as Desk). Builds the draft run of the company-month, or builds the existing draft again, from the live source documents.
+- `submit_run` — Desk's Submit, the period close: the controller refuses it before the month ends (``card.approval_period``), records the submitter as a preparer and keeps the snapshot.
+- `approve_run` — Desk's "Approve period run" (Accounts Manager, System Manager): refused before the month ends, for a stale run, and for a preparer when the self-approval rule is Refuse (a warning when it is Warn only).
+- `return_run` — Desk's "Return period run" (Accounts Manager, System Manager) with its mandatory reason.
+- `cancel_run` — Desk's Cancel: Frappe's cancel right on the run; ``check_cancel`` keeps the approval and refuses a cancel of a still valid approval by anyone but an approver.
+- `amend_run` — Desk's Amend of a cancelled run: a new draft that copies it (``amended_from`` = the cancelled run); the server builds its snapshot, version and chain on insert as for any new run. Needs the amend right on the cancelled run and create (the insert checks it).
+- `delete_run` — Desk's Delete of a draft run (the right is the DocType's: System Manager); the version the user saw is required, so a draft rebuilt since is not deleted unseen.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

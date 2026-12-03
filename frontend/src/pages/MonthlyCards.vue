@@ -7,6 +7,7 @@ import StateView from '../components/StateView.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import TopBar from '../components/TopBar.vue'
 import { errorText } from '../data/dailyLog'
+import { getSessionContext } from '../data/session'
 import { errorKind, type StateKind } from '../data/states'
 import {
   formatAmount,
@@ -29,6 +30,8 @@ const hasMore = ref(false)
 const error = ref('')
 const kind = ref<StateKind>('error')
 const loading = ref(false)
+// issue #367: the period close is offered to the roles that read Card Period Run in Desk
+const periodRuns = ref(false)
 const now = today()
 const year = ref(String(now.year))
 const month = ref(now.month)
@@ -79,6 +82,9 @@ async function load(more = false) {
 }
 
 onMounted(async () => {
+  getSessionContext()
+    .then((ctx) => (periodRuns.value = !!ctx?.period_runs))
+    .catch(() => null)
   try {
     access.value = await getCardAccess()
     // a role without the full editor keeps its own read-only screen
@@ -97,6 +103,14 @@ const hoursLabel = (h: number) => `${formatHours(h)} ${__('Hours', [], 'Card Mob
 
 <template>
   <TopBar :title="__('Monthly cards', [], 'Card Mobile')" back>
+    <Button
+      v-if="periodRuns"
+      variant="subtle"
+      icon-left="lucide-calendar-check"
+      :label="__('Period close', [], 'Card Mobile')"
+      :route="{ name: 'PeriodRuns' }"
+      data-testid="period-close"
+    />
     <Button
       v-if="access?.create"
       variant="solid"

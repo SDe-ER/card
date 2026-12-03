@@ -145,6 +145,11 @@ async function resolve(ctx) {
   map["cmc:mine"] = ali
     ? await latest(ctx, "Card Monthly Card", { operator: ali })
     : undefined;
+  // the submitted period run of ci_period_runs.py (the Card Mobile period close shots)
+  map["cpr:oct"] = await latest(ctx, "Card Period Run", {
+    month: "10",
+    year: 2026,
+  });
   // the two fictitious invoices of ci_link_invoices.py (the Desk-button shots)
   map["si:unlinked"] = await latest(ctx, "Sales Invoice", {
     remarks: "Card demo - unlinked invoice",

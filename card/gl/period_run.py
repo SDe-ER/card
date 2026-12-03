@@ -89,6 +89,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, cstr, flt, get_last_day, getdate, now_datetime
 
 from card import transport_costs as tc
+from card.approval_period import check_period_close_allowed, month_ended
 from card.cancel_reason import _refuse_changes
 from card.constants import CUSTOMER_BILLING_DIRECTIONS, SUPPLIER_BILLING_DIRECTIONS
 from card.daily_log import _add_preparers, _has_any_role
@@ -613,10 +614,15 @@ def check_current(run: Document, for_update: bool = False) -> frappe._dict:
 	)
 
 
-def _approval_valid(run: Document, state: frappe._dict | None = None) -> bool:
+def _approval_valid(run: Document, state: frappe._dict | None = None, month_rule: bool = True) -> bool:
+	"""An approval counts only for a submitted, approved, current run of a month that has ended (FR-210): a run
+	closed or approved before the month-end rule existed, or by a direct write, is never a valid close of a current or
+	future month. ``month_rule=False`` is for the cancel guard only: a run approved early stays protected from a
+	cancel by anyone but an approver."""
 	state = state or check_current(run)
 	return bool(
-		run.docstatus == 1
+		(not month_rule or month_ended(run.year, run.month))
+		and run.docstatus == 1
 		and run.approval_status == APPROVED
 		and cint(run.approved_version) == cint(run.version)
 		and run.approved_hash
@@ -846,8 +852,25 @@ def prepare_run(doc: Document) -> None:
 	doc.built_on = now_datetime()
 
 
+def check_close_allowed(doc: Document) -> None:
+	"""FR-210: a run is closed or approved only after its month has ended (``card.approval_period``, the card
+	approval's own rule: one clock, one date, no role test). It runs in ``before_submit`` and ``_approve``, and again
+	in ``on_submit`` and ``on_update_after_submit``, which a server caller's ``flags.ignore_validate`` does not skip
+	(Frappe returns before ``before_submit`` and ``before_update_after_submit`` when it is set)."""
+	check_period_close_allowed(doc)
+
+
+def check_approval_month(doc: Document) -> None:
+	"""on_update_after_submit: the approval written by this save (the status became Approved) is refused before the
+	month ends, even when ``flags.ignore_validate`` skipped ``check_transition``."""
+	before = doc.get_doc_before_save()
+	if doc.approval_status == APPROVED and not (before and before.approval_status == APPROVED):
+		check_close_allowed(doc)
+
+
 def record_submitter(doc: Document) -> None:
-	"""before_submit: the submitter is a preparer."""
+	"""before_submit: the month-end rule (``check_close_allowed``); the submitter is a preparer."""
+	check_close_allowed(doc)
 	doc.submitted_by = frappe.session.user
 
 
@@ -893,6 +916,7 @@ def check_transition(doc: Document) -> None:
 
 
 def _approve(doc: Document) -> None:
+	check_close_allowed(doc)
 	state = check_current(doc)
 	if not state.current:
 		frappe.throw(
@@ -960,7 +984,7 @@ def check_cancel(doc: Document) -> None:
 	_refuse_changes(doc, doc.get_latest(), neutral=True)
 	if stored.approval_status == APPROVED and not _has_any_role(APPROVER_ROLES):
 		run = frappe.get_doc(DOCTYPE, doc.name)
-		if _approval_valid(run):
+		if _approval_valid(run, month_rule=False):
 			frappe.throw(
 				_("This period run is approved and still current; only Accounts Manager may cancel it."),
 				frappe.PermissionError,

@@ -38,6 +38,7 @@ from frappe import _
 from frappe.query_builder import Order
 from frappe.utils import cint, cstr
 
+from card.approval_period import month_ended, period_close_refused_message
 from card.settings import company_setting
 
 DOCTYPE = "Card Period Run"
@@ -104,6 +105,9 @@ def status_refusal(company: str, month, year, run) -> str | None:
 		return _(
 			"Period run {0} for {1}/{2} is waiting for an accountant's approval; posting needs an approved period run."
 		).format(run.name, month, year)
+	if not month_ended(run.year, run.month):
+		# FR-210: an approval given before the month ended (before the rule existed) is not a valid close
+		return period_close_refused_message(run.year, run.month)
 	if not (
 		cint(run.approved_version) == cint(run.version)
 		and run.approved_hash

@@ -61,6 +61,19 @@ export const router = createRouter({
       meta: { monthlyCards: true, wide: true },
       component: () => import('./pages/MonthlyCardForm.vue'),
     },
+    // issue #367 (FR-210): the period close of a user who reads Card Period Run in Desk (list, run, actions)
+    {
+      path: '/period-runs',
+      name: 'PeriodRuns',
+      meta: { periodRuns: true, wide: true },
+      component: () => import('./pages/PeriodRuns.vue'),
+    },
+    {
+      path: '/period-runs/:name',
+      name: 'PeriodRunView',
+      meta: { periodRuns: true, wide: true },
+      component: () => import('./pages/PeriodRunView.vue'),
+    },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
     // issue #358: management view, reviewers only (the server refuses everyone else too)
     {
@@ -146,6 +159,8 @@ router.beforeEach(async (to) => {
   if (!ctx && !sessionUser()) return { name: 'Login' }
   // whoever reads Monthly Cards in Desk opens them here, with or without an Employee or a portal role
   if (to.meta.monthlyCards && ctx?.monthly_cards) return true
+  // whoever reads Card Period Run in Desk opens the period close (the server decides every call)
+  if (to.meta.periodRuns && ctx?.period_runs) return true
   if (ctx?.catalog_only) return CATALOG_ONLY_PAGES.includes(String(to.name)) || { name: 'Catalog' }
   if (!ctx || !canEnter(ctx, !!to.meta.reviewer || !!to.meta.reviewerOk))
     return { name: 'NoAccess' }

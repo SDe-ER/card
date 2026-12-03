@@ -16,8 +16,15 @@ class CardPeriodRun(Document):
 	def before_submit(self):
 		period_run.record_submitter(self)
 
+	def on_submit(self):
+		# FR-210: the month-end rule again where ``flags.ignore_validate`` does not reach (it skips before_submit)
+		period_run.check_close_allowed(self)
+
 	def before_update_after_submit(self):
 		period_run.check_transition(self)
+
+	def on_update_after_submit(self):
+		period_run.check_approval_month(self)
 
 	def before_cancel(self):
 		period_run.check_cancel(self)

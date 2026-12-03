@@ -272,6 +272,27 @@ Manager). A Card Operator never sees an amount, and a Card Supervisor keeps the 
 a field the user cannot read before it answers; the screen does not hide it. An Accounts Manager can read and print a
 card but not change it. Cash payments of a row are shown, and are handled in a later phase.
 
+### Period close
+
+Added after release v4.19.0. A user who can read the **Card Period Run** in Card Desk (Card Manager, Accounts Manager,
+System Manager) opens **Period close** from the **Monthly cards** screen (`/cdms/period-runs`). A phone shows one row per
+run; a wide screen shows a table. A Card Operator, Card Supervisor, Card User and Accounts User have no entry point.
+
+| Action | Who and when |
+|---|---|
+| Prepare | Card Manager, System Manager: builds the draft run of a company and a month from its submitted cards, diesel fills and transports. It may be done before the month ends. **Build again** refreshes a draft |
+| Close the period | A draft run, a user with the submit right (Card Manager, Accounts Manager, System Manager). **Refused before the accounting month has ended, for every role** |
+| Approve | Accounts Manager, System Manager, a submitted run. Also refused before the month ends. Refused when the source documents changed since the run was built, and when the user prepared the run and the rule is **Refuse** (with **Warn only** the approval is marked for review) |
+| Return | Accounts Manager, System Manager: sends a submitted run back with a reason. It is final; a new version is a cancel and amend |
+| Cancel | A submitted run. A run whose approval is still valid is cancelled by an approver only |
+| Amend | A cancelled run that was not amended yet (Card Manager, System Manager): a new draft with the next version |
+| Delete | A draft run, System Manager only |
+
+The month-end rule is one rule in the server for Desk and phone: a period run is not closed or approved before the end of
+its accounting month (Riyadh time), and no role can skip it. A period run is a review record: it writes no invoice and no
+ledger entry, and posting the month stays in Card Desk. The supplier and customer totals appear only to a role that reads
+them in Desk.
+
 ### Diesel of one machine
 
 Open a machine from **Fleet** (review roles) or from your own machine list on the home screen to see its **Diesel**

@@ -12,6 +12,8 @@ export interface SessionContext {
   catalog_only: boolean
   // the user's roles read Card Monthly Card in Desk: the monthly cards screens (phase a)
   monthly_cards?: boolean
+  // the user's roles read Card Period Run in Desk: the period close screens (FR-210)
+  period_runs?: boolean
   card_version: string
 }
 
