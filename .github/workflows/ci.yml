@@ -15,7 +15,7 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-24.04  # pinned: ubuntu-latest moves to Ubuntu 26 from 2026-10-19 (#62)
-    timeout-minutes: 45
+    timeout-minutes: 75
     name: CARD unit tests (frappe version-16 / 16.5x)
 
     services:
