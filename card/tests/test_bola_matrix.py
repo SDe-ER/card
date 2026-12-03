@@ -662,6 +662,7 @@ CASES = {
 		isolation="card.report_access.permitted_companies for the report's DocType (Company User Permission); a company the user may not see is refused",
 		effects="None (the CSV is the response)",
 		cross=lambda c: {"report": "Equipment Diesel Consumption", "filters": {"company": c.B}},
+		own=lambda c: {"report": "Equipment Diesel Consumption", "filters": {"company": c.A}},
 		denied=((), ("Card Operator",), ("Card User",), ("Accounts User",)),
 	),
 	"card.mobile_reports.search_filter_values": Case(

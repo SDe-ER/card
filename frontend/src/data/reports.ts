@@ -8,7 +8,14 @@ import type { StatementColumn, SummaryTile } from './statements'
 const M = 'card.mobile_reports.'
 
 export type FilterType =
-  'Company' | 'Project' | 'Link' | 'Select' | 'Date' | 'Int' | 'Float' | 'Check'
+  | 'Company'
+  | 'Project'
+  | 'Link'
+  | 'Select'
+  | 'Date'
+  | 'Int'
+  | 'Float'
+  | 'Check'
 
 export interface SelectOption {
   value: string
