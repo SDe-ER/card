@@ -361,12 +361,13 @@ own permissions and returns its rows. Nothing is calculated again on the phone.
 |---|---|
 | Report picker | Lists only the Card reports you may run in Desk (the report roles, any "Role Permission for Page and Report" setting and the report right on the report's DocType). A report you cannot run in Desk is not listed and the server refuses it |
 | Filters | The form is drawn from the filters of the chosen report, with the same names and the same starting values as Desk: company, project, equipment and other searches, choices, dates, numbers and tick boxes |
-| Result | The Desk summary figures, a table on a wide screen and one block per row on a phone, and the Desk total row when the report has one. A note says "Showing N of M rows"; one answer carries at most 300 rows, so narrow the filters when the report has more |
-| CSV | The same CSV export as the Export button of the report in Desk. It shows only for a user who holds the export right on the report's DocType. There is no PDF: Desk has none for these reports (the two statements keep theirs) |
+| Result | The Desk summary figures, a table on a wide screen and one block per row on a phone, and the Desk total row when the report has one. A note says "Showing N of M rows"; the phone asks the server for 300 rows at a time and **Show more** loads the next block. The Desk total row is shown as "Total of all N rows" (the total of the whole report, not of the rows on the screen) |
+| CSV | The same CSV export as the Export button of the report in Desk, with all the rows of the report. The server first makes the same checks as for the screen, then asks Desk for the file. It shows only for a user who holds the export right on the report's DocType. There is no PDF: Desk has none for these reports (the two statements keep theirs) |
 
 Amounts follow Desk exactly, because the rows are the Desk run: a user who may not read the money level of a card gets
 the reduced columns Desk gives him, and a Card Operator never gets an amount. A company outside your permissions is
-refused by the report. The screen only reads: it posts nothing and changes no record.
+refused. A request the report cannot run (a period longer than 732 days or 24 months, a start after the end, a year outside
+2000-2100, a missing required filter) is refused with "Invalid filters". The screen only reads: it posts nothing and changes no record.
 
 Reports offered: Equipment Diesel Consumption, Operating Cost by Project, Transport Cost by Project, Equipment Meter
 Reconciliation, Equipment Downtime, Unbilled Card Work, Asset Mapping Review, Diesel Group Analysis, Diesel Variance

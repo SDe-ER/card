@@ -32,14 +32,20 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 - **Card Mobile: the Card reports with the Desk filters and permissions** (issue #369, FR-213; Owner decision
   DEC-20261130-002 phase (g); stacked on the statements of #405). A new **Reports** screen: a report picker, a filter
   form drawn from the filters of the chosen report, and the result (a table on a wide screen, one block per row on a
-  phone, "Showing N of M rows", at most 300 rows per answer). New module `card/mobile_reports.py`: `list_reports`,
-  `get_report` and `search_filter_values` (all GET), and `card/mobile_report_specs.py` (the filter definitions). The
+  phone, "Showing N of M rows"; the server answers 300 rows at a time and "Show more" asks the next block with `start`).
+  New module `card/mobile_reports.py`: `list_reports`, `get_report` and `search_filter_values` (GET) and `export_report`
+  (POST), and `card/mobile_report_specs.py` (the filter definitions). The
   picker offers only the Card reports the user may run on Desk (`get_report_doc`: report roles, "Role Permission for
   Page and Report", report right on the reference DocType) - no role list is written in the code. The rows come from
   the standard report run (`frappe.desk.query_report.run`, the call Desk makes), so every column, amount and money-level
-  reduction is the Desk answer; a Link filter value is checked as Desk checks it; the report still checks the company.
-  CSV export is the Desk function `frappe.desk.query_report.export_query`, shown only to a user who holds the export
-  right on the reference DocType; the Desk has no server PDF for these reports, so there is none. 24 reports are
+  reduction is the Desk answer; the server checks each request before the run: the filter names and types, the required
+  fields, a period of at most 732 days or 24 months that runs forwards, years 2000-2100, finite numbers, the company
+  (`permitted_companies` for the report DocType, honouring `applicable_for`) and every Link value (the check `run`
+  makes). A bad request is a clean "Invalid filters" refusal, never a server error. The Desk total row is shown as the
+  total of all rows. CSV: `export_report` (POST) makes the same checks and then calls the Desk function
+  `frappe.desk.query_report.export_query` (which checks the export right on the reference DocType); the phone no longer
+  posts to the Desk function. The Desk has no server PDF for these reports, so there is none. `get_session_context`
+  checks the menu entry with two queries and loads no Report document for a user no report names (Card Operator). 24 reports are
   offered; the two statements stay on the Statements screen; Diesel Invoice Reconciliation (MultiSelectList filter)
   and Card Settlement Status (Dynamic Link filter) are not offered. A test compares the filter definitions with each
   report's Desk JavaScript. No schema, role, DocPerm or patch change; no write. Rollback: revert the commit and rebuild

@@ -44,7 +44,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
-| [`card.mobile_reports`](#card-mobile-reports) | 3 |
+| [`card.mobile_reports`](#card-mobile-reports) | 4 |
 | [`card.mobile_statements`](#card-mobile-statements) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
@@ -503,11 +503,13 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
 | `card.mobile_reports.list_reports` | GET | none |
-| `card.mobile_reports.get_report` | GET | `report: str`<br/>`filters: str \| dict \| None = None` |
+| `card.mobile_reports.get_report` | GET | `report: str`<br/>`filters: str \| dict \| None = None`<br/>`start: int = 0` |
+| `card.mobile_reports.export_report` | POST | `report: str`<br/>`filters: str \| dict \| None = None` |
 | `card.mobile_reports.search_filter_values` | GET | `report: str`<br/>`fieldname: str`<br/>`txt: str \| None = None`<br/>`company: str \| None = None`<br/>`start: int = 0` |
 
 - `list_reports` — What the Reports screen needs: the reports the user may run on Desk with the filter form of each, the companies he may see and the company Desk would preselect. A user who may run none is refused (no menu entry either).
-- `get_report` — The report as the Desk returns it (columns, rows, summary tiles, message), run with the user's permissions. At most ``ROW_CAP`` rows; ``total`` is the number of rows the report returned and ``total_row`` the Desk total row of a report that has one.
+- `get_report` — The report as the Desk returns it (columns, rows, summary tiles, message), run with the user's permissions. At most ``ROW_CAP`` rows from row ``start`` on: ``total`` is the number of rows the report returned (the whole report, whatever the page), ``more`` says rows follow this page, and ``total_row`` is the Desk total row of a report that has one, the total of ALL rows. Each page runs the report again (the Desk has no paging either).
+- `export_report` — The CSV of the report, all its rows, as the Desk exports it. The checks are those of ``get_report``; the file is then made by ``frappe.desk.query_report.export_query`` with the checked filters, and that function refuses a user who lacks the export right on the report's DocType. Nothing is written.
 - `search_filter_values` — One page of the values a filter may take, as the Desk filter of the same field offers them: the company list, the Desk project query (``card.api.card_project_options``) or the Desk link search of the DocType under the user's own read right and User Permissions (``frappe.desk.search.search_link``). ``more`` says there is a next page. Reads only.
 
 
