@@ -4,6 +4,8 @@
 ("Crusher No.") is named "<prefix> N". The tests use their own equipment type and prefix,
 so the numbers of the site's equipment never matter. All of it is rolled back."""
 
+import contextlib
+import io
 import re
 from unittest.mock import ANY, patch
 
@@ -24,6 +26,8 @@ class TestNumberedEquipmentName(IntegrationTestCase):
 	_fixed_asset_account = test_asset_link.TestAssetLink._fixed_asset_account
 	_asset_masters = test_asset_link.TestAssetLink._asset_masters
 	_make_asset = test_asset_link.TestAssetLink._make_asset
+	_user = test_asset_link.TestAssetLink._user
+	_user_permission = test_asset_link.TestAssetLink._user_permission
 
 	@classmethod
 	def setUpClass(cls):
@@ -116,6 +120,22 @@ class TestNumberedEquipmentName(IntegrationTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "already used by equipment " + first.name):
 			second.save(ignore_permissions=True)
 		self.assertEqual(self._stored(second), self._name(2))
+
+	def test_number_already_used_names_the_equipment_only_to_a_user_who_may_read_it(self):
+		# security review S4: as the duplicate check of plate and serial numbers, a hidden equipment is not named
+		first = self._equipment()
+		spare = self._equipment()
+		hidden_from = self._user(["Card Manager"])
+		self._user_permission(hidden_from, "Card Equipment", spare.name, applicable_for="Card Equipment")
+		frappe.set_user(hidden_from)
+		with self.assertRaises(frappe.ValidationError) as refused:
+			self._equipment(equipment_name=self._name(1))
+		self.assertNotIn(first.name, str(refused.exception))
+		self.assertIn("already used by another equipment", str(refused.exception))
+		# positive control: a user who may read it is told which equipment holds the number
+		frappe.set_user(self._user(["Card Manager"]))
+		with self.assertRaisesRegex(frappe.ValidationError, "already used by equipment " + first.name):
+			self._equipment(equipment_name=self._name(1))
 
 	def test_duplicate_message_is_translated_to_arabic(self):
 		with open(frappe.get_app_path("card", "locale", "ar.po"), encoding="utf-8") as f:
@@ -240,6 +260,45 @@ class TestNumberedEquipmentName(IntegrationTestCase):
 		eq.save(ignore_permissions=True)
 		self.assertEqual(self._asset_name(asset), self._name(1))
 
+	def _linked_equipment_with_a_foreign_asset_name(self):
+		"""A numbered equipment linked to an Asset whose name is not the number: the next save of the
+		equipment by a user decides, through that user's own permissions, whether the Asset is renamed."""
+		asset = self._make_asset()
+		eq = self._equipment(**{LINK: asset})
+		self.assertEqual(self._asset_name(asset), self._name(1))
+		frappe.db.set_value("Asset", asset, "asset_name", "Renamed " + self.token)
+		comments = {"reference_doctype": "Asset", "reference_name": asset, "comment_type": "Info"}
+		return eq, asset, comments, frappe.db.count("Comment", comments)
+
+	def _save_equipment_as(self, user, eq):
+		frappe.set_user(user)
+		doc = frappe.get_doc("Card Equipment", eq.name)
+		doc.plate_no = "TST-" + frappe.generate_hash(length=6)
+		doc.save()
+		frappe.set_user("Administrator")
+
+	def test_asset_rename_follows_the_asset_permissions_of_the_real_user(self):
+		# security review S2: real roles, no patched helper
+		# a Card Manager without a role on Asset: the equipment is saved, the Asset keeps its name
+		eq, asset, comments, before = self._linked_equipment_with_a_foreign_asset_name()
+		self._save_equipment_as(self._user(["Card Manager"]), eq)
+		self.assertEqual(self._stored(eq), self._name(1))
+		self.assertEqual(self._asset_name(asset), "Renamed " + self.token)
+		self.assertEqual(frappe.db.count("Comment", comments), before)
+		# an Accounts User (write on Asset in ERPNext): the Asset takes the number, with its comment
+		eq, asset, comments, before = self._linked_equipment_with_a_foreign_asset_name()
+		self._save_equipment_as(self._user(["Card Manager", "Accounts User"]), eq)
+		self.assertEqual(self._asset_name(asset), self._name(1))
+		self.assertEqual(frappe.db.count("Comment", comments), before + 1)
+		# the same roles, limited by a User Permission to another Asset: this Asset is not theirs to edit
+		eq, asset, comments, before = self._linked_equipment_with_a_foreign_asset_name()
+		other_asset = self._make_asset()
+		limited = self._user(["Card Manager", "Accounts User"])
+		self._user_permission(limited, "Asset", other_asset, applicable_for="Asset")
+		self._save_equipment_as(limited, eq)
+		self.assertEqual(self._asset_name(asset), "Renamed " + self.token)
+		self.assertEqual(frappe.db.count("Comment", comments), before)
+
 	def test_a_type_change_to_a_numbered_type_checks_the_number(self):
 		# code review: a name that already has the form of the prefix is checked when the type becomes numbered
 		first = self._equipment()
@@ -359,3 +418,40 @@ class TestNumberedEquipmentName(IntegrationTestCase):
 		again = refresh_numbered_names_on_submitted_cards.execute()
 		self.assertEqual([row for row in again if row[1] == numbered.name], [])
 		self.assertEqual(frappe.db.count("Version", versions), versions_before + 2)
+
+	def test_patch_prints_the_count_and_card_ids_only(self):
+		# security review S3: names of equipment stay out of the migrate output
+		frappe.db.set_single_value("Card Settings", "period_lock_date", None)
+		frappe.clear_document_cache("Card Settings", "Card Settings")
+		numbered = self._rented()
+		card = self._submitted_card(numbered)
+		frappe.db.set_value(
+			"Card Monthly Card", card.name, "equipment_name", "OLD NAME " + self.token, update_modified=False
+		)
+		out = io.StringIO()
+		with contextlib.redirect_stdout(out):
+			refresh_numbered_names_on_submitted_cards.execute()
+		text = out.getvalue()
+		self.assertIn(card.name, text)
+		self.assertRegex(text, r"submitted cards updated: \d+")
+		self.assertNotIn("OLD NAME", text)
+		self.assertNotIn(self.prefix, text)
+		self.assertNotIn(numbered.equipment_name, text)
+
+	def test_patch_treats_a_prefix_of_blanks_as_no_prefix(self):
+		# code review F7: the controller reads blanks as "not numbered"; the patch does the same
+		frappe.db.set_single_value("Card Settings", "period_lock_date", None)
+		frappe.clear_document_cache("Card Settings", "Card Settings")
+		blank_type = self._type("TEST-BLANK-" + self.token)
+		frappe.db.set_value("Card Equipment Type", blank_type, "numbered_name_prefix", "   ")
+		self.assertIsNone(numbered_prefix(blank_type))
+		digits = str(int(frappe.generate_hash(length=6), 16))
+		eq = self._rented(equipment_name=digits, equipment_type=blank_type)
+		self.assertEqual(self._stored(eq), digits)
+		card = self._submitted_card(eq)
+		frappe.db.set_value(
+			"Card Monthly Card", card.name, "equipment_name", "OLD NAME", update_modified=False
+		)
+		changed = refresh_numbered_names_on_submitted_cards.execute()
+		self.assertNotIn(card.name, [row[0] for row in changed])
+		self.assertEqual(frappe.db.get_value("Card Monthly Card", card.name, "equipment_name"), "OLD NAME")

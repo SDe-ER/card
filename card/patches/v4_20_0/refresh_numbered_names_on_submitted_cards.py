@@ -14,6 +14,7 @@ from card.numbered_name import TYPE_PREFIX_FIELD, number_of
 
 def execute():
 	frappe.reload_doc("card", "doctype", "card_equipment_type")
+	# a prefix of blanks is no prefix, as in the controller (card.numbered_name.numbered_prefix)
 	prefixes = {
 		row.name: row.get(TYPE_PREFIX_FIELD).strip()
 		for row in frappe.get_all(
@@ -21,6 +22,7 @@ def execute():
 			filters={TYPE_PREFIX_FIELD: ["is", "set"]},
 			fields=["name", TYPE_PREFIX_FIELD],
 		)
+		if row.get(TYPE_PREFIX_FIELD).strip()
 	}
 	changed = []
 	for equipment in frappe.get_all(
@@ -48,8 +50,10 @@ def execute():
 			)
 			_record_version(card.name, card.equipment_name, equipment.equipment_name)
 			changed.append((card.name, equipment.name, card.equipment_name, equipment.equipment_name))
-	for card, equipment, old, new in changed:
-		print(f"card {card} ({equipment}): equipment name {old!r} -> {new!r}")
+	# the log carries the count and the card IDs only: names of equipment stay out of deploy logs (the old and
+	# the new name are in the Version of each card)
+	for card, *_rest in changed:
+		print(f"card {card}: equipment name refreshed")
 	print(f"submitted cards updated: {len(changed)}")
 	return changed
 

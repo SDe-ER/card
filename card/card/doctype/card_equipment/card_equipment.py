@@ -304,12 +304,16 @@ class CardEquipment(Document):
 						alert=True,
 					)
 			elif number in used:
-				frappe.throw(
-					_("The name {0} is already used by equipment {1}. Use another number.").format(
+				# the other equipment is named only to a user who may read it (as the duplicate check below)
+				if frappe.has_permission("Card Equipment", "read", used[number]):
+					message = _("The name {0} is already used by equipment {1}. Use another number.").format(
 						numbered_name(prefix, number), used[number]
-					),
-					title=_("Number already used"),
-				)
+					)
+				else:
+					message = _(
+						"The name {0} is already used by another equipment of this company. Use another number."
+					).format(numbered_name(prefix, number))
+				frappe.throw(message, title=_("Number already used"))
 		self.equipment_name = numbered_name(prefix, number)
 
 	def _name_is_from_asset(self, given_name):
