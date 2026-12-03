@@ -581,6 +581,57 @@
       ],
       "fixedDate": "2026-10-28T10:00:00",
       "waitSel": "[data-testid='net-amount']"
+    },
+    {
+      "name": "pr-pc-before-desk-phone",
+      "path": "/app/card-period-run/{cpr:oct}",
+      "mobile": true,
+      "fixedDate": "2026-11-05T10:00:00",
+      "waitSel": ".layout-main-section"
+    },
+    {
+      "name": "pr-pc-before-desk-desktop",
+      "path": "/app/card-period-run/{cpr:oct}",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-05T10:00:00",
+      "waitSel": ".layout-main-section"
+    },
+    {
+      "name": "pr-pc-list-phone",
+      "path": "/cdms/period-runs",
+      "mobile": true,
+      "fixedDate": "2026-11-05T10:00:00",
+      "waitSel": "[data-testid='runs']"
+    },
+    {
+      "name": "pr-pc-list-desktop",
+      "path": "/cdms/period-runs",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-05T10:00:00",
+      "waitSel": "[data-testid='runs-table']"
+    },
+    {
+      "name": "pr-pc-run-phone",
+      "path": "/cdms/period-runs/{cpr:oct}",
+      "mobile": true,
+      "fixedDate": "2026-11-05T10:00:00",
+      "waitSel": "[data-testid='run-view']"
+    },
+    {
+      "name": "pr-pc-run-desktop",
+      "path": "/cdms/period-runs/{cpr:oct}",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-05T10:00:00",
+      "waitSel": "[data-testid='run-view']"
     }
   ]
 }
