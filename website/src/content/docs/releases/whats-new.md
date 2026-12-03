@@ -23,7 +23,7 @@ per site.
   return, cancel and amend it in Card Mobile, with the same permissions and the same rules as Desk. **This also changes
   Desk:** a period run can no longer be closed or approved before the accounting month has ended, for every role and
   from every screen, System Manager included; a draft can still be prepared during the month. No role or permission is
-  added. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+  added. A period run that was approved before its month ended no longer counts as approved for Card Monthly Posting until the month has ended. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
   See [Card Mobile](/card/features/card-mobile/#period-close).
 
 ## v4.19.0 — 2026-12-01

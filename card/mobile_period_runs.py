@@ -13,7 +13,8 @@ and sees what Desk shows. Nothing here has a rule of its own:
   ``check_transition``), ``doc.cancel()`` (``check_cancel``), Desk's Amend copy and Delete of a draft. The roles,
   the preparer rule (creator-never-approves, the run's and the company's self-approval rule), the stale-run check and
   the month-end rule (``card.approval_period.check_period_close_allowed``, enforced in the controller for Desk and
-  phone alike, no role exempt) are the server's, never copied;
+  phone alike, no role exempt; it also holds against a server caller's ``flags.ignore_validate``) are the server's,
+  never copied;
 - a Card Period Run is a review record: it writes no accounting document and no GL entry, and neither does any
   endpoint here. Posting the month stays in Desk (``Card Monthly Posting``).
 
@@ -57,14 +58,9 @@ _BOOKKEEPING = {"doctype", "idx", "parent", "parenttype", "parentfield"}
 
 # ---------- who is asking ----------
 def _level_access(ptype, level):
-	"""True when the user's roles grant ``ptype`` at the given permlevel (Desk's reading of the field levels)."""
-	if frappe.session.user == "Administrator":
-		return True
-	roles = set(frappe.get_roles())
-	return any(
-		cint(p.permlevel) == level and p.get(ptype) and p.role in roles
-		for p in frappe.get_meta(DOCTYPE).permissions
-	)
+	"""True when the user may ``ptype`` at the given permlevel: the framework's own reading of the field levels, the
+	one Desk's ``period_run_status`` uses (``Meta.get_permlevel_access``)."""
+	return level in frappe.get_meta(DOCTYPE).get_permlevel_access(ptype)
 
 
 def _role_can(ptype):
@@ -107,21 +103,21 @@ def _has(ptype, doc):
 	return bool(frappe.has_permission(DOCTYPE, ptype, doc=doc))
 
 
-def _actions(doc):
-	"""What the signed-in user may do with this stored run. Every one is checked again by the server on the call."""
+def _actions(doc, current=True):
+	"""What the signed-in user may do with this stored run. Every one is checked again by the server on the call.
+	``current``: the run's source documents are unchanged (a stale run is never approved)."""
 	docstatus = cint(doc.docstatus)
 	info = eligibility(doc.year, doc.month)
 	if not info["eligible"]:
 		info["message"] = period_close_refused_message(doc.year, doc.month)
 	pending = docstatus == 1 and (doc.approval_status or period_run.PENDING) == period_run.PENDING
-	amended = bool(
-		docstatus == 2 and frappe.db.exists(DOCTYPE, {"amended_from": doc.name, "docstatus": ["<", 2]})
-	)
+	# the controller allows one active run per company-month, so a cancelled run is amended while none is active
+	amended = bool(docstatus == 2 and period_run.active_run(doc.company, doc.month, doc.year))
 	return {
 		# Desk's draft Save: the snapshot is built again from the live source documents
 		"rebuild": docstatus == 0 and _has("write", doc) and _can_prepare(),
 		"submit": docstatus == 0 and info["eligible"] and _has("submit", doc),
-		"approve": pending and info["eligible"] and _can_decide() and _has("write", doc),
+		"approve": pending and current and info["eligible"] and _can_decide() and _has("write", doc),
 		"return": pending and _can_decide() and _has("write", doc),
 		"cancel": docstatus == 1 and _has("cancel", doc),
 		"amend": docstatus == 2 and not amended and _has("amend", doc),
@@ -170,7 +166,11 @@ def _doc_payload(doc):
 def _load(name):
 	if not isinstance(name, str) or not name:
 		frappe.throw(_("Not permitted"), frappe.PermissionError)
-	return frappe.get_doc(DOCTYPE, name)
+	try:
+		return frappe.get_doc(DOCTYPE, name)
+	except frappe.DoesNotExistError:
+		# an unknown name and a run of another company answer alike (no list of the other companies' numbers)
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
 
 
 @frappe.whitelist(methods=["GET"])
@@ -216,6 +216,8 @@ def list_runs(
 				frappe.throw(_("Unsupported filter value"), frappe.ValidationError)
 		elif not isinstance(value, str):
 			frappe.throw(_("Unsupported filter value"), frappe.ValidationError)
+		elif key == "month":
+			value = period_run._month(value)  # runs store "09", never "9"
 		filters[key] = value
 	size = _bounded(page_length, DEFAULT_PAGE, 1, 100)
 	offset = _bounded(start, 0, 0, 1_000_000)
@@ -239,8 +241,8 @@ def get_run(name: str):
 	_require_access()
 	doc = _load(name)
 	doc.check_permission("read")
-	actions = _actions(doc)
 	state = period_run.run_state(doc, with_amounts=_level_access("read", 1))
+	actions = _actions(doc, current=state.current)
 	return {"doc": _doc_payload(doc), "state": state, "actions": actions}
 
 
@@ -285,6 +287,9 @@ def _decide(name, status, modified, reason=None):
 	_require_access()
 	doc = _load(name)
 	doc.check_permission("read")
+	if cint(doc.docstatus) != 1:
+		# on a draft the save would be a draft rebuild, not an approval
+		frappe.throw(_("Only a submitted period run is approved or returned."), frappe.ValidationError)
 	_check_modified(doc, modified)
 	doc.approval_status = status
 	if reason is not None:
@@ -329,8 +334,11 @@ def amend_run(name: str):
 	frappe.has_permission(DOCTYPE, "amend", doc=origin, throw=True)
 	if cint(origin.docstatus) != 2:
 		frappe.throw(_("Only a cancelled period run is amended."), frappe.ValidationError)
-	if frappe.db.exists(DOCTYPE, {"amended_from": origin.name, "docstatus": ["<", 2]}):
-		frappe.throw(_("Period run {0} was already amended.").format(origin.name), frappe.ValidationError)
+	if period_run.active_run(origin.company, origin.month, origin.year):
+		frappe.throw(
+			_("Period run {0} was already amended.").format(origin.name),
+			frappe.ValidationError,
+		)
 	doc = frappe.copy_doc(origin, ignore_no_copy=False)
 	doc.docstatus = 0
 	doc.amended_from = origin.name
@@ -339,11 +347,13 @@ def amend_run(name: str):
 
 
 @frappe.whitelist(methods=["POST"])
-def delete_run(name: str):
-	"""Desk's Delete of a draft run (the right is the DocType's: System Manager)."""
+def delete_run(name: str, modified: str | None = None):
+	"""Desk's Delete of a draft run (the right is the DocType's: System Manager); the version the user saw is
+	required, so a draft rebuilt since is not deleted unseen."""
 	_require_access()
 	doc = _load(name)
 	doc.check_permission("delete")
+	_check_modified(doc, modified)
 	if cint(doc.docstatus) != 0:
 		frappe.throw(_("Only a draft period run is deleted."), frappe.ValidationError)
 	frappe.delete_doc(DOCTYPE, name)

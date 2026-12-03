@@ -27,6 +27,7 @@ from card.tests.period_close import (
 	clock,
 )
 
+CARD_DOCTYPE = "Card Monthly Card"
 REFUSED = (frappe.PermissionError, ApprovalBeforeMonthEndError)
 # the roles that read a Card Period Run in Desk (DocPerm); no other role has an entry point
 READERS = {"Card Manager", "Accounts Manager", "System Manager"}
@@ -312,3 +313,70 @@ class TestMobilePeriodRuns(PeriodCloseBase):
 		with clock(AFTER_SEPT), self.assertRaises(frappe.PermissionError):
 			as_user(self.users["Accounts Manager"], mp.approve_run, name, self._stamp(name))
 		self.assertEqual(self._stored(name).approval_status, period_run.PENDING)
+
+	# ---------- review fixes (FR-210) ----------
+	def test_approve_and_return_refuse_a_draft_and_a_cancelled_run(self):
+		draft = self._draft_run("09", AFTER_SEPT)
+		before = frappe.db.get_value(RUN, draft, ["built_on", "edited_by", "modified"], as_dict=True)
+		with clock(AFTER_SEPT):
+			for call, args in ((mp.approve_run, ()), (mp.return_run, ("reason",))):
+				with (
+					self.subTest(call=call.__name__, state="draft"),
+					self.assertRaises(frappe.ValidationError),
+				):
+					as_user(self.users["Accounts Manager"], call, draft, *args, self._stamp(draft))
+		after = frappe.db.get_value(RUN, draft, ["built_on", "edited_by", "modified"], as_dict=True)
+		self.assertEqual(before, after)
+		submitted = self._submitted_run("10", AFTER_OCT)
+		as_user(self.users["Card Manager"], mp.cancel_run, submitted, self._stamp(submitted))
+		with clock(AFTER_OCT):
+			for call, args in ((mp.approve_run, ()), (mp.return_run, ("reason",))):
+				with (
+					self.subTest(call=call.__name__, state="cancelled"),
+					self.assertRaises(frappe.ValidationError),
+				):
+					as_user(self.users["Accounts Manager"], call, submitted, *args, self._stamp(submitted))
+
+	def test_delete_needs_the_version_the_user_saw(self):
+		name = self._draft_run("09", AFTER_SEPT)
+		with self.assertRaises(frappe.TimestampMismatchError):
+			as_user(self.users["System Manager"], mp.delete_run, name, "2000-01-01 00:00:00")
+		self.assertTrue(frappe.db.exists(RUN, name))
+		as_user(self.users["System Manager"], mp.delete_run, name, self._stamp(name))
+		self.assertFalse(frappe.db.exists(RUN, name))
+
+	def test_an_unknown_name_and_a_forbidden_name_answer_alike(self):
+		with self.assertRaises(frappe.PermissionError):
+			as_user(self.users["Card Manager"], mp.get_run, "CPR-NOT-THERE")
+
+	def test_a_stale_run_offers_no_approve(self):
+		name = self._submitted_run("09", AFTER_SEPT)
+		frappe.db.set_value(
+			CARD_DOCTYPE,
+			frappe.db.get_value("Card Period Run Source", {"parent": name}, "source_name"),
+			"total_working_hours",
+			99,
+		)
+		with clock(AFTER_SEPT):
+			view = as_user(self.users["Accounts Manager"], mp.get_run, name)
+		self.assertFalse(view["actions"]["approve"])
+		self.assertTrue(view["actions"]["return"])
+
+	def test_amend_is_offered_only_while_no_run_of_the_month_is_active(self):
+		name = self._submitted_run("09", AFTER_SEPT)
+		as_user(self.users["Card Manager"], mp.cancel_run, name, self._stamp(name))
+		amended = as_user(self.users["Card Manager"], mp.amend_run, name)
+		as_user(self.users["Card Manager"], mp.submit_run, amended["name"], amended["modified"])
+		as_user(self.users["Card Manager"], mp.cancel_run, amended["name"], self._stamp(amended["name"]))
+		third = as_user(self.users["Card Manager"], mp.amend_run, amended["name"])
+		# the first cancelled run: a later run of its month is active, so the screen offers no Amend
+		view = as_user(self.users["Card Manager"], mp.get_run, name)
+		self.assertFalse(view["actions"]["amend"])
+		with self.assertRaises(frappe.ValidationError):
+			as_user(self.users["Card Manager"], mp.amend_run, name)
+		self.assertTrue(third["name"])
+
+	def test_the_month_filter_accepts_an_unpadded_month(self):
+		self._submitted_run("09", AFTER_SEPT)
+		rows = as_user(self.users["Card Manager"], mp.list_runs, month="9")["rows"]
+		self.assertEqual({r["month"] for r in rows}, {"09"})

@@ -85,7 +85,9 @@ def period_close_refused_message(year, month) -> str:
 def check_period_close_allowed(doc, today: date | None = None):
 	"""FR-210: the one month-end rule for a Card Period Run. Refuse its close (submit, and the approval of a
 	submitted run) before its month has ended in Riyadh. Same clock, same end-of-month date and same error class as
-	the card approval; no role is exempt, Administrator included, and no flag skips it."""
+	the card approval; no role is exempt, Administrator included. The run's controller calls it from before_submit
+	and the approval, and again from on_submit and on_update_after_submit, so ``flags.ignore_validate`` does not skip
+	it."""
 	if not month_ended(doc.year, doc.month, today):
 		frappe.throw(
 			period_close_refused_message(doc.year, doc.month),

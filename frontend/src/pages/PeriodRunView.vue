@@ -97,7 +97,7 @@ const amend = () =>
 const remove = () =>
   run(
     async () => {
-      await deleteRun(runName)
+      await deleteRun(runName, stamp())
     },
     () => router.replace({ name: 'PeriodRuns' }),
   )

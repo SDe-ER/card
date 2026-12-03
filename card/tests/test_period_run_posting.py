@@ -285,6 +285,22 @@ class TestPeriodRunPostingGate(_PreviewBase):
 		self.assertTrue(period_run.check_current(frappe.get_doc(RUN, run.name)).current)
 		self.assertTrue(self._post("Customer"))
 
+	def test_a_run_approved_before_its_month_ended_does_not_unlock_posting(self):
+		"""FR-210 (review S2): an approval given while the month was still open (before the rule existed) is not a
+		valid close; Card Monthly Posting stays refused until the month has ended."""
+		from card.tests.period_close import NOW, clock
+
+		self._require()
+		self._month()
+		self._approved()
+		logs = frappe.db.count("GL Posting Log")
+		with clock(NOW):  # September 2026 is the current month
+			self._refused(self._post, contains="cannot be closed before the end of its accounting month")
+			state = posting.posting_period_run(self.company, "9", "2026")
+			self.assertIn("cannot be closed before the end of its accounting month", state.refusal)
+		self.assertEqual(frappe.db.count("GL Posting Log"), logs)
+		self.assertTrue(self._post("Supplier"))  # the month has ended: the same approved run posts
+
 	def test_fr139_post_mode_transports_post_with_an_approved_run(self):
 		self._mode(preflight.TRANSPORT_POSTING_POST)
 		self._require()

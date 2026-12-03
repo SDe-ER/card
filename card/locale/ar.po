@@ -11722,3 +11722,7 @@ msgstr "إقفال الفترة {0} عُدِّل من قبل."
 #: card/mobile_period_runs.py
 msgid "Only a draft period run is deleted."
 msgstr "لا يُحذف إلا مسودة إقفال الفترة."
+
+#: card/mobile_period_runs.py
+msgid "Only a submitted period run is approved or returned."
+msgstr "لا يُعتمد ولا يُرجع إلا إقفال فترة مقدَّم."

@@ -370,7 +370,7 @@ sidebar:
 | `card.mobile_period_runs.return_run` | POST | `name: str`<br/>`reason: str`<br/>`modified: str \| None = None` |
 | `card.mobile_period_runs.cancel_run` | POST | `name: str`<br/>`modified: str \| None = None` |
 | `card.mobile_period_runs.amend_run` | POST | `name: str` |
-| `card.mobile_period_runs.delete_run` | POST | `name: str` |
+| `card.mobile_period_runs.delete_run` | POST | `name: str`<br/>`modified: str \| None = None` |
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

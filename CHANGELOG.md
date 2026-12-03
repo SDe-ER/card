@@ -30,8 +30,11 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   **Behaviour change in Desk (the Owner's guardrail):** a Card Period Run can no longer be closed (submitted) or
   approved before its accounting month has ended in Riyadh. The rule is the card approval's own
   (`card.approval_period`, now `check_period_close_allowed`), enforced in the run's controller (`before_submit` and the
-  approval), so it holds for the Desk form, REST, bulk and the phone alike; no role, System Manager and Administrator
-  included, and no flag skips it. A draft can still be prepared and saved before the month ends; returning a run is not a
+  approval, repeated in `on_submit` and `on_update_after_submit` so a server caller's `ignore_validate` does not skip
+  it), so it holds for the Desk form, REST, bulk and the phone alike; no role, System Manager and Administrator
+  included. **Also a Desk and posting change:** a run approved before its month ended (for example on the previous
+  version) is no longer a valid close: `approved_run`, the run state and the Card Monthly Posting gate
+  (`require_period_approval`) treat it as not approved until the month has ended; the run itself is not changed. A draft can still be prepared and saved before the month ends; returning a run is not a
   close. A run submitted before this change keeps its state; only a further approval waits for the month end. Impact:
   permissions: none widened (no DocPerm, role or permlevel change; the session context gets `period_runs`); accounting:
   none (a run is a review record and writes no document; posting the month stays in Desk); data: none, no patch; API: 10

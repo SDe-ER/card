@@ -510,7 +510,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | `card.mobile_period_runs.return_run` | POST | `name: str`<br/>`reason: str`<br/>`modified: str \| None = None` |
 | `card.mobile_period_runs.cancel_run` | POST | `name: str`<br/>`modified: str \| None = None` |
 | `card.mobile_period_runs.amend_run` | POST | `name: str` |
-| `card.mobile_period_runs.delete_run` | POST | `name: str` |
+| `card.mobile_period_runs.delete_run` | POST | `name: str`<br/>`modified: str \| None = None` |
 
 - `get_run_access` — Whether the signed-in user gets the period close screens and what the roles allow (the screen only draws it; every write endpoint checks again). Reads only.
 - `list_runs` — The period runs the user may read, newest period first, as Desk's list shows them (``{"rows", "start", "page_length", "has_more"}``). The totals are in a row only for a user who reads permlevel 1. Reads only.
@@ -521,7 +521,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `return_run` — Desk's "Return period run" (Accounts Manager, System Manager) with its mandatory reason.
 - `cancel_run` — Desk's Cancel: Frappe's cancel right on the run; ``check_cancel`` keeps the approval and refuses a cancel of a still valid approval by anyone but an approver.
 - `amend_run` — Desk's Amend of a cancelled run: a new draft that copies it (``amended_from`` = the cancelled run); the server builds its snapshot, version and chain on insert as for any new run. Needs the amend right on the cancelled run and create (the insert checks it).
-- `delete_run` — Desk's Delete of a draft run (the right is the DocType's: System Manager).
+- `delete_run` — Desk's Delete of a draft run (the right is the DocType's: System Manager); the version the user saw is required, so a draft rebuilt since is not deleted unseen.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>
