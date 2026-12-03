@@ -11621,17 +11621,17 @@ msgstr "المدفوعات"
 #: frontend/src/pages/Payments.vue
 msgctxt "Card Mobile"
 msgid "Supplier payments"
-msgstr "مدفوعات الموردين"
+msgstr "الموردين"
 
 #: frontend/src/pages/Payments.vue
 msgctxt "Card Mobile"
 msgid "Customer collections"
-msgstr "تحصيلات العملاء"
+msgstr "العملاء"
 
 #: frontend/src/pages/Payments.vue
 msgctxt "Card Mobile"
 msgid "Cash payments"
-msgstr "المدفوعات النقدية"
+msgstr "النقدية"
 
 #: frontend/src/pages/Payments.vue
 msgctxt "Card Mobile"
