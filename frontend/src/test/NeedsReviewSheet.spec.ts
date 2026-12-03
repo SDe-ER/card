@@ -165,7 +165,22 @@ describe('NeedsReviewSheet approve mode', () => {
   const held = {
     ...REQUEST,
     review_status: 'In review',
-    review: { name: 'ENV-7', approved: false },
+    review: {
+      name: 'ENV-7',
+      approved: false,
+      shared: false,
+      lines: [
+        {
+          request: 'ENR-1',
+          description: null,
+          item_code: 'ITEM-l1',
+          requested_qty: 4,
+          approved_qty: 3,
+          route: 'Buy for project',
+          warehouse: null,
+        },
+      ],
+    },
   }
 
   it('approves the review that holds the request', async () => {
@@ -173,6 +188,8 @@ describe('NeedsReviewSheet approve mode', () => {
     const { done, view } = open('approve', held)
     const { root } = await view
     expect(byAttr(root, 'data-line')).toEqual([])
+    expect(textOf(root)).toContain('3 / 4')
+    expect(textOf(root)).toContain('Buy for project')
     await click(byAttr(root, 'data-action', 'approve')[0])
     expect(m.approveReview).toHaveBeenCalledWith('ENV-7')
     expect(done).toHaveBeenCalledOnce()

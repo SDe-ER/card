@@ -7,7 +7,8 @@ import StateView from '../components/StateView.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import TopBar from '../components/TopBar.vue'
 import { errorText } from '../data/dailyLog'
-import { requestsToReview, type RequestToReview } from '../data/needsReview'
+import { deskReviewUrl, requestsToReview, type RequestToReview } from '../data/needsReview'
+import { __ } from '../i18n'
 import { errorKind, type StateKind } from '../data/states'
 
 // Issue #368: the operators' equipment requests that wait for a reviewer or for the management approval.
@@ -37,6 +38,11 @@ async function load() {
   }
 }
 load()
+
+const deskLinkText = (r: RequestToReview) =>
+  r.review?.shared
+    ? __('This review covers more than this request. Open it in Desk.')
+    : __('Open the review in Desk')
 
 function act(request: RequestToReview, next: 'review' | 'approve') {
   picked.value = request
@@ -104,6 +110,13 @@ function act(request: RequestToReview, next: 'review' | 'approve') {
         data-action="approve"
         @click="act(r, 'approve')"
       />
+      <a
+        v-if="r.review && !r.actions.length"
+        :href="deskReviewUrl(r.review.name)"
+        class="block text-sm text-ink-blue-3 underline"
+        data-testid="desk-review-link"
+        >{{ deskLinkText(r) }}</a
+      >
     </article>
   </div>
   <NeedsReviewSheet

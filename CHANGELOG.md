@@ -30,7 +30,10 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   its controller, the separation of duties of FR-121, the Material Request create right); a Card Operator and a
   Card User are refused; quantities only, no amount. No schema, role or DocPerm change; no accounting entry (the
   Material Requests are drafts as on Desk). Rollback: revert the pull request; reviews already made stay valid Desk
-  documents. A line without an Item is matched in Desk before approval, as before.
+  documents. A line without an Item is matched in Desk before approval, as before. The phone approves only a review that holds
+  the lines of one request alone (the approver sees its approved quantities and routes); a Desk review over several
+  requests, or a request split over reviews, is approved in Desk. `card.materials.active_review_rows` is now a
+  locking read, so a Desk "Get requests" and a phone review cannot take the same line twice.
 
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real

@@ -14739,3 +14739,9 @@ msgstr ""
 #: frontend
 msgid "The list is cut; open the rest in Desk."
 msgstr ""
+
+msgid "This review covers several requests or a split request. Approve it in Desk."
+msgstr ""
+
+msgid "This review covers more than this request. Open it in Desk."
+msgstr ""

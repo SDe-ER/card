@@ -32,8 +32,6 @@ const pending = computed(
     portal.value?.requests.filter((r) => !['Approved', 'Rejected'].includes(r.review_status)) ??
     [],
 )
-// Supervisors and managers review requests and approve them on their own screen (issue #368).
-const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operator') ?? false)
 </script>
 
 <template>
@@ -151,7 +149,7 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
       </RouterLink>
 
       <RouterLink
-        v-if="reviewer"
+        v-if="home?.reviewer"
         :to="{ name: 'NeedsReview' }"
         class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
         style="--i: 4"

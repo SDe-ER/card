@@ -1357,7 +1357,7 @@ CASES = {
 		method=GET,
 		roles=("Card Supervisor",),
 		gate="Card Supervisor, Card Manager or System Manager; read on Equipment Needs Request; quantities only, no money",
-		isolation="card.mobile_scope.scoped_rows: read right (shares ignored), permitted companies and Project User Permissions; the review that holds a request is read through the same scope",
+		isolation="card.mobile_scope.scoped_rows: read right (shares ignored), permitted companies and Project User Permissions, then only the requests frappe.get_list shows the same user (the Employee User Permission applies as in Desk); the reviews that hold a request are read through the same scope",
 		cross=lambda c: {},
 		expect="no_leak",
 		denied=((), ("Card Operator",), ("Card User",)),
@@ -1376,7 +1376,7 @@ CASES = {
 	"card.mobile_needs_review.approve_needs_review": Case(
 		method=POST,
 		roles=("Card Manager", "Stock User"),
-		gate="Card Manager or System Manager; Material Request create; read on the review; not a preparer of the review (FR-121); the same checks as card.materials.approve_review",
+		gate="Card Manager or System Manager; Material Request create; read on the review; not a preparer of the review (FR-121); the review holds the lines of one request only and no other review holds a line of it (a wider Desk review is approved in Desk); the same checks as card.materials.approve_review",
 		isolation="card.mobile_scope.scoped_rows on the review (permitted companies and Project User Permissions), then doc.check_permission(read); documents made in the review's company",
 		effects="Inserts draft Material Requests and draft custody Handovers; db_set of the approval; request status Approved or Rejected",
 		writes=True,

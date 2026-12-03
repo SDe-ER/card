@@ -107,6 +107,10 @@ project, date and lines (quantities only, no amount). The buttons come from the 
   *Approved*, or *Rejected* when every line was rejected. If a line has no Item, the screen shows the message of
   Desk and a link to the review in Desk, where the line is matched.
 
+The phone approves only a review that holds this request alone, and it shows the approved quantity and route of each
+line. A review made in Desk over several requests (or a request split over reviews) shows a link to Desk instead of an
+Approve button. The list shows only the requests that the Desk list shows to the same user.
+
 A Card Operator and a Card User cannot open this screen, and the server refuses them on every call.
 
 ### Catalog

@@ -24,7 +24,7 @@ A requested field, filter key or sort column outside the allowlist raises Permis
 cannot leak a money field by mistake. The company, project, User Permission and share rules above apply unchanged.
 
 Not applied, by design: the Employee User Permission (above), DocType hooks and field levels. Checked for the DocTypes
-read here (Card Equipment, Card Monthly Card, Card Daily Log, Equipment Needs Request): no review role has an
+read here (Card Equipment, Card Monthly Card, Card Daily Log, Equipment Needs Request, Equipment Needs Review): no review role has an
 ``if_owner`` DocPerm on them, and their hooks only limit operators or repeat the company scope. A caller must not
 return a field of a higher permlevel than the user reads. A DocType with a row rule for reviewers must not use these
 helpers."""

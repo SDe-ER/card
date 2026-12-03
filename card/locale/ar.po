@@ -11659,3 +11659,9 @@ msgstr "لا توجد طلبات للمراجعة."
 
 msgid "The list is cut; open the rest in Desk."
 msgstr "القائمة مقطوعة؛ افتح الباقي في Desk."
+
+msgid "This review covers several requests or a split request. Approve it in Desk."
+msgstr "هذه المراجعة تشمل عدة طلبات أو طلبًا مقسّمًا. اعتمدها في Desk."
+
+msgid "This review covers more than this request. Open it in Desk."
+msgstr "هذه المراجعة تشمل أكثر من هذا الطلب. افتحها في Desk."

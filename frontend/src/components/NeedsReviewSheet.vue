@@ -102,9 +102,23 @@ async function run(kind: 'accept' | 'reject' | 'approve') {
           </label>
         </li>
       </ul>
-      <p v-else class="text-sm" data-testid="approve-hint">
-        {{ __('Approve the lines? Tools wait for the store to hand them over.') }}
-      </p>
+      <template v-else>
+        <ul class="space-y-2" data-testid="approval-lines">
+          <li
+            v-for="(line, i) in request.review?.lines ?? []"
+            :key="i"
+            class="flex items-center justify-between gap-3"
+          >
+            <span class="min-w-0 grow truncate">{{ line.description || line.item_code }}</span>
+            <span class="shrink-0 text-sm tabular-nums">
+              {{ line.approved_qty }} / {{ line.requested_qty }} · {{ __(line.route) }}
+            </span>
+          </li>
+        </ul>
+        <p class="text-sm" data-testid="approve-hint">
+          {{ __('Approve the lines? Tools wait for the store to hand them over.') }}
+        </p>
+      </template>
 
       <FormControl
         v-if="mode === 'review'"

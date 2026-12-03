@@ -424,3 +424,92 @@ class TestMobileNeedsReview(IntegrationTestCase):
 		for name in (review, "ENV-NO-SUCH"):
 			with self.subTest(name=name), self.assertRaises(frappe.PermissionError):
 				self._as(self.manager, mnr.approve_needs_review, review=name)
+
+	# ---------- review findings (PR 406) ----------
+	def _desk_review(self, *, keep=None):
+		"""A review made the Desk way (Get requests pulls every pending request of the project), submitted by
+		Administrator, so that a Card Manager may approve it. ``keep``: line names to keep, the rest is dropped."""
+		review = frappe.get_doc({"doctype": REVIEW, "project": self.project}).insert()
+		materials.pull_requests(review.name)
+		review = frappe.get_doc(REVIEW, review.name)
+		if keep is not None:
+			review.items = [row for row in review.items if row.request_item in keep]
+			review.save()
+		return review
+
+	def test_a_desk_review_of_several_requests_is_not_approved_from_one_request(self):
+		first, second = self._ask(), self._ask()
+		review = self._desk_review()
+		review.submit()
+		for user in (self.manager,):
+			rows = {r.name: r for r in self._as(user, mnr.list_requests_to_review)["rows"]}
+			for name in (first, second):
+				self.assertEqual(rows[name].actions, [], name)
+				self.assertTrue(rows[name].review["shared"])
+				self.assertEqual(rows[name].review["lines"], [])
+		with self.assertRaises(frappe.ValidationError):
+			self._as(self.manager, mnr.approve_needs_review, review=review.name)
+		self.assertEqual(frappe.db.get_value(REVIEW, review.name, "approval_status"), "Pending")
+		self.assertEqual((self._status(first), self._status(second)), ("In review", "In review"))
+		self.assertEqual(frappe.db.count("Material Request Item", {"project": self.project}), 0)
+
+	def test_a_request_split_over_two_reviews_offers_no_phone_action(self):
+		request = self._ask()
+		first_line, second_line = self._lines(request)
+		submitted = self._desk_review(keep={first_line})
+		submitted.submit()
+		self._desk_review(keep={second_line})  # a draft that holds the other line
+		row = next(
+			r for r in self._as(self.manager, mnr.list_requests_to_review)["rows"] if r.name == request
+		)
+		self.assertEqual(row.actions, [])
+		self.assertTrue(row.review["shared"])
+		with self.assertRaises(frappe.ValidationError):
+			self._as(self.manager, mnr.approve_needs_review, review=submitted.name)
+
+	def test_the_approver_sees_the_approved_quantities_of_the_review(self):
+		request, review = self._reviewed(self.supervisor)
+		row = next(
+			r for r in self._as(self.manager, mnr.list_requests_to_review)["rows"] if r.name == request
+		)
+		self.assertFalse(row.review["shared"])
+		self.assertEqual(sorted(line["approved_qty"] for line in row.review["lines"]), [2, 4])
+		self.assertEqual({line["route"] for line in row.review["lines"]}, {"From store"})
+
+	def test_every_line_rejected_through_approve_needs_the_note_too(self):
+		request = self._ask()
+		every = self._lines(request)
+		with self.assertRaises(frappe.ValidationError):
+			self._as(
+				self.supervisor, mnr.review_request, request=request, decision="approve", rejected_lines=every
+			)
+		self.assertEqual(self._status(request), "Pending")
+		answer = self._as(
+			self.supervisor,
+			mnr.review_request,
+			request=request,
+			decision="approve",
+			rejected_lines=json.dumps(every),
+			note="Not needed",
+		)
+		self.assertEqual((answer["accepted"], answer["rejected"]), (0, 2))
+
+	def test_a_malformed_line_list_is_a_validation_error(self):
+		request = self._ask()
+		with self.assertRaises(frappe.ValidationError):
+			self._as(
+				self.supervisor, mnr.review_request, request=request, decision="approve", rejected_lines="abc"
+			)
+
+	def test_an_employee_user_permission_hides_the_request_as_in_desk(self):
+		request = self._ask()
+		_user, other_employee = self._operator("elsewhere")
+		limited = self._user("emp", ("Card Supervisor",))
+		frappe.get_doc(
+			{"doctype": "User Permission", "user": limited, "allow": "Employee", "for_value": other_employee}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=limited)
+		self.assertNotIn(request, [r.name for r in self._as(limited, mnr.list_requests_to_review)["rows"]])
+		with self.assertRaises(frappe.PermissionError):
+			self._as(limited, mnr.review_request, request=request, decision="approve")
+		self.assertEqual(self._status(request), "Pending")

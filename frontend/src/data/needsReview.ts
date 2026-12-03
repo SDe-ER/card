@@ -21,6 +21,16 @@ export interface ReviewLine {
   repeat_flag: number
 }
 
+export interface ApprovalLine {
+  request: string
+  description: string | null
+  item_code: string | null
+  requested_qty: number
+  approved_qty: number
+  route: string
+  warehouse: string | null
+}
+
 export interface RequestToReview {
   name: string
   equipment: string
@@ -33,7 +43,9 @@ export interface RequestToReview {
   notes: string | null
   items: ReviewLine[]
   // the review that holds the request, when one does
-  review: { name: string; approved: boolean } | null
+  // `shared`: the review also holds other requests, or the request is split over reviews (approved in Desk);
+  // `lines`: what the approver confirms (approved quantity and route of each line)
+  review: { name: string; approved: boolean; shared: boolean; lines: ApprovalLine[] } | null
   review_submitted: boolean
   actions: ReviewAction[]
 }

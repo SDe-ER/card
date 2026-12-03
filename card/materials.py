@@ -226,11 +226,12 @@ def review_stock(review: str):
 
 
 def active_review_rows(request_item, exclude_review=None):
-	"""Review lines (draft or submitted) already holding a request line."""
+	"""Review lines (draft or submitted) already holding a request line. A locking read: two reviews made at the
+	same time (Desk Get requests, Card Mobile) cannot both take the same line."""
 	return frappe.db.sql(
 		"""select i.parent from `tabEquipment Needs Review Item` i
 		join `tabEquipment Needs Review` r on r.name = i.parent
-		where i.request_item = %s and r.docstatus < 2 and r.name != %s""",
+		where i.request_item = %s and r.docstatus < 2 and r.name != %s for update""",
 		(request_item, exclude_review or ""),
 	)
 

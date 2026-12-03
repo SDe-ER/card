@@ -64,6 +64,16 @@ LINE_FIELDS = [
 	"fit_reason",
 	"repeat_flag",
 ]
+REVIEW_LINE_FIELDS = [
+	"parent",
+	"request",
+	"description",
+	"item_code",
+	"requested_qty",
+	"approved_qty",
+	"route",
+	"warehouse",
+]
 REVIEW_FIELDS = [
 	"name",
 	"docstatus",
@@ -87,17 +97,18 @@ def _visible(doctype, name, fields):
 
 
 def _reviews_of(request_names):
-	"""``{request: review row}`` for the draft or submitted reviews that hold a line of each request, inside the
-	user's scope. A review that is not visible to him is left out."""
+	"""``({request: [review rows]}, {review: [its lines]})`` for the draft or submitted reviews that hold a line of
+	each request, inside the user's scope. A review that is not visible to him is left out. A request may be held
+	by several reviews (its lines are held one by one), and a review may hold the lines of several requests."""
 	if not request_names:
-		return {}
+		return {}, {}
 	holders = frappe.get_all(
 		REVIEW_ITEM,
 		filters={"request": ["in", request_names], "parenttype": REVIEW},
 		fields=["request", "parent"],
 	)
 	if not holders:
-		return {}
+		return {}, {}
 	reviews = {
 		r.name: r
 		for r in scoped_rows(
@@ -109,21 +120,41 @@ def _reviews_of(request_names):
 	}
 	held = {}
 	for holder in holders:
-		if holder.parent in reviews:
-			held[holder.request] = reviews[holder.parent]
-	return held
+		found = held.setdefault(holder.request, [])
+		if holder.parent in reviews and reviews[holder.parent] not in found:
+			found.append(reviews[holder.parent])
+	lines = {}
+	if reviews:
+		for line in frappe.get_all(
+			REVIEW_ITEM,
+			filters={"parent": ["in", sorted(reviews)], "parenttype": REVIEW},
+			fields=REVIEW_LINE_FIELDS,
+			order_by="parent asc, idx asc",
+		):
+			lines.setdefault(line.pop("parent"), []).append(line)
+	return held, lines
 
 
-def _actions(request, review):
+def _shared(request, reviews, lines):
+	"""True when the request is not alone in its review: it is split over several reviews, or its review also holds
+	lines of another request. Such a review is approved in Desk, where all its lines are on the screen."""
+	if len(reviews) != 1:
+		return bool(reviews)
+	return {line.request for line in lines.get(reviews[0].name, [])} != {request.name}
+
+
+def _actions(request, reviews, lines):
 	"""A hint for the buttons, from the same rules the actions check again: ``review`` for a pending request no review
-	holds, ``approve`` for a submitted, unapproved review the user did not prepare."""
+	holds, ``approve`` for a submitted, unapproved review of this request alone that the user did not prepare."""
 	user = frappe.session.user
-	if review is None:
+	if not reviews:
 		if request.review_status == PENDING and frappe.has_permission(REVIEW, "create"):
 			return ["review"]
 		return []
+	review = reviews[0]
 	if (
-		review.docstatus == 1
+		not _shared(request, reviews, lines)
+		and review.docstatus == 1
 		and review.approval_status == PENDING
 		and has_any_role(APPROVER_ROLES)
 		and user not in materials.review_preparers(review)
@@ -137,17 +168,22 @@ def _actions(request, review):
 def list_requests_to_review():
 	"""The submitted requests still open (Pending or In review) in the user's permitted companies and projects,
 	oldest first, with their lines, the review that holds each one and the actions offered, as ``{"rows",
-	"truncated"}``. Reads only; quantities only, no amount."""
+	"truncated"}``. Only requests the Desk list shows to the same user (including an Employee User Permission).
+	Reads only; quantities only, no amount."""
 	_require_reviewer()
+	filters = {"docstatus": 1, "review_status": ["in", [PENDING, IN_REVIEW]]}
 	rows = scoped_rows(
 		REQUEST,
 		REQUEST_FIELDS,
-		{"docstatus": 1, "review_status": ["in", [PENDING, IN_REVIEW]]},
+		filters,
 		project_field="project",
 		order_by="request_date asc, creation asc",
 		limit=MAX_ROWS + 1,
 	)
-	page = _capped(rows)
+	# the scope helper bypasses the Employee User Permission on purpose (management views); a request that Desk
+	# hides from this user stays hidden here, so no button is offered that the review insert would refuse
+	allowed = set(frappe.get_list(REQUEST, filters=filters, pluck="name", limit_page_length=MAX_ROWS + 1))
+	page = _capped([r for r in rows if r.name in allowed])
 	names = [r.name for r in page["rows"]]
 	lines = {}
 	if names:
@@ -158,13 +194,24 @@ def list_requests_to_review():
 			order_by="parent asc, idx asc",
 		):
 			lines.setdefault(line.pop("parent"), []).append(line)
-	held = _reviews_of(names)
+	held, review_lines = _reviews_of(names)
 	for row in page["rows"]:
-		review = held.get(row.name)
+		reviews = sorted(held.get(row.name, []), key=lambda r: r.name)
 		row.items = lines.get(row.name, [])
-		row.review = review and {"name": review.name, "approved": review.approval_status == "Approved"}
-		row.review_submitted = bool(review and review.docstatus == 1)
-		row.actions = _actions(row, review)
+		shared = _shared(row, reviews, review_lines)
+		row.review = (
+			{
+				"name": reviews[0].name,
+				"approved": reviews[0].approval_status == "Approved",
+				"shared": shared,
+				# what the approver confirms: the approved quantities and routes of the review of this request alone
+				"lines": [] if shared else review_lines.get(reviews[0].name, []),
+			}
+			if reviews
+			else None
+		)
+		row.review_submitted = bool(reviews and reviews[0].docstatus == 1)
+		row.actions = _actions(row, reviews, review_lines)
 	return page
 
 
@@ -174,7 +221,10 @@ def _note(note):
 
 def _line_names(rejected_lines):
 	"""The names of the request lines the reviewer rejects, from a JSON list or a list."""
-	value = frappe.parse_json(rejected_lines) if isinstance(rejected_lines, str) else rejected_lines
+	try:
+		value = frappe.parse_json(rejected_lines) if isinstance(rejected_lines, str) else rejected_lines
+	except ValueError:
+		frappe.throw(_("Invalid lines"), frappe.ValidationError)
 	if value in (None, ""):
 		return set()
 	if not isinstance(value, list | tuple) or any(not isinstance(v, str) for v in value):
@@ -196,18 +246,22 @@ def review_request(
 		frappe.throw(_("Unsupported decision"), frappe.ValidationError)
 	row = _visible(REQUEST, request, REQUEST_FIELDS)
 	note = _note(note)
-	if decision == REJECT and not note:
-		frappe.throw(_("Enter the reason for rejecting the request."), frappe.ValidationError)
-	# one review at a time: a second reviewer of the same request waits here, then sees it is no longer pending
+	# the row lock makes a second mobile reviewer of the same request wait, then see it is no longer pending; the
+	# Desk "Get requests" path is serialised with it by the locking read of card.materials.active_review_rows
 	stored = frappe.db.get_value(
 		REQUEST, request, ["review_status", "docstatus"], as_dict=True, for_update=True
 	)
 	if not stored or stored.docstatus != 1 or stored.review_status != PENDING:
 		frappe.throw(_("This request is not waiting for review."), frappe.ValidationError)
 	doc = frappe.get_doc(REQUEST, request)
+	doc.check_permission("read")  # as the Desk list: the Employee User Permission applies
 	rejected = _line_names(rejected_lines)
-	if rejected - {line.name for line in doc.items}:
+	names = {line.name for line in doc.items}
+	if rejected - names:
 		frappe.throw(_("Invalid lines"), frappe.ValidationError)
+	# a rejection of every line needs the reason, however it is sent
+	if (decision == REJECT or rejected >= names) and not note:
+		frappe.throw(_("Enter the reason for rejecting the request."), frappe.ValidationError)
 	review = frappe.new_doc(REVIEW)
 	review.update({"project": row.project, "notes": note or None})
 	store = store_warehouse(row.company)
@@ -223,6 +277,28 @@ def review_request(
 	return {"review": review.name, "accepted": accepted, "rejected": len(review.items) - accepted}
 
 
+def _alone(review):
+	"""The review holds the lines of exactly one request and no other active review holds a line of it: the
+	approver of the phone sees that request, so he approves nothing else. Anything wider is approved in Desk."""
+	lines = frappe.get_all(REVIEW_ITEM, filters={"parent": review, "parenttype": REVIEW}, pluck="request")
+	requests = {r for r in lines if r}
+	elsewhere = []
+	if requests:
+		elsewhere = frappe.get_all(
+			REVIEW_ITEM,
+			filters={"request": ["in", sorted(requests)], "parent": ["!=", review], "parenttype": REVIEW},
+			pluck="parent",
+		)
+	split = bool(elsewhere) and bool(
+		frappe.get_all(REVIEW, filters={"name": ["in", elsewhere], "docstatus": ["<", 2]}, limit=1)
+	)
+	if len(requests) != 1 or split:
+		frappe.throw(
+			_("This review covers several requests or a split request. Approve it in Desk."),
+			frappe.ValidationError,
+		)
+
+
 @frappe.whitelist(methods=["POST"])
 def approve_needs_review(review: str):
 	"""The management approval of a submitted review, as the Desk Approve button: ``card.materials.approve_review``
@@ -230,4 +306,5 @@ def approve_needs_review(review: str):
 	matched to an Item) after the scope check. Returns the draft Material Requests it made."""
 	_require_reviewer()
 	_visible(REVIEW, review, ["name", "project"])
+	_alone(review)
 	return {"review": review, "material_requests": materials.approve_review(review)}
