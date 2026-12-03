@@ -11547,6 +11547,99 @@ msgctxt "Card Mobile"
 msgid "Rebuild the days? The hours typed are cleared."
 msgstr "إعادة إنشاء الأيام؟ سيتم مسح الساعات المكتوبة."
 
+#: frontend/src/pages/Equipment.vue (phase b, DEC-20261130-002)
+
+msgctxt "Card Mobile"
+msgid "Assignments"
+msgstr "التخصيصات"
+
+msgctxt "Card Mobile"
+msgid "Clear"
+msgstr "مسح"
+
+msgctxt "Card Mobile"
+msgid "Component"
+msgstr "المكوّن"
+
+msgctxt "Card Mobile"
+msgid "Confirm"
+msgstr "تأكيد"
+
+msgctxt "Card Mobile"
+msgid "Delete this record?"
+msgstr "حذف هذا السجل؟"
+
+msgctxt "Card Mobile"
+msgid "From date"
+msgstr "من تاريخ"
+
+msgctxt "Card Mobile"
+msgid "Move a component"
+msgstr "نقل مكوّن"
+
+msgctxt "Card Mobile"
+msgid "Name, plate or serial number"
+msgstr "الاسم أو رقم اللوحة أو الرقم التسلسلي"
+
+msgctxt "Card Mobile"
+msgid "New assignment"
+msgstr "تخصيص جديد"
+
+msgctxt "Card Mobile"
+msgid "New component"
+msgstr "مكوّن جديد"
+
+msgctxt "Card Mobile"
+msgid "New equipment"
+msgstr "معدة جديدة"
+
+msgctxt "Card Mobile"
+msgid "No"
+msgstr "لا"
+
+msgctxt "Card Mobile"
+msgid "No assignments."
+msgstr "لا توجد تخصيصات."
+
+msgctxt "Card Mobile"
+msgid "No rows."
+msgstr "لا توجد صفوف."
+
+msgctxt "Card Mobile"
+msgid "Ownership"
+msgstr "الملكية"
+
+msgctxt "Card Mobile"
+msgid "Plate number"
+msgstr "رقم اللوحة"
+
+msgctxt "Card Mobile"
+msgid "Replace a component"
+msgstr "استبدال مكوّن"
+
+msgctxt "Card Mobile"
+msgid "Status"
+msgstr "الحالة"
+
+msgctxt "Card Mobile"
+msgid "Target unit"
+msgstr "الوحدة المستهدفة"
+
+msgctxt "Card Mobile"
+msgid "Yes"
+msgstr "نعم"
+
+msgctxt "Card Mobile"
+msgid "expired"
+msgstr "منتهية"
+
+msgctxt "Card Mobile"
+msgid "expires in {0} days"
+msgstr "تنتهي بعد {0} يوم"
+
+msgctxt "Card Mobile"
+msgid "Equipment list"
+msgstr "قائمة المعدات"
 #: frontend/src/pages/MaintenanceView.vue
 msgctxt "Card Mobile"
 msgid "The last service of this machine is not recorded yet."
@@ -11612,3 +11705,111 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+msgctxt "Card Mobile"
+msgid "Transports"
+msgstr "النقلات"
+
+msgctxt "Card Mobile"
+msgid "New transport"
+msgstr "نقلة جديدة"
+
+msgctxt "Card Mobile"
+msgid "Transport"
+msgstr "النقلة"
+
+msgctxt "Card Mobile"
+msgid "Transporter"
+msgstr "الناقل"
+
+msgctxt "Card Mobile"
+msgid "Transport, project or transporter"
+msgstr "النقلة أو المشروع أو الناقل"
+
+msgctxt "Card Mobile"
+msgid "No transports found."
+msgstr "لا توجد نقلات."
+
+msgctxt "Card Mobile"
+msgid "Submit this transport?"
+msgstr "اعتماد هذه النقلة؟"
+
+msgctxt "Card Mobile"
+msgid "Submitting is the approval of the transport. The machines move to the destination."
+msgstr "الاعتماد هو موافقة على النقلة. وتنتقل المعدات إلى الوجهة."
+
+msgctxt "Card Mobile"
+msgid "Cancel transport"
+msgstr "إلغاء النقلة"
+
+msgctxt "Card Mobile"
+msgid "Return for correction"
+msgstr "إرجاع للتصحيح"
+
+msgctxt "Card Mobile"
+msgid "Record financial decision"
+msgstr "تسجيل القرار المالي"
+
+msgctxt "Card Mobile"
+msgid "You entered, edited or submitted this transport, so another Accounts Manager records its financial decision."
+msgstr "أنت أدخلت هذه النقلة أو عدّلتها أو اعتمدتها، فيسجّل قرارها المالي مدير حسابات آخر."
+
+msgctxt "Card Mobile"
+msgid "Decision"
+msgstr "القرار"
+
+msgctxt "Card Mobile"
+msgid "Billing project"
+msgstr "مشروع الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Billing amount"
+msgstr "مبلغ الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Billing mode"
+msgstr "طريقة الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Authorization reference"
+msgstr "مرجع التفويض"
+
+msgctxt "Card Mobile"
+msgid "I confirm the customer and the billing project"
+msgstr "أؤكد العميل ومشروع الفوترة"
+
+msgctxt "Card Mobile"
+msgid "Why the company absorbs the cost"
+msgstr "سبب تحمّل الشركة للتكلفة"
+
+msgctxt "Card Mobile"
+msgid "How the cost is recovered"
+msgstr "طريقة استرداد التكلفة"
+
+msgctxt "Card Mobile"
+msgid "Amount recovered"
+msgstr "المبلغ المسترد"
+
+msgctxt "Card Mobile"
+msgid "Record"
+msgstr "تسجيل"
+
+msgctxt "Card Mobile"
+msgid "Send for Review"
+msgstr "إرسال للمراجعة"
+
+msgctxt "Card Mobile"
+msgid "Return for Correction"
+msgstr "إرجاع للتصحيح"
+
+msgctxt "Card Mobile"
+msgid "Select"
+msgstr "اختر"
+
+msgctxt "Card Mobile"
+msgid "Select date"
+msgstr "اختر التاريخ"
+
+msgctxt "Card Mobile"
+msgid "Save your changes first: the buttons below act on the saved transport."
+msgstr "احفظ تعديلاتك أولًا: الأزرار التالية تعمل على النقلة المحفوظة."

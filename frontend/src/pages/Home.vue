@@ -41,7 +41,12 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
   <div class="space-y-5 p-4">
     <p class="text-lg font-medium" data-testid="employee">{{ ctx?.employee?.employee_name }}</p>
 
-    <ManagementLinks v-if="home?.reviewer" :cards="!!ctx?.monthly_cards" />
+    <ManagementLinks
+      v-if="home?.reviewer"
+      :cards="!!ctx?.monthly_cards"
+      :equipment="!!ctx?.equipment"
+      :transports="!!ctx?.transports"
+    />
 
     <HomeKpis v-if="home" :home="home" />
 

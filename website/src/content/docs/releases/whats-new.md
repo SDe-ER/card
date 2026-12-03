@@ -18,7 +18,20 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-01 — Card Mobile has the equipment transports, with the same permissions as Card Desk.** A user who can read
+  transports in Desk can now list them, open one, and create or edit a draft on the phone, and on a wide screen with a
+  table and a side panel. The buttons follow Desk: submit (the approval), cancel with a reason, amend a cancelled
+  transport, print, and for an Accounts Manager the financial decision. The same rules as Desk apply: a transport
+  entered from evidence needs a second person to submit it, and only the price editor role changes the price. A Card
+  Operator or a Card Supervisor sees no transport. No role or permission is added and nothing is posted to the
+  accounts. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.
+
+- **2026-12-01 — Card Mobile has the equipment and its assignments, with the same permissions as Card Desk.** A user who
+  can read equipment in Desk can now list it, open a machine and see its assignments on the phone, and on a wide screen
+  with a table and a side panel. Where Desk lets a role change a field, the app does too (basic fields, commercial
+  fields, assignments). Rates, ownership, the company and the cost centers appear only for the roles that read them in
+  Desk; a Card Operator sees none of it. No role or permission is added. After the update, an administrator must
+  rebuild Card Mobile with `bench build --app card`.
 
 ## v4.19.0 — 2026-12-01
 

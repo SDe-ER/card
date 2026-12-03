@@ -128,6 +128,10 @@ async function resolve(ctx) {
     });
   }
   // the project and the two daily logs of the Card Mobile review shots (seed_demo.py, ci_daily_logs.py)
+  // the demo transport of seed_demo.py (phase c review shots)
+  map["trn:demo"] = await latest(ctx, "Equipment Transport", {
+    remarks: "Demo: excavator and generator moved to the bridge site",
+  });
   map["prj:valley"] = await latest(ctx, "Project", {
     project_name: "Valley Road Upgrade",
   });

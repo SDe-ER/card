@@ -39,11 +39,13 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
+| [`card.mobile_docs`](#card-mobile-docs) | 6 |
 | [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_transport`](#card-mobile-transport) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -409,6 +411,25 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `register_diesel_fill` — Record a diesel fill of one machine as a DRAFT Project Diesel Fill, for a Card Manager or System Manager only. Nothing is submitted or approved: the operations review and the submit stay in CARD Desk. The draft is saved with the normal permissions and rules of the Desk form; the price is set by the server from the company price and never returned. The fill goes to the project the machine was on that day, which must be one of the user's permitted projects. ``request_id`` is the key the form made when it opened: the same key for the same machine returns the draft already made (``status`` ``existing``) when litres and date are the same, and is refused when they differ, checked with locking reads under a lock on the machine; a second fill with the same litres but another key is a new fill. Answers ``{"name", "status", "warnings"}``, ``warnings`` being the project-assignment notices of the save.
 
 
+<h2 id="card-mobile-docs"><code>card.mobile_docs</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_docs.get_doc_form` | GET | `doctype: str` |
+| `card.mobile_docs.list_docs` | GET | `doctype: str`<br/>`filters: str \| None = None`<br/>`txt: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_docs.get_doc` | GET | `doctype: str`<br/>`name: str` |
+| `card.mobile_docs.search_link` | GET | `doctype: str`<br/>`fieldname: str`<br/>`txt: str \| None = None`<br/>`table: str \| None = None` |
+| `card.mobile_docs.save_doc` | POST | `doctype: str`<br/>`data: str` |
+| `card.mobile_docs.delete_doc` | POST | `doctype: str`<br/>`name: str` |
+
+- `get_doc_form` — The DocType's form for the signed-in user (see the module docstring) and the user's rights on it. For a new record the company is preset when the user may use exactly one. Reads only.
+- `list_docs` — The records the user may read, as Desk's list shows them (``{"rows", "start", "page_length", "has_more"}``). ``filters`` is JSON over the DocType's filter fields only; a field the user cannot read is refused, a column the user cannot read is not returned. Reads only.
+- `get_doc` — One record as Desk's form loads it for this user, and what the user may do with it. Reads only.
+- `search_link` — Desk's link search of one Link field of the DocType (or of one of its tables), under the user's own read right on the field's DocType and on the field itself. The target comes from the field, never from the caller. ``[{"value", "label"}]``. Reads only.
+- `save_doc` — Create a record (create right), or save one (write right on that record, and the write right of every level of a field that changes). ``data`` is JSON ``{"name"?, "modified"?, "values": {...}, "tables": {...}}``. A save of an existing record needs the ``modified`` the user saw.
+- `delete_doc` — Desk's Delete (the right is the DocType's: System Manager).
+
+
 <h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
 
 | Method path | HTTP methods | Arguments |
@@ -494,6 +515,21 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `get_unread_count` — How many unread notifications the signed-in user has (the badge on the shell).
 - `mark_read` — Mark one of the signed-in user's own notifications read. A name that is not his answers like one that does not exist, so the answer does not say which names exist.
 - `mark_all_read` — Mark all of the signed-in user's own unread CARD notifications read. Other apps' notifications of the same user stay as they are.
+
+
+<h2 id="card-mobile-transport"><code>card.mobile_transport</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_transport.get_transport_actions` | GET | `name: str` |
+| `card.mobile_transport.submit_transport` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_transport.run_transport_workflow_action` | POST | `name: str`<br/>`action: str`<br/>`reason: str \| None = None`<br/>`modified: str \| None = None` |
+| `card.mobile_transport.amend_transport` | POST | `name: str` |
+
+- `get_transport_actions` — What the signed-in user may do with this stored transport (each flag is checked again on its own call). Reads only.
+- `submit_transport` — Desk's Submit (the approval of the transport) of a draft, when no Workflow is active. The second-person rule, the equipment status guard and the transfer of the machines are the controller's, run by ``submit``.
+- `run_transport_workflow_action` — Desk's Workflow action button when a Workflow is active. Return for Correction goes through the DocType's own method with its mandatory reason; the others through Frappe's ``apply_workflow`` (transition, role and document permission; the native rule that the creator cannot approve).
+- `amend_transport` — Desk's Amend of a cancelled transport: a new draft that copies it (``amended_from`` = the cancelled transport, the server-kept and approval fields not copied), saved at once; edit it as any draft. Needs the amend right on the cancelled transport and create (the insert checks it); a transport is amended once.
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

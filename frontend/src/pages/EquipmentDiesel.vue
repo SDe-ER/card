@@ -299,6 +299,7 @@ async function save() {
       <FormControl
         v-model="date"
         type="date"
+        :placeholder="__('Select date', [], 'Card Mobile')"
         :max="figures?.today"
         :label="__('Date', [], 'Card Mobile')"
         data-testid="date"

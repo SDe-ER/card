@@ -75,6 +75,7 @@ function setReason(row: DayRow, value: string) {
           <FormControl
             v-model="row.day_status"
             type="select"
+            :placeholder="__('Select', [], 'Card Mobile')"
             size="md"
             :options="statusOptions"
             :aria-label="__('Day status', [], 'Card Mobile')"
@@ -133,6 +134,7 @@ function setReason(row: DayRow, value: string) {
               v-if="stopReasons"
               :model-value="row.stop_reason || ''"
               type="select"
+              :placeholder="__('Select', [], 'Card Mobile')"
               size="md"
               :options="reasonOptions"
               :label="__('Stop reason', [], 'Card Mobile')"

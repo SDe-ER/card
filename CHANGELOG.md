@@ -15,6 +15,71 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile: equipment transport with Desk parity (phase c of DEC-20261130-002, FR-207).** A user whose roles
+  read Equipment Transport in Desk now has the list (search, state filter), the form with its machine rows and the
+  transitions of Desk at `/cdms/transports`: create and edit a draft, submit (the approval), the Workflow actions when
+  a Workflow is active (Return for Correction with its reason), cancel with a reason, amend a cancelled transport,
+  delete a draft (System Manager), print, and for an Accounts Manager the financial decision (the existing Desk method).
+  The price (`amount`) is permlevel 0 on this DocType, so every reader sees it, as on Desk; the financial decision
+  fields (permlevel 1) reach Card Manager, Accounts Manager and System Manager only; Card Operator and Card Supervisor
+  have no right on the DocType and get nothing. New `card/mobile_transport.py`: GET `get_transport_actions`; POST
+  `submit_transport`, `run_transport_workflow_action`, `amend_transport`; Equipment Transport joins the generic
+  endpoints of `card/mobile_docs.py` (an existing record is edited only while it is a draft). Every transition runs the
+  document's own `submit` / `cancel` / `insert`, so the second person for a transport entered from evidence, the
+  transport price editor role, the move-day rule, the equipment status guard, the cancel guards and company isolation
+  run unchanged; a save or a submit of an existing transport carries the `modified` the user saw. Impact: permissions:
+  none widened (no DocPerm, role or permlevel change); the Card Mobile gate also admits a reader of Equipment Transport
+  (session context `transports`). Accounting: none; nothing is posted (financial approval, submission and decisions stay
+  human actions through the normal permission checks). Data: none, no patch. API: 4 new whitelisted methods (matrix
+  rows added, sorted). Under an active Workflow the app refuses a direct submit, offers no action the user may not
+  take on their own record (no self approval) and lets a draft be edited only by a role that may edit in its state;
+  an amended draft is copied as Desk copies it (the intake source key and evidence stay) and starts without the
+  assignment links the cancel removed and without the financial decision. Rollback: revert the pull request and
+  rebuild Card Mobile; no data change to undo. Also in this
+  branch: the Arabic placeholders of selects and date fields and the Arabic field labels (from phase b, #397). Not in
+  this phase: attachments, the separate-invoice method of the financial decision (needs an attached document, stays in
+  Desk), comments, sharing and history.
+- **Card Mobile: equipment and assignments with Desk parity (phase b of DEC-20261130-002, FR-208).** A user whose
+  roles read Card Equipment in Desk now has a list (search, status and ownership filters the roles allow), a record
+  form and the machine's assignments at `/cdms/equipment`; a user who reads Card Equipment Assignment as well (every shipped
+  role that does also reads Card Equipment) opens and edits assignments at `/cdms/assignments`. The forms are the DocType's own meta cut to the user's read levels, so a field
+  above the user's read level is never described or returned: a rate, ownership or company (permlevel 1) and a cost
+  center or internal rate (permlevel 2) reach only the roles Desk shows them to; Card Operator has no right on the
+  DocTypes and gets nothing. A field is typable only when the user's roles write its level; tables (components,
+  consumption rates) follow the table's level. New `card/mobile_docs.py`: GET `get_doc_form`, `list_docs`, `get_doc`,
+  `search_link`; POST `save_doc`, `delete_doc`. Writes load the stored record and call its own `insert` / `save` /
+  `delete`, so identity keys, the commercial-change reason, unit components, assignment overlap and company isolation
+  run unchanged; a save of an existing record must carry the `modified` the user saw; a table row name sent twice is
+  refused. The unit actions (replace or move a component) call the existing Desk methods. Impact: permissions: none
+  widened (no DocPerm, role or permlevel change); the Card Mobile gate (`card.mobile.has_app_permission`) also admits a
+  reader of Card Equipment (session context `equipment`). Accounting: none. Data: none, no patch. API: 6 new
+  whitelisted methods (matrix rows added). Rollback: revert the pull request and rebuild Card Mobile; no data change to
+  undo. Not in this phase: file attachments, the activity heatmap, Desk's connections panel, "Create from Asset", the
+  conditional show/hide of fields, the equipment image, comments, sharing and history.
+- **Card Mobile: monthly cards with Desk parity (phase a of DEC-20261130-002, FR-205).** A user whose roles read
+  Card Monthly Card in Desk now has the same work in Card Mobile at `/cdms/monthly-cards`: the list with the Desk
+  filters (year, month, state, text), a card form with the days grid and the additions and deductions, create and edit
+  a draft, submit (the approval), the workflow actions, final approval of an open-month card, return for correction,
+  cancel with a reason, amend, reopen for the open month (System Manager), delete a draft (System Manager) and print
+  (the standard PDF of the card print format). New `card/mobile_monthly_cards.py`: GET `get_card_access`,
+  `list_cards`, `get_card`, `get_new_card_defaults`, `search_options`; POST `save_card`, `submit_card`,
+  `run_workflow_action`, `amend_card`, `delete_card`. Each write loads the stored card and calls its own `insert`,
+  `save`, `submit` or `delete`, so the month-end approval (FR-191), creator-never-approves (FR-143), the approval tier
+  (FR-159), the open-month rules, the workflow guards and the company and project scope run unchanged; Cancel,
+  final approval, reopen and return for correction call the same methods as the Desk buttons. No `ignore_permissions`.
+  **Amounts follow Desk exactly**: a field above the user's read level is never returned, so an amount reaches
+  only a user whose roles read permlevel 1 of the card (Card User, Card Manager, Accounts Manager, System Manager); a
+  Card Operator never gets one, and a Card Supervisor keeps the read-only hours list. Wide screens (1024 px and up)
+  use a table and a side panel; phones keep one column. Impact: permissions: none widened (no DocPerm, role or
+  permlevel change); the Card Mobile entry gate (`card.mobile.has_app_permission`) now also admits a user who reads
+  Card Monthly Card by DocPerm, so an Accounts Manager can open the app (the session context gets `monthly_cards`).
+  A save of an existing card, a submit and a workflow action must carry the `modified` the user saw and are refused
+  (TimestampMismatchError) when it is missing or old; a repeated child row name is refused. Accounting: none (the controller rules decide; Card still posts nothing). Data: none, no patch. API: 10 new
+  whitelisted methods (matrix rows added). Rollback: revert the pull request and rebuild Card Mobile; no data
+  change to undo. Not in this phase: cash payment actions (phase f), the loads column of a per-m3 card, changing the
+  equipment or month of a saved draft, the card image, comments, sharing and history.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

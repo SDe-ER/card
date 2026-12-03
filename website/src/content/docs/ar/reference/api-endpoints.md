@@ -39,11 +39,13 @@ sidebar:
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
+| [`card.mobile_docs`](#card-mobile-docs) | 6 |
 | [`card.mobile_maintenance`](#card-mobile-maintenance) | 6 |
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
+| [`card.mobile_transport`](#card-mobile-transport) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
 
@@ -300,6 +302,18 @@ sidebar:
 | `card.mobile_diesel.register_diesel_fill` | POST | `equipment: str`<br/>`litres: float`<br/>`date: str \| None = None`<br/>`remarks: str \| None = None`<br/>`request_id: str \| None = None` |
 
 
+<h2 id="card-mobile-docs"><code>card.mobile_docs</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_docs.get_doc_form` | GET | `doctype: str` |
+| `card.mobile_docs.list_docs` | GET | `doctype: str`<br/>`filters: str \| None = None`<br/>`txt: str \| None = None`<br/>`start: int \| None = None`<br/>`page_length: int \| None = None` |
+| `card.mobile_docs.get_doc` | GET | `doctype: str`<br/>`name: str` |
+| `card.mobile_docs.search_link` | GET | `doctype: str`<br/>`fieldname: str`<br/>`txt: str \| None = None`<br/>`table: str \| None = None` |
+| `card.mobile_docs.save_doc` | POST | `doctype: str`<br/>`data: str` |
+| `card.mobile_docs.delete_doc` | POST | `doctype: str`<br/>`name: str` |
+
+
 <h2 id="card-mobile-maintenance"><code>card.mobile_maintenance</code></h2>
 
 | مسار الدالة | طرق HTTP | المعاملات |
@@ -354,6 +368,16 @@ sidebar:
 | `card.mobile_notifications.get_unread_count` | GET | لا يوجد |
 | `card.mobile_notifications.mark_read` | POST | `name: str` |
 | `card.mobile_notifications.mark_all_read` | POST | لا يوجد |
+
+
+<h2 id="card-mobile-transport"><code>card.mobile_transport</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.mobile_transport.get_transport_actions` | GET | `name: str` |
+| `card.mobile_transport.submit_transport` | POST | `name: str`<br/>`modified: str \| None = None` |
+| `card.mobile_transport.run_transport_workflow_action` | POST | `name: str`<br/>`action: str`<br/>`reason: str \| None = None`<br/>`modified: str \| None = None` |
+| `card.mobile_transport.amend_transport` | POST | `name: str` |
 
 
 <h2 id="card-open-month"><code>card.open_month</code></h2>

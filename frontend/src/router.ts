@@ -61,6 +61,56 @@ export const router = createRouter({
       meta: { monthlyCards: true, wide: true },
       component: () => import('./pages/MonthlyCardForm.vue'),
     },
+    // phase (b): the equipment and its assignments of a user who reads them in Desk (list, form, assignments)
+    {
+      path: '/equipment',
+      name: 'Equipment',
+      meta: { equipment: true, wide: true },
+      component: () => import('./pages/Equipment.vue'),
+    },
+    {
+      path: '/equipment/new',
+      name: 'EquipmentNew',
+      meta: { equipment: true, wide: true, doctype: 'Card Equipment' },
+      component: () => import('./pages/DocEditor.vue'),
+    },
+    {
+      path: '/equipment/:name',
+      name: 'EquipmentView',
+      meta: { equipment: true, wide: true, doctype: 'Card Equipment' },
+      component: () => import('./pages/DocEditor.vue'),
+    },
+    {
+      path: '/assignments/new',
+      name: 'AssignmentNew',
+      meta: { equipment: true, wide: true, doctype: 'Card Equipment Assignment' },
+      component: () => import('./pages/DocEditor.vue'),
+    },
+    {
+      path: '/assignments/:name',
+      name: 'AssignmentView',
+      meta: { equipment: true, wide: true, doctype: 'Card Equipment Assignment' },
+      component: () => import('./pages/DocEditor.vue'),
+    },
+    // phase (c): equipment transports of a user who reads them in Desk (list, form, transitions)
+    {
+      path: '/transports',
+      name: 'Transports',
+      meta: { transports: true, wide: true },
+      component: () => import('./pages/Transports.vue'),
+    },
+    {
+      path: '/transports/new',
+      name: 'TransportNew',
+      meta: { transports: true, wide: true },
+      component: () => import('./pages/TransportEditor.vue'),
+    },
+    {
+      path: '/transports/:name',
+      name: 'TransportView',
+      meta: { transports: true, wide: true },
+      component: () => import('./pages/TransportEditor.vue'),
+    },
     { path: '/catalog', name: 'Catalog', component: () => import('./pages/Catalog.vue') },
     // issue #358: management view, reviewers only (the server refuses everyone else too)
     {
@@ -146,6 +196,8 @@ router.beforeEach(async (to) => {
   if (!ctx && !sessionUser()) return { name: 'Login' }
   // whoever reads Monthly Cards in Desk opens them here, with or without an Employee or a portal role
   if (to.meta.monthlyCards && ctx?.monthly_cards) return true
+  if (to.meta.equipment && ctx?.equipment) return true
+  if (to.meta.transports && ctx?.transports) return true
   if (ctx?.catalog_only) return CATALOG_ONLY_PAGES.includes(String(to.name)) || { name: 'Catalog' }
   if (!ctx || !canEnter(ctx, !!to.meta.reviewer || !!to.meta.reviewerOk))
     return { name: 'NoAccess' }
