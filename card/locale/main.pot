@@ -14683,3 +14683,59 @@ msgstr ""
 #: card/public/js/customer_invoice_link.js
 msgid "Linked to monthly cards: {0} and {1} more"
 msgstr ""
+
+#: card/mobile_needs_review.py
+msgid "Unsupported decision"
+msgstr ""
+
+#: card/mobile_needs_review.py
+msgid "Invalid lines"
+msgstr ""
+
+#: card/mobile_needs_review.py
+msgid "This request is not waiting for review."
+msgstr ""
+
+#: card/mobile_needs_review.py
+msgid "Enter the reason for rejecting the request."
+msgstr ""
+
+#: frontend
+msgctxt "Card Mobile"
+msgid "Review the request"
+msgstr ""
+
+#: frontend
+msgctxt "Card Mobile"
+msgid "Approve the review"
+msgstr ""
+
+#: frontend
+msgctxt "Card Mobile"
+msgid "Note"
+msgstr ""
+
+#: frontend
+msgctxt "Card Mobile"
+msgid "Review"
+msgstr ""
+
+#: frontend
+msgid "Open the review in Desk"
+msgstr ""
+
+#: frontend
+msgid "Accept the ticked lines"
+msgstr ""
+
+#: frontend
+msgid "Reject the request"
+msgstr ""
+
+#: frontend
+msgid "No requests to review."
+msgstr ""
+
+#: frontend
+msgid "The list is cut; open the rest in Desk."
+msgstr ""

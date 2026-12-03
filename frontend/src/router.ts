@@ -114,6 +114,13 @@ export const router = createRouter({
       meta: { reviewerOk: true },
       component: () => import('./pages/MaintenanceView.vue'),
     },
+    // issue #368: review the operators' equipment requests (card/mobile_needs_review.py). A reviewer without an Employee enters too
+    {
+      path: '/needs-review',
+      name: 'NeedsReview',
+      meta: { reviewer: true },
+      component: () => import('./pages/NeedsReview.vue'),
+    },
     // issue #360: the in-app notifications inbox (the server lists only the user's own)
     {
       path: '/notifications',

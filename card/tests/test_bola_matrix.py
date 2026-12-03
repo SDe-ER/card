@@ -1352,6 +1352,38 @@ CASES = {
 		operator=True,
 		allowed=True,
 	),
+	# ---------- needs review (issue #368, FR-209) ----------
+	"card.mobile_needs_review.list_requests_to_review": Case(
+		method=GET,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; read on Equipment Needs Request; quantities only, no money",
+		isolation="card.mobile_scope.scoped_rows: read right (shares ignored), permitted companies and Project User Permissions; the review that holds a request is read through the same scope",
+		cross=lambda c: {},
+		expect="no_leak",
+		denied=((), ("Card Operator",), ("Card User",)),
+	),
+	"card.mobile_needs_review.review_request": Case(
+		method=POST,
+		roles=("Card Supervisor",),
+		gate="Card Supervisor, Card Manager or System Manager; create and submit on Equipment Needs Review (doc.insert and check_permission), the request must be pending",
+		isolation="card.mobile_scope.scoped_rows on the request (permitted companies and Project User Permissions; an unknown name and another company's answer alike), then the review's own company rule (has_review_permission)",
+		effects="Inserts and submits one Equipment Needs Review of that request (approved quantity 0 on a rejected line) and sets the request In review; no Material Request, stock or GL record",
+		writes=True,
+		cross=lambda c: {"request": c.req_b, "decision": "approve"},
+		own=lambda c: {"request": c.req_a, "decision": "approve"},
+		denied=((), ("Card Operator",), ("Card User",)),
+	),
+	"card.mobile_needs_review.approve_needs_review": Case(
+		method=POST,
+		roles=("Card Manager", "Stock User"),
+		gate="Card Manager or System Manager; Material Request create; read on the review; not a preparer of the review (FR-121); the same checks as card.materials.approve_review",
+		isolation="card.mobile_scope.scoped_rows on the review (permitted companies and Project User Permissions), then doc.check_permission(read); documents made in the review's company",
+		effects="Inserts draft Material Requests and draft custody Handovers; db_set of the approval; request status Approved or Rejected",
+		writes=True,
+		cross=lambda c: {"review": c.review_b},
+		own=lambda c: {"review": c.review_a},
+		denied=((), ("Card Supervisor",)),
+	),
 	"card.mobile.set_language": Case(
 		method=POST,
 		roles=("Card Operator",),
@@ -2004,6 +2036,15 @@ class TestBolaMatrix(IntegrationTestCase):
 			)
 			c[f"review_{side}"] = self._raw(
 				"Equipment Needs Review", f"REV-{tag}", company=company, project=project, docstatus=0
+			)
+			c[f"req_{side}"] = self._raw(
+				"Equipment Needs Request",
+				f"ENR-{tag}",
+				company=company,
+				project=project,
+				equipment=equipment,
+				docstatus=1,
+				review_status="Pending",
 			)
 			employee = c.emp_a if side == "a" else c.emp_b
 			c[f"review_item_{side}"] = self._raw(

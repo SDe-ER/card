@@ -32,7 +32,7 @@ const pending = computed(
     portal.value?.requests.filter((r) => !['Approved', 'Rejected'].includes(r.review_status)) ??
     [],
 )
-// Supervisors and managers review and approve in CARD Desk (Card Mobile screens come later).
+// Supervisors and managers review requests and approve them on their own screen (issue #368).
 const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operator') ?? false)
 </script>
 
@@ -150,15 +150,19 @@ const reviewer = computed(() => ctx.value?.roles.some((r) => r !== 'Card Operato
         />
       </RouterLink>
 
-      <a
+      <RouterLink
         v-if="reviewer"
-        href="/app/equipment-needs-review"
+        :to="{ name: 'NeedsReview' }"
         class="press rise flex min-h-[3.5rem] items-center justify-between card-surface p-4"
         style="--i: 4"
+        data-testid="needs-review-link"
       >
-        <span>{{ __('Equipment Needs Review') }}</span>
-        <span class="lucide-external-link size-4 text-ink-gray-5" aria-hidden="true" />
-      </a>
+        <span>{{ __('Equipment requests', [], 'Card Mobile') }}</span>
+        <span
+          class="lucide-chevron-right size-4 text-ink-gray-5 rtl:rotate-180"
+          aria-hidden="true"
+        />
+      </RouterLink>
     </template>
   </div>
 </template>

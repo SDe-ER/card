@@ -43,6 +43,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_management`](#card-mobile-management) | 4 |
 | [`card.mobile_monthly_cards`](#card-mobile-monthly-cards) | 10 |
 | [`card.mobile_my_cards`](#card-mobile-my-cards) | 2 |
+| [`card.mobile_needs_review`](#card-mobile-needs-review) | 3 |
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
@@ -479,6 +480,19 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 - `list_my_cards` — The signed-in operator's own monthly cards (draft and submitted, never cancelled) of one year (default: the current year), optionally of one month, newest month first, as ``{"rows", "start", "page_length", "has_more"}``. Hours only; the exact keys are ``CARD_FIELDS``. Reads only.
 - `get_my_card` — One of the signed-in operator's own monthly cards with its day rows, as ``{"card", "days"}``: hours only, keys ``CARD_FIELDS`` and ``DAY_FIELDS``. A card that does not exist, that names another operator or that lies outside the user's companies or projects is refused with the same PermissionError. Reads only.
+
+
+<h2 id="card-mobile-needs-review"><code>card.mobile_needs_review</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.mobile_needs_review.list_requests_to_review` | GET | none |
+| `card.mobile_needs_review.review_request` | POST | `request: str`<br/>`decision: str`<br/>`note: str \| None = None`<br/>`rejected_lines: str \| list \| None = None` |
+| `card.mobile_needs_review.approve_needs_review` | POST | `review: str` |
+
+- `list_requests_to_review` — The submitted requests still open (Pending or In review) in the user's permitted companies and projects, oldest first, with their lines, the review that holds each one and the actions offered, as ``{"rows", "truncated"}``. Reads only; quantities only, no amount.
+- `review_request` — Review one pending request as a Card Supervisor, Card Manager or System Manager: make the Equipment Needs Review of that request and submit it, exactly the Desk steps (Get requests, set the approved quantities, submit). ``decision`` is ``approve`` (every line accepted at the requested quantity, except ``rejected_lines``) or ``reject`` (every line rejected: approved quantity 0). A rejection needs a ``note``; the note is kept on the review. The approval that makes the Material Requests is the second step (``approve_needs_review``).
+- `approve_needs_review` — The management approval of a submitted review, as the Desk Approve button: ``card.materials.approve_review`` (Card Manager or System Manager, Material Request create right, never a preparer of the review, the lines matched to an Item) after the scope check. Returns the draft Material Requests it made.
 
 
 <h2 id="card-mobile-notifications"><code>card.mobile_notifications</code></h2>

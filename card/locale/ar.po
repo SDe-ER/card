@@ -11612,3 +11612,50 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: card/mobile_needs_review.py
+msgid "Unsupported decision"
+msgstr "القرار غير مدعوم"
+
+#: card/mobile_needs_review.py
+msgid "Invalid lines"
+msgstr "البنود غير صحيحة"
+
+#: card/mobile_needs_review.py
+msgid "This request is not waiting for review."
+msgstr "هذا الطلب لا ينتظر المراجعة."
+
+#: card/mobile_needs_review.py
+msgid "Enter the reason for rejecting the request."
+msgstr "اكتب سبب رفض الطلب."
+
+msgctxt "Card Mobile"
+msgid "Review the request"
+msgstr "مراجعة الطلب"
+
+msgctxt "Card Mobile"
+msgid "Approve the review"
+msgstr "اعتماد المراجعة"
+
+msgctxt "Card Mobile"
+msgid "Note"
+msgstr "ملاحظة"
+
+msgctxt "Card Mobile"
+msgid "Review"
+msgstr "مراجعة"
+
+msgid "Open the review in Desk"
+msgstr "افتح المراجعة في Desk"
+
+msgid "Accept the ticked lines"
+msgstr "قبول البنود المحددة"
+
+msgid "Reject the request"
+msgstr "رفض الطلب"
+
+msgid "No requests to review."
+msgstr "لا توجد طلبات للمراجعة."
+
+msgid "The list is cut; open the rest in Desk."
+msgstr "القائمة مقطوعة؛ افتح الباقي في Desk."

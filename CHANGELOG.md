@@ -15,6 +15,23 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Mobile: review operators' equipment requests** (issue #368, FR-209). A Card Supervisor, Card Manager or System
+  Manager sees the open requests (Pending and In review) of his permitted companies and projects, with their lines,
+  and reviews one: tick the lines to accept (an unticked line gets approved quantity 0), add a note, accept, or reject
+  the whole request (a note is needed). This makes and submits the Equipment Needs Review of that request exactly as
+  the Desk steps do (Get requests, approved quantities, submit); the request becomes In review. A Card Manager or
+  System Manager who did not prepare the review then approves it (`card.materials.approve_review`: draft Material
+  Requests and tool handovers, the request becomes Approved, or Rejected when every line was rejected). The operator
+  reads the outcome in My requests. Functions: `card.mobile_needs_review.list_requests_to_review` (GET),
+  `review_request` (POST), `approve_needs_review` (POST); `card.materials.review_line_values` (the line copy of
+  `pull_requests`, now shared; behaviour unchanged). Frontend: page `/needs-review`, `NeedsReviewSheet.vue`; the Home
+  link to the Desk review now opens it. Permissions: Desk's (DocPerms of Equipment Needs Review, the company rule of
+  its controller, the separation of duties of FR-121, the Material Request create right); a Card Operator and a
+  Card User are refused; quantities only, no amount. No schema, role or DocPerm change; no accounting entry (the
+  Material Requests are drafts as on Desk). Rollback: revert the pull request; reviews already made stay valid Desk
+  documents. A line without an Item is matched in Desk before approval, as before.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

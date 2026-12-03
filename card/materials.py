@@ -261,30 +261,33 @@ def pull_requests(review: str):
 		for line in request.items:
 			if line.name in held or active_review_rows(line.name, doc.name):
 				continue
-			doc.append(
-				"items",
-				{
-					"request": request.name,
-					"request_item": line.name,
-					"equipment": request.equipment,
-					"operator": request.operator,
-					"kind": line.kind,
-					"item_code": line.item_code,
-					"description": line.description,
-					"uom": line.uom,
-					"requested_qty": line.qty,
-					"found_qty": 0,
-					"approved_qty": line.qty,
-					"route": "From store",
-					"warehouse": store,
-					"repeat_flag": line.repeat_flag,
-					"fit_status": line.fit_status,
-					"fit_reason": line.fit_reason,
-				},
-			)
+			doc.append("items", review_line_values(request, line, store))
 			added += 1
 	doc.save()
 	return added
+
+
+def review_line_values(request, line, store):
+	"""The review line that copies one request line (Get requests): requested quantities are copied, never
+	edited, and the approved quantity starts as the requested one. Shared by the Desk button and Card Mobile."""
+	return {
+		"request": request.name,
+		"request_item": line.name,
+		"equipment": request.equipment,
+		"operator": request.operator,
+		"kind": line.kind,
+		"item_code": line.item_code,
+		"description": line.description,
+		"uom": line.uom,
+		"requested_qty": line.qty,
+		"found_qty": 0,
+		"approved_qty": line.qty,
+		"route": "From store",
+		"warehouse": store,
+		"repeat_flag": line.repeat_flag,
+		"fit_status": line.fit_status,
+		"fit_reason": line.fit_reason,
+	}
 
 
 # ---------- management: approve into ERPNext ----------
