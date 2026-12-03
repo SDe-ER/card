@@ -529,7 +529,7 @@ class TestMobileTransport(_CustomerCardsBase):
 	def _draft_by(self, role):
 		"""A draft that a user of `role` creates through the app (so the user is its creator)."""
 		user = self.users[role]
-		made = _as(user, md.save_doc, TRN, self._new_payload(**_paid(self.project)))
+		made = _as(user, md.save_doc, TRN, self._new_payload(amount=100, **_paid(self.project)))
 		frappe.db.set_value(TRN, made["name"], "workflow_state", "Draft", update_modified=False)
 		return made["name"], user
 
