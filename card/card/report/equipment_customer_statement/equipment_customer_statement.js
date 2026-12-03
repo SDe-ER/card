@@ -41,13 +41,16 @@
 		sync();
 	}
 
-	// the choices of the print page or of the print dialog, as the arguments of the server PDF
-	function card_statement_print_choices(print_settings) {
+	// the choices of the print page or of the print dialog, as the arguments of the server PDF. The report print page
+	// keeps the orientation of the page rule of the format until the user picks one, so its orientation is sent. The
+	// Frappe PDF dialog always opens on "Landscape" (frappe 16.62 print_utils.js), so a dialog orientation is no
+	// choice: it would turn the portrait A4 statement into a landscape page. The dialog passes with_orientation=false.
+	function card_statement_print_choices(print_settings, with_orientation = true) {
 		const s = print_settings || {};
 		const choices = {};
 		if (s.print_format) choices.print_format = s.print_format;
 		if (s.with_letter_head && s.letter_head_name) choices.letter_head = s.letter_head_name;
-		if (s.orientation) choices.orientation = s.orientation;
+		if (with_orientation && s.orientation) choices.orientation = s.orientation;
 		return choices;
 	}
 
@@ -171,7 +174,7 @@
 					if (!filters) return;
 					open_url_post(
 						"/api/method/card.card.report.equipment_customer_statement.statement_pdf.download_pdf",
-						{ filters, ...card_statement_print_choices(print_settings) },
+						{ filters, ...card_statement_print_choices(print_settings, false) },
 						true,
 					);
 				};

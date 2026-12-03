@@ -109,6 +109,11 @@ class TestSupplierStatementPrint(IntegrationTestCase):
 			'msgctxt "Equipment Supplier Statement"\nmsgid "Hours"\nmsgstr "الساعات"\n',
 			_read("locale", "ar.po"),
 		)
+		# code review F1: the PDF dialog always opens on "Landscape", so its orientation is no choice and never
+		# reaches the server (the portrait A4 statement stays portrait); the print page sends its own orientation
+		self.assertIn("function card_statement_print_choices(print_settings, with_orientation = true) {", screen)
+		self.assertIn("if (with_orientation && s.orientation) choices.orientation = s.orientation;", screen)
+		self.assertIn("{ filters, ...card_statement_print_choices(print_settings, false) },", screen)
 		# the Arabic filter value is printed in the user's language
 		self.assertIn('__("Owned equipment")', template)
 		# owner 2026-12-02: the shift has its own column in both layouts, no suffix on the card number
