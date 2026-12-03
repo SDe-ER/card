@@ -13,6 +13,7 @@ format or of a letter head can already run script in that Chrome (document print
 head scripts), so this opens no new door. The standard format keeps its Python page."""
 
 import json
+from urllib.parse import urlsplit
 
 import frappe
 from frappe import _
@@ -132,6 +133,50 @@ def _script_text(path):
 		return f.read().replace("</script", "<\\/script")
 
 
+def _currency_payload(filters):
+	"""What ``format_currency`` of the print runtime needs: the currency of the statement's company, its
+	symbol and side, and the site's currency precision (the same inputs as Desk's ``format_currency``)."""
+	company = (filters or {}).get("company")
+	code = (
+		company
+		and isinstance(company, str)
+		and frappe.get_cached_value("Company", company, "default_currency")
+	)
+	info = (code and frappe.db.get_value("Currency", code, ["symbol", "symbol_on_right"], as_dict=True)) or {}
+	return {
+		"currency": code or None,
+		"currencies": {
+			code: {"symbol": info.get("symbol"), "symbol_on_right": cint(info.get("symbol_on_right"))}
+		}
+		if code
+		else {},
+		"currency_precision": cint(frappe.db.get_default("currency_precision")) or None,
+		"hide_currency_symbol": cint(frappe.db.get_default("hide_currency_symbol")),
+	}
+
+
+def content_security_policy(origin=None):
+	"""The policy of the page that renders a print format in the server's Chrome (security review S1).
+	A format that prints a row value without escaping must not make that Chrome fetch an address or send data:
+	nothing loads except the site's own print styles, fonts and images (and data: images); the format's inline
+	script and the runtime stay allowed."""
+	if origin is None:
+		parts = urlsplit(get_url())
+		origin = f"{parts.scheme}://{parts.netloc}"
+	return "; ".join(
+		(
+			"default-src 'none'",
+			"script-src 'unsafe-inline' 'unsafe-eval'",
+			f"style-src 'unsafe-inline' {origin}",
+			f"img-src {origin} data:",
+			f"font-src {origin} data:",
+			"connect-src 'none'",
+			"form-action 'none'",
+			"base-uri 'none'",
+		)
+	)
+
+
 def template_page(report_name, fmt, filters, columns, rows, summary, parts, orientation):
 	"""The page for the Chrome generator when a JS print format other than the standard one
 	was chosen: the layout of Frappe's report print page (print styles, letter head, the
@@ -164,6 +209,7 @@ def template_page(report_name, fmt, filters, columns, rows, summary, parts, orie
 		"date_format": frappe.db.get_default("date_format") or "yyyy-mm-dd",
 		"number_format": frappe.db.get_default("number_format") or "#,###.##",
 		"float_precision": cint(frappe.db.get_default("float_precision")) or 3,
+		**_currency_payload(filters),
 		"messages": get_all_translations(lang),
 		"error_title": _("The print format could not be rendered."),
 	}
@@ -174,6 +220,7 @@ def template_page(report_name, fmt, filters, columns, rows, summary, parts, orie
 	engine = frappe.get_app_path("frappe", "public", "js", "frappe", "microtemplate.js")
 	return (
 		f'<!DOCTYPE html><html lang="{esc(lang)}" dir="{"rtl" if rtl else "ltr"}"><head><meta charset="utf-8">'
+		f'<meta http-equiv="Content-Security-Policy" content="{esc(content_security_policy())}">'
 		f"<title>{esc(_(report_name))}</title>"
 		f'<link href="{esc(bundle)}" rel="stylesheet">'
 		f"<style>{print_css}</style><style>{fmt.css or ''}</style></head><body>"

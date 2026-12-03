@@ -152,9 +152,9 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
 				statement_pdf.download_pdf(self._filters(), print_format=name)
 			chrome.assert_not_called()
-		# the choices are plain texts (a list or an object is stopped by the type check of the method)
+		# the choices are plain texts: print_choices refuses a list, an object or an unknown orientation
 		for bad in ({"print_format": ["x"]}, {"letter_head": {"a": 1}}, {"orientation": "Sideways"}):
-			with patch(CHROME) as chrome, self.assertRaises((frappe.ValidationError, TypeError)):
+			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
 				statement_pdf.download_pdf(self._filters(), **bad)
 			chrome.assert_not_called()
 

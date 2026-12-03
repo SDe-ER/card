@@ -77,8 +77,19 @@
 		return (list || []).indexOf(item) !== -1;
 	};
 	window.format_number = format_number;
+	// as Desk's format_currency: the symbol of the given currency (the company's currency without one) on the
+	// side the currency says, unless the site hides currency symbols
 	window.format_currency = function (v, currency, decimals) {
-		return format_number(v, null, decimals === undefined || decimals === null ? 2 : decimals);
+		if (decimals === undefined || decimals === null)
+			decimals = cint(payload.currency_precision) || 2;
+		var number = format_number(v, null, decimals);
+		var code = currency || payload.currency;
+		var info = (payload.currencies || {})[code] || {};
+		var symbol = info.symbol || code;
+		if (!symbol || cint(payload.hide_currency_symbol)) return number;
+		return info.symbol_on_right
+			? number + " " + translate(symbol)
+			: translate(symbol) + " " + number;
 	};
 	window.frappe = {
 		_messages: messages,

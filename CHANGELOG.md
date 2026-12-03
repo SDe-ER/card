@@ -86,7 +86,11 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   format of another report, a disabled, unknown or Jinja format and an unknown or disabled letter head are
   refused. Accounting, data: no change. API: three optional arguments on the two `download_pdf` methods.
   Limits: a template that calls a Desk function the runtime does not provide prints an error text in the PDF;
-  a Jinja report format is not supported for this PDF. Rollback: revert the commit.
+  a Jinja report format is not supported for this PDF. Review round 2026-12-03: the report print page sends its
+  orientation, the Frappe PDF dialog (which always opens on "Landscape") sends none, so the standard A4 statement
+  stays portrait; the page for another format carries a Content Security Policy (nothing loads except the site's
+  own styles, fonts and images; no request leaves the page); `format_currency` of the runtime uses the company
+  currency and symbol; the error messages are translated. Rollback: revert the commit.
 
 ### Migration
 - `card.patches.v4_20_0.seed_crusher_name_prefix`: sets the prefix "Crusher No." on the equipment type «كسارة» when
@@ -94,7 +98,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 - `card.patches.v4_20_0.refresh_numbered_names_on_submitted_cards`: writes the current name of a numbered equipment
   on its submitted monthly cards that still show an older name. Only the display field `equipment_name` is written
   (no save, no workflow, no accounting document, `modified` unchanged); each change is recorded as a Version of the
-  card and listed in the patch output. Idempotent. Rollback limit: a code rollback does not restore the old names
+  card; the patch output lists the count and the card IDs only, never names. A prefix of blanks counts as no prefix. Idempotent. Rollback limit: a code rollback does not restore the old names
   on those cards; the old values are in the Version records and can be written back from there.
 - Schema: one new field (`Card Equipment Type.numbered_name_prefix`), added by `bench migrate`.
 
