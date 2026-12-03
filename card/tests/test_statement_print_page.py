@@ -126,8 +126,8 @@ class TestStatementPrintPage(IntegrationTestCase):
 		info = frappe.db.get_value("Currency", code, ["symbol", "symbol_on_right"], as_dict=True)
 		symbol = info.symbol or code
 		page = self._page(
-			'<h1>{%= title %}</h1>'
-			'{% for (var i = 0; i < data.length; i++) { %}'
+			"<h1>{%= title %}</h1>"
+			"{% for (var i = 0; i < data.length; i++) { %}"
 			'<p class="row">{%= frappe.utils.escape_html(data[i].label) %}</p>{% } %}'
 			'<p id="net">{%= format_currency(1234.5) %}</p>'
 			'<p id="other">{%= format_currency(1234.5, "ZZZ", 0) %}</p>'
