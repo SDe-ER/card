@@ -468,6 +468,7 @@
       "name": "pr-crusher-statement-phone",
       "path": "/app/query-report/Equipment Supplier Statement?company={company}&supplier=Desert Equipment Rentals&from_date=2026-10-01&to_date=2026-10-31",
       "mobile": true,
+      "scrollSel": ".dt-scrollable",
       "waitSel": ".dt-scrollable .dt-row"
     },
     {
