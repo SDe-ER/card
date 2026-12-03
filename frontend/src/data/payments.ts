@@ -29,14 +29,12 @@ export interface PaymentRow {
   reference_no: string | null
   amount: number
   currency: string | null
-  // Payment Entry: the part allocated to documents CARD recognised, and those documents
-  allocated?: number
-  invoices?: string[]
-  // Journal Entry of a cash disbursement
+  // Journal Entry of a cash disbursement (machine and project only when the user may read them)
   disbursement?: string
   status?: string
   project?: string | null
   equipment?: string | null
+  equipment_name?: string | null
   cards: PaymentCard[]
   cards_total: number
 }
@@ -76,6 +74,7 @@ export const listPayments = (filters: PaymentFilters) =>
 // the equipment a row names: its cards' machines, or the cash row's own machine
 export const rowEquipment = (row: PaymentRow): string[] => {
   const names = row.cards.map((c) => c.equipment_name || c.equipment || '').filter(Boolean)
-  if (row.equipment && !names.length) names.push(row.equipment)
+  const own = row.equipment_name || row.equipment
+  if (own && !names.length) names.push(own)
   return [...new Set(names)]
 }

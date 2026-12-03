@@ -61,6 +61,9 @@ describe('payments view', () => {
       'Fake crusher',
     ])
     expect(rowEquipment(row({ equipment: 'EQ-9' }))).toEqual(['EQ-9'])
+    expect(rowEquipment(row({ equipment: 'EQ-9', equipment_name: 'Fake loader' }))).toEqual([
+      'Fake loader',
+    ])
   })
 
   it('has no write path: no POST helper, no action button, the notice is shown', () => {

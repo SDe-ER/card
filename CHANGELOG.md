@@ -26,7 +26,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   payment documents in Desk and permlevel 1 of Card Monthly Card; rows come from `frappe.get_list`. The session context
   gains a `payments` flag. Permissions: nothing widened (no DocPerm or role change). Accounting: none; no write
   endpoint, no posting code, no schema change. API: two new GET methods. Rollback: remove the module and the screen; no
-  data to undo. PR: #364 (see the pull request).
+  data to undo. PR: #402.
 
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real

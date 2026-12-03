@@ -23,6 +23,7 @@ const kind = ref<PaymentKind>('supplier')
 const rows = ref<PaymentRow[] | null>(null)
 const hasMore = ref(false)
 const error = ref('')
+const moreError = ref('')
 const state = ref<StateKind>('error')
 const loading = ref(false)
 const txt = ref('')
@@ -46,6 +47,7 @@ async function load(more = false) {
   const id = ++ask
   loading.value = true
   error.value = ''
+  moreError.value = ''
   try {
     const result = await listPayments({
       kind: kind.value,
@@ -60,8 +62,12 @@ async function load(more = false) {
     hasMore.value = result.has_more
   } catch (e) {
     if (id !== ask) return
-    error.value = errorText(e)
-    state.value = errorKind(e)
+    // a failed "Show more" keeps the rows already loaded and says so next to the button
+    if (more && rows.value) moreError.value = errorText(e)
+    else {
+      error.value = errorText(e)
+      state.value = errorKind(e)
+    }
   } finally {
     if (id === ask) loading.value = false
   }
@@ -192,6 +198,9 @@ const moneyLabel = (row: PaymentRow) => `${formatAmount(row.amount)} ${row.curre
           </tbody>
         </table>
       </div>
+      <p v-if="moreError" class="text-sm text-status-bad-fg" role="alert" data-testid="more-error">
+        {{ moreError }}
+      </p>
       <Button
         v-if="hasMore"
         variant="subtle"

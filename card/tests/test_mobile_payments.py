@@ -172,6 +172,7 @@ class TestMobilePayments(IntegrationTestCase):
 				"name": f"EOMC-PAY-{label}-{self.token}",
 				"company": company,
 				"equipment": equipment,
+				"equipment_name": frappe.db.get_value("Card Equipment", equipment, "equipment_name"),
 				"month": "09",
 				"year": 2026,
 				"docstatus": 1,
@@ -385,9 +386,10 @@ class TestMobilePayments(IntegrationTestCase):
 		self.assertEqual(row["doctype"], "Payment Entry")
 		self.assertEqual(row["party"], "SUP-1")
 		self.assertEqual(row["amount"], 100)
-		self.assertEqual(row["allocated"], 100)
+		# not sent: the allocation is in the party currency, and no screen shows the invoices (review F3, N3)
+		self.assertNotIn("allocated", row)
+		self.assertNotIn("invoices", row)
 		self.assertEqual(row["currency"], frappe.db.get_value("Company", self.A, "default_currency"))
-		self.assertEqual(row["invoices"], ["PINV-1-" + self.token])
 		self.assertEqual(row["cards_total"], 1)
 		self.assertEqual(row["cards"][0]["name"], self.card1)
 		self.assertEqual(row["cards"][0]["equipment"], self.eq1)
@@ -407,6 +409,7 @@ class TestMobilePayments(IntegrationTestCase):
 		self.assertEqual(rows[0]["doctype"], "Journal Entry")
 		self.assertEqual(rows[0]["amount"], 300)
 		self.assertEqual(rows[0]["equipment"], self.eq1)
+		self.assertEqual(rows[0]["equipment_name"], "Fake machine ONE")
 		self.assertEqual(rows[0]["cards"][0]["name"], self.card1)
 
 	# ---------- filters, search, paging ----------
@@ -430,6 +433,79 @@ class TestMobilePayments(IntegrationTestCase):
 		for bad in ("not a date",):
 			with self.assertRaises(frappe.ValidationError):
 				self._list("supplier", from_date=bad)
+
+	def test_search_finds_what_the_screen_shows_cards_and_machines_too(self):
+		# the card name and the machine name of a row's Cards and Equipment columns (review F2)
+		self.assertEqual(self._names("supplier", txt=self.card2), [self.pe_s2])
+		self.assertEqual(self._names("supplier", txt="Fake machine ONE"), [self.pe_s1])
+		self.assertEqual(self._names("customer", txt="machine one"), [self.pe_c1])
+		self.assertEqual(
+			[r["disbursement"] for r in self._list("cash", txt="Fake machine ONE")["rows"]], [self.ccd_a]
+		)
+		self.assertEqual(
+			[r["disbursement"] for r in self._list("cash", txt=self.card1)["rows"]], [self.ccd_a]
+		)
+		self.assertEqual(self._list("cash", txt="Fake machine TWO")["rows"], [])
+
+	def test_search_wildcards_are_literal_and_the_text_is_capped(self):
+		# "%" and "_" match themselves only (review F4, N4); a very long text is cut, not refused
+		for kind in mp.KINDS:
+			self.assertEqual(self._list(kind, txt="%")["rows"], [], kind)
+			self.assertEqual(self._list(kind, txt="_")["rows"], [], kind)
+		self.assertEqual(self._names("supplier", txt="SUP-_"), [])
+		self.assertEqual(self._names("supplier", txt="SUP-" + "9" * 1000), [])
+
+	def test_a_bad_date_or_a_reversed_range_is_refused(self):
+		for kwargs in (
+			{"from_date": "not a date"},
+			{"to_date": "2026-13-45"},
+			{"from_date": nowdate(), "to_date": add_days(nowdate(), -1)},
+		):
+			with self.subTest(**kwargs), self.assertRaises(frappe.ValidationError):
+				self._list("supplier", **kwargs)
+
+	def test_an_unknown_machine_is_refused_like_one_the_user_may_not_read(self):
+		for name in ("CEQ-DOES-NOT-EXIST", self.eq_b):
+			with self.subTest(name=name), self.assertRaises(frappe.PermissionError):
+				self._list("supplier", equipment=name)
+
+	def test_a_payment_whose_card_the_user_cannot_read_is_listed_without_it(self):
+		# Desk's own rule: the user reads Payment Entry but not card 1's machine (User Permission on Card Equipment)
+		user = self._user("Accounts Manager")
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Card Equipment",
+				"for_value": self.eq2,
+				"apply_to_all_doctypes": 1,
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+		rows = {r["name"]: r for r in self._list("supplier", user=user)["rows"]}
+		self.assertEqual(rows[self.pe_s1]["cards"], [])
+		self.assertEqual(rows[self.pe_s1]["cards_total"], 0)
+		self.assertEqual([c["name"] for c in rows[self.pe_s2]["cards"]], [self.card2])
+		with self.assertRaises(frappe.PermissionError):
+			self._list("supplier", user=user, equipment=self.eq1)
+
+	def test_a_cash_row_names_no_machine_the_user_cannot_read(self):
+		# a User Permission that limits Card Equipment itself, not the documents that link to it (review N2)
+		user = self._user("Accounts Manager")
+		frappe.get_doc(
+			{
+				"doctype": "User Permission",
+				"user": user,
+				"allow": "Card Equipment",
+				"for_value": self.eq2,
+				"applicable_for": "Card Equipment",
+			}
+		).insert(ignore_permissions=True)
+		frappe.clear_cache(user=user)
+		rows = self._list("cash", user=user)["rows"]
+		self.assertEqual([r["disbursement"] for r in rows], [self.ccd_a])
+		self.assertIsNone(rows[0]["equipment"])
+		self.assertIsNone(rows[0]["equipment_name"])
 
 	def test_paging_is_server_side(self):
 		first = self._list("supplier", page_length=1)
