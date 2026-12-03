@@ -350,6 +350,32 @@ Access is the Desk rule. A user who may run a statement report in Desk (Card Use
 System Manager) sees the entry for it; a Card Operator, a Card Supervisor and an Accounts User get no entry and the
 server refuses them. The report still decides the company and the amounts the user may see. The screen only reads: it
 posts nothing and changes no record; the PDF adds the one access-log row that Desk also writes.
+
+### Reports
+
+Added with issue #369. **Reports** opens from the home screen. Pick a report, set its filters and press **Show report**.
+The phone shows what the report in Card Desk shows: it sends the filters, the server runs the report with the user's
+own permissions and returns its rows. Nothing is calculated again on the phone.
+
+| Part | What it does |
+|---|---|
+| Report picker | Lists only the Card reports you may run in Desk (the report roles, any "Role Permission for Page and Report" setting and the report right on the report's DocType). A report you cannot run in Desk is not listed and the server refuses it |
+| Filters | The form is drawn from the filters of the chosen report, with the same names and the same starting values as Desk: company, project, equipment and other searches, choices, dates, numbers and tick boxes |
+| Result | The Desk summary figures, a table on a wide screen and one block per row on a phone, and the Desk total row when the report has one. A note says "Showing N of M rows"; one answer carries at most 300 rows, so narrow the filters when the report has more |
+| CSV | The same CSV export as the Export button of the report in Desk. It shows only for a user who holds the export right on the report's DocType. There is no PDF: Desk has none for these reports (the two statements keep theirs) |
+
+Amounts follow Desk exactly, because the rows are the Desk run: a user who may not read the money level of a card gets
+the reduced columns Desk gives him, and a Card Operator never gets an amount. A company outside your permissions is
+refused by the report. The screen only reads: it posts nothing and changes no record.
+
+Reports offered: Equipment Diesel Consumption, Operating Cost by Project, Transport Cost by Project, Equipment Meter
+Reconciliation, Equipment Downtime, Unbilled Card Work, Asset Mapping Review, Diesel Group Analysis, Diesel Variance
+Anomaly, Equipment Consumption, Equipment Customers Summary, Equipment Diesel Analysis, Equipment Expenses Without
+Equipment, Equipment Location History, Equipment Maintenance Cost, Equipment Make Model Values, Equipment Needs
+Summary, Equipment Partial Margin, Equipment Suppliers Summary, Posting Source Integrity, Project Invoice
+Profitability, Repeat Equipment Requests, Transport Accounting Review and Worker Custody. The two statements stay on
+the Statements screen. Diesel Invoice Reconciliation (its supplier filter is a multi-choice list) and Card Settlement
+Status (its party filter depends on the party type) are not offered on the phone yet; use Desk.
 ### Planned screens
 
 Planned, not implemented:

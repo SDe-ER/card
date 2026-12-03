@@ -17,7 +17,7 @@ sidebar:
 |---|---|
 | [أنواع المستندات](/card/ar/reference/doctypes/card-adjustment-type/) | 50 |
 | [التقارير](/card/ar/reference/reports/) | 28 |
-| [نقاط الـ API](/card/ar/reference/api-endpoints/) | 131 |
+| [نقاط الـ API](/card/ar/reference/api-endpoints/) | 134 |
 
 
 ## أنواع المستندات

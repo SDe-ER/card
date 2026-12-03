@@ -18,6 +18,11 @@ per site.
 
 ## Next release (merged, not yet released)
 
+- **2026-12-03 — Card reports on the phone.** Card Mobile has a new **Reports** screen. Pick a report, set its
+  filters (the same filters as in Card Desk) and the phone shows the same rows, with a **CSV** button where Desk allows
+  the export. The server runs the report with your own permissions, so you see only the reports you may run in Desk,
+  and amounts follow Desk exactly. It changes no record, role or permission. See
+  [Card Mobile](/card/features/card-mobile/#reports).
 - **2026-12-03 — Customer and supplier statements on the phone.** Card Mobile has a new **Statements** screen. Pick
   a customer or a supplier, the period and whether drafts are included, and the phone shows the same statement as the
   report in Card Desk, with a **PDF** button that downloads the same PDF. The server runs the report; nothing is

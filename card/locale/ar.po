@@ -11652,3 +11652,53 @@ msgstr "PDF"
 msgctxt "Card Mobile"
 msgid "No rows for this period."
 msgstr "لا توجد صفوف لهذه الفترة."
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "Reports"
+msgstr "التقارير"
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "Report"
+msgstr "التقرير"
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "Choose a report"
+msgstr "اختر تقريرًا"
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "Show report"
+msgstr "عرض التقرير"
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "CSV"
+msgstr "CSV"
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "Showing {0} of {1} rows"
+msgstr "عرض {0} من {1} صفًا"
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "The report has {0} rows. This screen carries the first {1}. Narrow the filters to see the rest."
+msgstr "يحتوي التقرير على {0} صفًا. تعرض هذه الشاشة أول {1}. ضيّق الفلاتر لرؤية الباقي."
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "No rows for these filters."
+msgstr "لا توجد صفوف لهذه الفلاتر."
+
+#: frontend/src/pages/Reports.vue
+msgctxt "Card Mobile"
+msgid "Show {0} more"
+msgstr "عرض {0} صفًا آخر"
+
+#: frontend/src/components/FilterSearch.vue
+msgctxt "Card Mobile"
+msgid "Clear"
+msgstr "مسح"

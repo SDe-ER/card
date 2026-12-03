@@ -637,6 +637,95 @@
         "[data-testid=\"run\"]"
       ],
       "waitSel": "[data-testid='rows-table']"
+    },
+    {
+      "name": "pr-reports-picker-phone",
+      "path": "/cdms/reports",
+      "mobile": true,
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[role=combobox]"
+      ],
+      "waitSel": "[role=option]"
+    },
+    {
+      "name": "pr-reports-unbilled-phone",
+      "path": "/cdms/reports",
+      "mobile": true,
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[role=combobox]",
+        [
+          "Unbilled Card Work",
+          "أعمال الكروت غير المفوترة"
+        ],
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows']"
+    },
+    {
+      "name": "pr-reports-diesel-phone",
+      "path": "/cdms/reports",
+      "mobile": true,
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[role=combobox]",
+        [
+          "Equipment Diesel Consumption",
+          "استهلاك ديزل المعدات"
+        ],
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows']"
+    },
+    {
+      "name": "pr-reports-picker-desktop",
+      "path": "/cdms/reports",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[role=combobox]"
+      ],
+      "waitSel": "[role=option]"
+    },
+    {
+      "name": "pr-reports-unbilled-desktop",
+      "path": "/cdms/reports",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[role=combobox]",
+        [
+          "Unbilled Card Work",
+          "أعمال الكروت غير المفوترة"
+        ],
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows-table']"
+    },
+    {
+      "name": "pr-reports-diesel-desktop",
+      "path": "/cdms/reports",
+      "size": [
+        1366,
+        768
+      ],
+      "fixedDate": "2026-11-10T10:00:00",
+      "clickSteps": [
+        "[role=combobox]",
+        [
+          "Equipment Diesel Consumption",
+          "استهلاك ديزل المعدات"
+        ],
+        "[data-testid=\"run\"]"
+      ],
+      "waitSel": "[data-testid='rows-table']"
     }
   ]
 }

@@ -29,6 +29,21 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   level of the report); a user who may run neither statement gets a refusal and no menu entry (`statements` in
   `get_session_context`). No schema, role, DocPerm or patch change; no write; the PDF writes the one Access Log row
   Desk writes. Rollback: revert the commit and rebuild Card Mobile; nothing is stored.
+- **Card Mobile: the Card reports with the Desk filters and permissions** (issue #369, FR-213; Owner decision
+  DEC-20261130-002 phase (g); stacked on the statements of #405). A new **Reports** screen: a report picker, a filter
+  form drawn from the filters of the chosen report, and the result (a table on a wide screen, one block per row on a
+  phone, "Showing N of M rows", at most 300 rows per answer). New module `card/mobile_reports.py`: `list_reports`,
+  `get_report` and `search_filter_values` (all GET), and `card/mobile_report_specs.py` (the filter definitions). The
+  picker offers only the Card reports the user may run on Desk (`get_report_doc`: report roles, "Role Permission for
+  Page and Report", report right on the reference DocType) - no role list is written in the code. The rows come from
+  the standard report run (`frappe.desk.query_report.run`, the call Desk makes), so every column, amount and money-level
+  reduction is the Desk answer; a Link filter value is checked as Desk checks it; the report still checks the company.
+  CSV export is the Desk function `frappe.desk.query_report.export_query`, shown only to a user who holds the export
+  right on the reference DocType; the Desk has no server PDF for these reports, so there is none. 24 reports are
+  offered; the two statements stay on the Statements screen; Diesel Invoice Reconciliation (MultiSelectList filter)
+  and Card Settlement Status (Dynamic Link filter) are not offered. A test compares the filter definitions with each
+  report's Desk JavaScript. No schema, role, DocPerm or patch change; no write. Rollback: revert the commit and rebuild
+  Card Mobile; nothing is stored.
 
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real

@@ -45,6 +45,9 @@ READ_ONLY = (
 	"card.mobile_statements.get_statement_access",
 	"card.mobile_statements.search_parties",
 	"card.mobile_statements.get_statement",
+	"card.mobile_reports.list_reports",
+	"card.mobile_reports.get_report",
+	"card.mobile_reports.search_filter_values",
 )
 
 

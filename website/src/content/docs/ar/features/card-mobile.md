@@ -336,6 +336,32 @@ Card هذا الرابط فقط ولا ينشئ أصلًا أو إصلاح أص�
 System Manager) يرى الإدخال، أما Card Operator وCard Supervisor وAccounts User فلا يظهر لهم إدخال ويرفضهم الخادم. ويظل
 التقرير هو من يقرر الشركة والمبالغ التي يراها المستخدم. الشاشة للقراءة فقط: لا ترحّل شيئًا ولا تغيّر أي سجل؛ ويضيف
 ملف PDF سجل الوصول الوحيد الذي يكتبه Desk أيضًا.
+
+### التقارير
+
+أُضيفت مع الطلب #369. تُفتح **التقارير** من الشاشة الرئيسية. اختر تقريرًا واضبط مرشحاته ثم اضغط **عرض التقرير**. يعرض
+الهاتف ما يعرضه التقرير في Card Desk: يرسل المرشحات، ويشغّل الخادم التقرير بصلاحيات المستخدم نفسه ويعيد صفوفه. لا يُعاد
+حساب أي شيء على الهاتف.
+
+| الجزء | ما يفعله |
+|---|---|
+| قائمة التقارير | تعرض فقط تقارير Card التي يحق لك تشغيلها في Desk (أدوار التقرير وإعداد «صلاحية الدور للصفحة والتقرير» إن وُجد وصلاحية التقرير على DocType التقرير). التقرير الذي لا تستطيع تشغيله في Desk لا يظهر ويرفضه الخادم |
+| المرشحات | يُرسم النموذج من مرشحات التقرير المختار بالأسماء نفسها والقيم الابتدائية نفسها كما في Desk: الشركة والمشروع والمعدة وغيرها من حقول البحث، والاختيارات والتواريخ والأرقام ومربعات التحديد |
+| النتيجة | أرقام الملخص كما في Desk، وجدول على الشاشة العريضة وكتلة لكل صف على الهاتف، وصف الإجمالي في Desk إن كان للتقرير. وتكتب ملاحظة «عرض N من M صفًا»؛ وتحمل الإجابة الواحدة 300 صف على الأكثر، فضيّق المرشحات إن كان للتقرير أكثر |
+| CSV | تصدير CSV نفسه الذي يخرج من زر التصدير في تقرير Desk. ويظهر فقط لمن يملك صلاحية التصدير على DocType التقرير. لا يوجد PDF: لا يملك Desk ملف PDF لهذه التقارير (يحتفظ الكشفان بملفيهما) |
+
+تتبع المبالغ Desk تمامًا لأن الصفوف هي ناتج تشغيل Desk: من لا يحق له قراءة مستوى المبالغ في البطاقة يحصل على الأعمدة
+المخفَّضة التي يعطيها Desk له، ولا يحصل Card Operator على أي مبلغ. وترفض التقارير شركة خارج صلاحياتك. الشاشة للقراءة
+فقط: لا ترحّل شيئًا ولا تغيّر أي سجل.
+
+التقارير المعروضة: Equipment Diesel Consumption وOperating Cost by Project وTransport Cost by Project وEquipment Meter
+Reconciliation وEquipment Downtime وUnbilled Card Work وAsset Mapping Review وDiesel Group Analysis وDiesel Variance
+Anomaly وEquipment Consumption وEquipment Customers Summary وEquipment Diesel Analysis وEquipment Expenses Without
+Equipment وEquipment Location History وEquipment Maintenance Cost وEquipment Make Model Values وEquipment Needs Summary
+وEquipment Partial Margin وEquipment Suppliers Summary وPosting Source Integrity وProject Invoice Profitability
+وRepeat Equipment Requests وTransport Accounting Review وWorker Custody. ويبقى الكشفان في شاشة كشوف الحساب. ولا يُعرض على
+الهاتف بعد تقرير Diesel Invoice Reconciliation (مرشح الموردين فيه قائمة متعددة الاختيار) ولا Card Settlement Status
+(مرشح الطرف فيه يعتمد على نوع الطرف)؛ استخدم Desk لهما.
 ### الشاشات المخطط لها
 
 مخطَّط لها وغير منفَّذة:
