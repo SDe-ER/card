@@ -13,6 +13,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from card.card.report.equipment_customer_statement import statement_pdf
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _ensure_masters
 
 CHROME = "frappe.utils.pdf.get_chrome_pdf"
@@ -66,9 +67,7 @@ class TestCustomerStatementPdf(IntegrationTestCase):
 		return email
 
 	def test_endpoint_is_post_only(self):
-		self.assertEqual(
-			frappe.allowed_http_methods_for_whitelisted_func[statement_pdf.download_pdf], ["POST"]
-		)
+		self.assertEqual(declared_methods(statement_pdf.download_pdf), ["POST"])
 
 	def test_pdf_uses_chrome_with_server_built_html(self):
 		log = {"report_name": statement_pdf.REPORT, "file_type": "PDF"}

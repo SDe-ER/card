@@ -20,6 +20,20 @@ per site.
 
 _Nothing yet._
 
+## v4.19.1 — 2026-12-04
+
+Patch release on top of v4.19.0. It makes the number cards and the monthly values chart of the Card workspace load on Frappe Framework 16.63 and later. It changes no role, permission or data, and Card posts no accounting entry.
+
+- **2026-12-04 — The number cards and the monthly values chart load on Frappe 16.63.** Frappe Framework 16.63 changed
+  the way its workspace number cards and charts ask the server for their figures. With Card 4.19.0 on that Frappe
+  version, the six number cards of last month and the chart of the monthly card values showed "Not permitted" to every
+  user. Card 4.19.1 accepts the new kind of request and the old one, so the cards and the chart show their figures on
+  Frappe 16.62 and on Frappe 16.63. The seven functions behind them only read. Each user still sees only the figures
+  that his permissions and his companies allow. This changes no role, permission or data, and nothing is migrated.
+  See [Workspace & Dashboard](/card/features/workspace-dashboard/).
+- **2026-12-04 — Build and test tools updated.** Packages that only build and test Card Mobile were updated, and two
+  automated checks were adjusted. The packages that Card Mobile runs with and its screens did not change.
+
 ## v4.19.0 — 2026-12-01
 
 Minor release on top of v4.18.0. It adds maintenance reports per machine, makes Card Mobile an installable app and adds the monthly cards to it. It adds one new document type (Card Maintenance Report) with its own permissions and no role, and Card posts no accounting entry. After the update, an administrator must rebuild Card Mobile with `bench build --app card`.

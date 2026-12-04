@@ -15,6 +15,7 @@ from card.card.report.card_settlement_status.card_settlement_status import execu
 from card.gl.journal_link import link_accrual_journal
 from card.gl.posting import build_monthly_posting
 from card.reconciliation import cards_invoiced
+from card.tests.http_methods import declared_methods
 from card.tests.test_p0_posting_integrity import _P0Base
 
 
@@ -313,4 +314,4 @@ class TestAccrualJournalLink(_P0Base):
 			frappe.set_user("Administrator")
 
 	def test_methods_are_post_only(self):
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[link_accrual_journal], ["POST"])
+		self.assertEqual(declared_methods(link_accrual_journal), ["POST"])

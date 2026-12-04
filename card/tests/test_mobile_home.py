@@ -11,6 +11,7 @@ from frappe.tests import IntegrationTestCase
 
 import card
 from card import mobile
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _days, _ensure_masters
 
 ENDED = "منتهية"
@@ -141,9 +142,9 @@ class TestMobileHome(IntegrationTestCase):
 
 	# ---------- endpoints are GET for reads and POST for the one write ----------
 	def test_endpoint_methods(self):
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[mobile.get_profile], ["GET"])
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[mobile.get_home_context], ["GET"])
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[mobile.set_language], ["POST"])
+		self.assertEqual(declared_methods(mobile.get_profile), ["GET"])
+		self.assertEqual(declared_methods(mobile.get_home_context), ["GET"])
+		self.assertEqual(declared_methods(mobile.set_language), ["POST"])
 
 	# ---------- operator ----------
 	def test_operator_gets_no_kpis_and_no_money(self):

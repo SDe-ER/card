@@ -14,6 +14,7 @@ from frappe.utils import flt
 from card import card_value as cv
 from card.card.dashboard_chart_source.card_monthly_values import card_monthly_values as source
 from card.constants import DIR_INTERNAL, DIR_RENTED_IN, DIR_RENTED_OUT, DIR_SUBRENTAL, OWNED, THIRD_PARTY
+from card.tests.http_methods import declared_methods
 from card.tests.test_customer import RENTED, _CustomerCardsBase
 
 SEPT = ("2026-09-01", "2026-09-30")
@@ -105,8 +106,9 @@ class TestCardValueMath(IntegrationTestCase):
 		self.assertEqual(values["customer"], [0.0, 68375.0])
 		self.assertEqual(values["internal"], [5.0, 0.0])
 
-	def test_chart_and_cards_methods_accept_post_only(self):
-		methods = frappe.allowed_http_methods_for_whitelisted_func
+	def test_chart_and_cards_methods_accept_get_and_post(self):
+		# Frappe 16.63 widgets call these reads with QUERY, which Frappe accepts only where GET is allowed;
+		# POST stays for Frappe up to 16.62
 		for fn in (
 			source.get,
 			cv.supplier_cost_last_month,
@@ -114,8 +116,9 @@ class TestCardValueMath(IntegrationTestCase):
 			cv.internal_value_last_month,
 			cv.cards_without_internal_rate_last_month,
 			cv.hours_without_internal_rate_last_month,
+			cv.loads_last_month,
 		):
-			self.assertEqual(methods[fn], ["POST"], fn.__name__)
+			self.assertEqual(declared_methods(fn), ["GET", "POST"], fn.__name__)
 
 
 class TestCardValueDashboard(_CustomerCardsBase):

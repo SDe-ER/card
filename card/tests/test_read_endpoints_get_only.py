@@ -6,6 +6,8 @@ allows GET, POST, PUT and DELETE and validates CSRF for the last three only."""
 import frappe
 from frappe.tests import IntegrationTestCase
 
+from card.tests.http_methods import declared_methods
+
 READ_ONLY = (
 	"card.api.party_figures",
 	"card.api.card_suppliers_query",
@@ -55,4 +57,4 @@ class TestReadEndpointsGetOnly(IntegrationTestCase):
 			with self.subTest(path=path):
 				fn = frappe.get_attr(path)
 				expected = ["GET", "POST"] if path in AUTOCOMPLETE_SOURCES else ["GET"]
-				self.assertEqual(sorted(frappe.allowed_http_methods_for_whitelisted_func[fn]), expected)
+				self.assertEqual(declared_methods(fn), expected)

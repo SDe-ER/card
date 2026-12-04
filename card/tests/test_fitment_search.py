@@ -10,6 +10,7 @@ import frappe
 
 from card import catalog, fitment, materials, mobile
 from card.fitment import CONFIRMED, NOT_COMPATIBLE
+from card.tests.http_methods import declared_methods
 from card.tests.test_fitment import PART, FitmentTestCase
 
 FIT_KEYS = {"fit", "fit_model"}
@@ -204,7 +205,7 @@ class TestCatalogFitSearch(FitmentSearchCase):
 
 	def test_endpoints_are_get_only(self):
 		for fn in (fitment.fit_for, fitment.machines, catalog.search):
-			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"])
+			self.assertEqual(declared_methods(fn), ["GET"])
 
 	def test_search_never_changes_fitment_rows(self):
 		before = frappe.get_all(PART, fields=["name", "modified", "compatibility_status"], order_by="name")

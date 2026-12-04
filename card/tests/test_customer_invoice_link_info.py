@@ -11,15 +11,14 @@ from frappe.utils import flt
 
 from card.gl.integrity import customer_invoice_link_info
 from card.open_month import STATE_OPEN_MONTH
+from card.tests.http_methods import declared_methods
 from card.tests.test_link_customer_invoice import CARD, LOG, SI, _LinkBase
 from card.tests.test_p0_posting_integrity import _user
 
 
 class TestCustomerInvoiceLinkInfo(_LinkBase):
 	def test_it_is_a_get_only_method(self):
-		self.assertEqual(
-			frappe.allowed_http_methods_for_whitelisted_func[customer_invoice_link_info], ["GET"]
-		)
+		self.assertEqual(declared_methods(customer_invoice_link_info), ["GET"])
 
 	def test_unlinked_invoice_returns_its_candidate_cards(self):
 		card = self._out_card()  # 1,600

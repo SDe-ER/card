@@ -14,6 +14,7 @@ from frappe.utils import add_months, getdate, nowdate
 
 from card import mobile_my_cards as mc
 from card.mobile_scope import STANDARD_FIELDS
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _days, _ensure_masters
 from card.tests.test_mobile_home import money_keys_in
 
@@ -312,7 +313,7 @@ class TestMobileMyCards(IntegrationTestCase):
 
 	def test_the_endpoints_allow_get_only_and_never_write(self):
 		for fn in (mc.list_my_cards, mc.get_my_card):
-			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"])
+			self.assertEqual(declared_methods(fn), ["GET"])
 		mine = self._card(self.op.name)
 		before = frappe.db.get_value("Card Monthly Card", mine.name, "modified")
 		self._as(self.op_user, mc.list_my_cards)

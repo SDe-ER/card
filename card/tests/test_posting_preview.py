@@ -18,6 +18,7 @@ from card.gl.posting import (
 	preview_monthly_posting,
 	rebuild_monthly_posting,
 )
+from card.tests.http_methods import declared_methods
 from card.tests.test_p0_posting_integrity import _P0Base
 
 WRITE_VERBS = {"insert", "update", "delete", "replace", "truncate", "alter", "drop", "create"}
@@ -334,7 +335,7 @@ class TestPreviewAccess(_PreviewBase):
 
 	def test_endpoints_are_get_only(self):
 		for fn in (preview_month, posting_month_parties):
-			self.assertEqual(sorted(frappe.allowed_http_methods_for_whitelisted_func[fn]), ["GET"])
+			self.assertEqual(declared_methods(fn), ["GET"])
 
 	def test_other_company_is_refused(self):
 		self._rental_card()

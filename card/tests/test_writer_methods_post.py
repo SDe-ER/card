@@ -23,6 +23,7 @@ import frappe
 from frappe.handler import is_valid_http_method
 from frappe.tests import IntegrationTestCase
 
+from card.tests.http_methods import declared_methods
 from card.tests.test_bola_matrix import CASES, REPO, whitelisted_functions
 
 # a direct call of one of these in a function body is a write (inserts, saves, workflow actions, raw writes)
@@ -104,12 +105,12 @@ class TestWriterMethodsPost(IntegrationTestCase):
 		for path in sorted(writers):
 			with self.subTest(path=path):
 				fn = frappe.get_attr(path)
-				self.assertEqual(sorted(frappe.allowed_http_methods_for_whitelisted_func[fn]), ["POST"])
+				self.assertEqual(declared_methods(fn), ["POST"])
 
 	def test_get_endpoints_are_read_only(self):
 		for path in sorted(self.nodes):
 			fn = frappe.get_attr(path)
-			if "GET" not in frappe.allowed_http_methods_for_whitelisted_func[fn]:
+			if "GET" not in declared_methods(fn):
 				continue
 			with self.subTest(path=path):
 				self.assertIn(path, CASES, "a GET endpoint must be in the FR-129 matrix")

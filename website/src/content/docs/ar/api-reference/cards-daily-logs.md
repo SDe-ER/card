@@ -19,12 +19,13 @@ sidebar:
 | GET | `card.card.doctype.card_monthly_card.card_monthly_card.get_card_context` | مشاريع المعدة وأيامها في شهر. |
 | POST | `card.daily_log_generation.generate_monthly_cards` | إنشاء الكروت المسودة أو تحديثها من اليوميات المعتمدة. |
 | POST | `card.cancel_reason.cancel_with_reason` | إلغاء معاملة Card وتخزين السبب. |
-| POST | `card.card_value.supplier_cost_last_month` | بطاقة رقم: تكلفة إيجار الموردين للشهر الماضي. |
-| POST | `card.card_value.customer_value_last_month` | بطاقة رقم: قيمة التشغيل للعملاء للشهر الماضي. |
-| POST | `card.card_value.internal_value_last_month` | بطاقة رقم: قيمة التشغيل الداخلية للشهر الماضي. |
-| POST | `card.card_value.cards_without_internal_rate_last_month` | بطاقة رقم: كروت المعدات الملك التي بلا سعر داخلي. |
-| POST | `card.card_value.hours_without_internal_rate_last_month` | بطاقة رقم: ساعات تلك الكروت. |
-| POST | `card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get` | مصدر الرسم البياني «Card Monthly Values». |
+| GET, POST | `card.card_value.supplier_cost_last_month` | بطاقة رقم: تكلفة إيجار الموردين للشهر الماضي. |
+| GET, POST | `card.card_value.customer_value_last_month` | بطاقة رقم: قيمة التشغيل للعملاء للشهر الماضي. |
+| GET, POST | `card.card_value.internal_value_last_month` | بطاقة رقم: قيمة التشغيل الداخلية للشهر الماضي. |
+| GET, POST | `card.card_value.cards_without_internal_rate_last_month` | بطاقة رقم: كروت المعدات الملك التي بلا سعر داخلي. |
+| GET, POST | `card.card_value.hours_without_internal_rate_last_month` | بطاقة رقم: ساعات تلك الكروت. |
+| GET, POST | `card.card_value.loads_last_month` | بطاقة رقم: ردود الشهر الماضي في الكروت المحاسَبة بالمتر المكعب. |
+| GET, POST | `card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get` | مصدر الرسم البياني «Card Monthly Values». |
 
 ## get_card_context
 
@@ -105,8 +106,9 @@ curl -s -X POST "https://<your-site>/api/method/card.cancel_reason.cancel_with_r
 
 ## بطاقات أرقام الشهر الماضي
 
-تغذّي الدوال الخمس `card.card_value.*_last_month` **بطاقات الأرقام** (Number Cards) في مساحة العمل. وعنصر بطاقة الرقم في
-Frappe يستدعي دائمًا بطريقة `POST`، لذا تقبل هذه الدوال — وهي قراءة بلا آثار جانبية — طريقة `POST` فقط. وتجمع الكروت
+تغذّي الدوال الست `card.card_value.*_last_month` **بطاقات الأرقام** (Number Cards) في مساحة العمل. وعنصر بطاقة الرقم في
+Frappe يستدعي بطريقة `POST` حتى Frappe 16.62 وبطريقة `QUERY` من Frappe 16.63، ولا يقبل Frappe طريقة `QUERY` إلا حيث يُسمح
+بطريقة `GET`. لذا تقبل هذه الدوال — وهي قراءة بلا آثار جانبية — الطريقتين `GET` و`POST`. وتجمع الكروت
 الشهرية التي تبدأ فترتها في الشهر التقويمي السابق.
 
 **الصلاحية:** قراءة كروت التشغيل الشهرية (ولا يُحتسب إلا ما يحق للمستخدم قراءته). وتحتاج القيم الداخلية إلى صلاحية قراءة
@@ -135,7 +137,7 @@ curl -s -X POST "https://<your-site>/api/method/card.card_value.supplier_cost_la
 
 ## مصدر الرسم البياني Card Monthly Values
 
-`POST /api/method/card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get`
+`GET` أو `POST /api/method/card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get`
 
 قيمة كل كرت شهري لكل فترة في ثلاث سلاسل: تكلفة إيجار الموردين، وقيمة التشغيل للعملاء، وقيمة التشغيل الداخلية. للقراءة
 فقط، ودون تخزين مؤقت، فلا تُقدَّم إجماليات مستخدم لشركة أخرى أبدًا.

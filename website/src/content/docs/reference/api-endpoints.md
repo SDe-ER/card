@@ -101,7 +101,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get` | POST | `chart_name: str \| None = None`<br/>`chart: str \| dict \| None = None`<br/>`no_cache: bool \| int \| str \| None = None`<br/>`filters: str \| dict \| list \| None = None`<br/>`from_date: str \| None = None`<br/>`to_date: str \| None = None`<br/>`timespan: str \| None = None`<br/>`time_interval: str \| None = None`<br/>`heatmap_year: str \| int \| None = None`<br/>`refresh: bool \| int \| str \| None = None` |
+| `card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get` | GET, POST | `chart_name: str \| None = None`<br/>`chart: str \| dict \| None = None`<br/>`no_cache: bool \| int \| str \| None = None`<br/>`filters: str \| dict \| list \| None = None`<br/>`from_date: str \| None = None`<br/>`to_date: str \| None = None`<br/>`timespan: str \| None = None`<br/>`time_interval: str \| None = None`<br/>`heatmap_year: str \| int \| None = None`<br/>`refresh: bool \| int \| str \| None = None` |
 
 
 <h2 id="card-card-doctype-card-equipment-card-equipment"><code>card.card.doctype.card_equipment.card_equipment</code></h2>
@@ -197,12 +197,12 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.card_value.supplier_cost_last_month` | POST | `filters: str \| dict \| list \| None = None` |
-| `card.card_value.customer_value_last_month` | POST | `filters: str \| dict \| list \| None = None` |
-| `card.card_value.internal_value_last_month` | POST | `filters: str \| dict \| list \| None = None` |
-| `card.card_value.cards_without_internal_rate_last_month` | POST | `filters: str \| dict \| list \| None = None` |
-| `card.card_value.hours_without_internal_rate_last_month` | POST | `filters: str \| dict \| list \| None = None` |
-| `card.card_value.loads_last_month` | POST | `filters: str \| dict \| list \| None = None` |
+| `card.card_value.supplier_cost_last_month` | GET, POST | `filters: str \| dict \| list \| None = None` |
+| `card.card_value.customer_value_last_month` | GET, POST | `filters: str \| dict \| list \| None = None` |
+| `card.card_value.internal_value_last_month` | GET, POST | `filters: str \| dict \| list \| None = None` |
+| `card.card_value.cards_without_internal_rate_last_month` | GET, POST | `filters: str \| dict \| list \| None = None` |
+| `card.card_value.hours_without_internal_rate_last_month` | GET, POST | `filters: str \| dict \| list \| None = None` |
+| `card.card_value.loads_last_month` | GET, POST | `filters: str \| dict \| list \| None = None` |
 
 - `loads_last_month` — The loads of last month on the submitted per-m³ cards, company-scoped like the other monthly values. total_loads is permlevel 0 (a count, not money), so every user who can read the card sees the number. Permission-checked read; drafts are not counted.
 

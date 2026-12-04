@@ -8,6 +8,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
 
 from card import catalog
+from card.tests.http_methods import declared_methods
 
 
 class TestCatalog(IntegrationTestCase):
@@ -218,7 +219,7 @@ class TestCatalog(IntegrationTestCase):
 
 	def test_endpoints_are_get_only(self):
 		for fn in (catalog.search, catalog.filter_options):
-			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"])
+			self.assertEqual(declared_methods(fn), ["GET"])
 
 	def test_operator_sees_oem_and_alternatives_but_nothing_restricted(self):
 		main = self._item("OPMAIN", allow_alternative_item=1)

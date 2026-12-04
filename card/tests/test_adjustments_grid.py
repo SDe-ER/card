@@ -29,6 +29,7 @@ from card.patches.v4_10_1.show_adjustment_date_in_saved_grid_columns import (
 from card.patches.v4_10_1.show_adjustment_date_in_saved_grid_columns import (
 	execute as run_grid_patch,
 )
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _days
 from card.tests.test_customer import _CustomerCardsBase
 from card.tests.test_s3_config import _AdjBase
@@ -355,6 +356,4 @@ class TestOptionalClassification(_AdjBase):
 		self.assertEqual(get_adjustment_type_names(""), [])
 
 	def test_new_card_endpoint_is_get_only(self):
-		self.assertEqual(
-			frappe.allowed_http_methods_for_whitelisted_func.get(get_adjustment_type_names), ["GET"]
-		)
+		self.assertEqual(declared_methods(get_adjustment_type_names), ["GET"])
