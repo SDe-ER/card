@@ -226,7 +226,7 @@ def template_page(report_name, fmt, filters, columns, rows, summary, parts, orie
 		f"<style>{print_css}</style><style>{fmt.css or ''}</style></head><body>"
 		f'<div class="print-format-gutter"><div class="print-format{" landscape" if landscape else ""}">'
 		f'{header}<div id="card-statement-body"></div>{footer}</div></div>'
-		f'<script type="application/json" id="card-statement-data">{_script_json(payload)}</script>'
+		f"<script>window.card_statement_data = {_script_json(payload)};</script>"
 		f"<script>{_script_text(frappe.get_app_path('card', RUNTIME))}</script>"
 		f"<script>{_script_text(engine)}</script>"
 		"<script>card_statement_render();</script>"

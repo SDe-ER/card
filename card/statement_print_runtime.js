@@ -6,7 +6,7 @@
 // Desk it uses, then renders it into the page with Frappe's own template engine (the installed microtemplate.js
 // is placed after this file). The data comes from the server (the report run), never from the browser.
 (function () {
-	var payload = JSON.parse(document.getElementById("card-statement-data").textContent);
+	var payload = window.card_statement_data;
 	var messages = payload.messages || {};
 
 	var escape_html = function (txt) {

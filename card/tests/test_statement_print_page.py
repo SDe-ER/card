@@ -26,14 +26,11 @@ HARNESS = r"""
 const fs = require("fs");
 const vm = require("vm");
 const html = fs.readFileSync(0, "utf8");
-const data = /<script type="application\/json" id="card-statement-data">([\s\S]*?)<\/script>/.exec(html)[1];
 const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) =>
 	m[1].replace(/<\\\/script/g, "</script"),
 );
 const target = { innerHTML: "" };
-const sandbox = {
-	document: { getElementById: (id) => (id === "card-statement-data" ? { textContent: data } : target) },
-};
+const sandbox = { document: { getElementById: () => target } };
 sandbox.window = sandbox;
 vm.createContext(sandbox);
 for (const script of scripts) vm.runInContext(script, sandbox);
@@ -73,7 +70,7 @@ class TestStatementPrintPage(IntegrationTestCase):
 		return done.stdout
 
 	def _payload(self, page):
-		return json.loads(page.split('id="card-statement-data">', 1)[1].split("</script>", 1)[0])
+		return json.loads(page.split("window.card_statement_data = ", 1)[1].split(";</script>", 1)[0])
 
 	# ---------- security review S1: the server's Chrome loads and sends nothing ----------
 

@@ -171,7 +171,7 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		self.assertNotIn('<div class="ess-end">', html)
 		self.assertEqual(options["margin-top"], "10mm")
 		# the rows and the filters of the server's own report run are the data of the template
-		data = html.split('id="card-statement-data">', 1)[1].split("</script>", 1)[0]
+		data = html.split("window.card_statement_data = ", 1)[1].split(";</script>", 1)[0]
 		payload = json.loads(data)
 		self.assertEqual(payload["filters"]["company"], self.company)
 		self.assertEqual(payload["print_settings"]["print_format"], chosen)
