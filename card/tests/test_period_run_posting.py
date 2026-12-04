@@ -23,6 +23,7 @@ from card.card.doctype.equipment_transport.equipment_transport import record_fin
 from card.constants import DIR_RENTED_IN
 from card.gl import period_gate, period_run, posting, preflight
 from card.gl.posting import build_monthly_posting, preview_monthly_posting, rebuild_monthly_posting
+from card.tests.http_methods import declared_methods
 from card.tests.test_posting_preview import _invoice_lines, _PreviewBase
 from card.tests.test_s3_posting import _leaf_under
 from card.tests.transport_parties import company_paid
@@ -484,9 +485,7 @@ class TestPeriodRunPostingGate(_PreviewBase):
 		self.assertFalse(state.current)
 		self.assertIn("changed after period run", state.refusal)
 		self.assertNotIn("supplier_total", state)
-		self.assertEqual(
-			frappe.allowed_http_methods_for_whitelisted_func[posting.posting_period_run], ["GET"]
-		)
+		self.assertEqual(declared_methods(posting.posting_period_run), ["GET"])
 
 	def test_a_real_build_rechecks_with_locks_and_the_preview_without(self):
 		self._require()

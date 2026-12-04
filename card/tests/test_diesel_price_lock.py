@@ -18,6 +18,7 @@ from card.card.doctype.project_diesel_fill.project_diesel_fill import (
 )
 from card.tests.cancel_reason import with_reason
 from card.tests.diesel_price import approve_fill, set_diesel_price
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _ensure_masters
 from card.tests.test_settings_wiring import _role_user, _set
 
@@ -526,11 +527,9 @@ class TestDieselPriceLock(IntegrationTestCase):
 	def test_endpoint_methods(self):
 		from card.card.doctype.project_diesel_fill import project_diesel_fill as m
 
-		self.assertEqual(
-			frappe.allowed_http_methods_for_whitelisted_func[m.get_diesel_price_context], ["GET"]
-		)
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[m.use_company_price], ["POST"])
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[m.remove_price_exception], ["POST"])
+		self.assertEqual(declared_methods(m.get_diesel_price_context), ["GET"])
+		self.assertEqual(declared_methods(m.use_company_price), ["POST"])
+		self.assertEqual(declared_methods(m.remove_price_exception), ["POST"])
 
 	def test_amended_zero_price_copy_is_not_repriced_silently(self):
 		zero_user = _role_user("Card User", "Accounts Manager", "Purchase Manager")

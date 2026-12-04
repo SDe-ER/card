@@ -8,10 +8,11 @@ import frappe
 from card.card_value import chart_data
 
 
-# Frappe's chart widget calls the source method with frappe.xcall, which always sends POST; the method only
-# reads. It is not wrapped in frappe.utils.dashboard.cache_source: that cache is keyed by the chart name only,
-# so one user's totals would be served to users of other companies.
-@frappe.whitelist(methods=["POST"])
+# Frappe's chart widget calls the source method with frappe.xcall: POST up to Frappe 16.62, QUERY from 16.63
+# (accepted only on a method that allows GET). The method only reads, so it accepts GET and POST. It is not
+# wrapped in frappe.utils.dashboard.cache_source: that cache is keyed by the chart name only, so one user's
+# totals would be served to users of other companies.
+@frappe.whitelist(methods=["GET", "POST"])
 def get(
 	chart_name: str | None = None,
 	chart: str | dict | None = None,

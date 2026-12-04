@@ -9,6 +9,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import flt
 
 from card import mobile_management as mm
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _days, _ensure_masters
 from card.tests.test_mobile_home import money_keys_in
 
@@ -128,7 +129,7 @@ class TestMobileManagement(IntegrationTestCase):
 
 	def test_endpoint_methods(self):
 		for fn in (mm.get_management_context, mm.list_all_equipment, mm.list_monthly_cards, mm.list_projects):
-			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"])
+			self.assertEqual(declared_methods(fn), ["GET"])
 
 	# ---------- fleet ----------
 	def test_supervisor_sees_every_machine_whoever_operates_it(self):
@@ -202,7 +203,7 @@ class TestMobileManagement(IntegrationTestCase):
 		finally:
 			frappe.set_user("Administrator")
 		self.assertEqual(mm.list_monthly_cards.__name__, "list_monthly_cards")
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[mm.list_monthly_cards], ["GET"])
+		self.assertEqual(declared_methods(mm.list_monthly_cards), ["GET"])
 
 	def test_the_grant_allowlist_has_no_money_and_only_permlevel_0_fields(self):
 		from card.field_privacy import CARD_MONEY_FIELDS

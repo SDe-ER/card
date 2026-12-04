@@ -11,6 +11,7 @@ from frappe.tests import IntegrationTestCase
 
 from card.card.doctype.project_diesel_fill.project_diesel_fill import fill_link_query
 from card.tests.diesel_price import set_diesel_price
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _ensure_masters
 from card.tests.test_settings_wiring import _role_user, _set
 
@@ -282,7 +283,7 @@ class TestDieselFillLinks(IntegrationTestCase):
 	def test_endpoint_is_get_only(self):
 		from card.card.doctype.project_diesel_fill import project_diesel_fill as m
 
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[m.fill_link_query], ["GET"])
+		self.assertEqual(declared_methods(m.fill_link_query), ["GET"])
 
 	# ---------- save (also through the API) ----------
 

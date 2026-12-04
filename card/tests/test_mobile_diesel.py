@@ -15,6 +15,7 @@ from frappe.utils import add_days, nowdate
 from card import diesel_burn
 from card import mobile_diesel as md
 from card.tests.diesel_price import set_diesel_price
+from card.tests.http_methods import declared_methods
 from card.tests.test_controllers import _ensure_masters
 from card.tests.test_mobile_home import money_keys_in
 
@@ -188,8 +189,8 @@ class TestMobileDiesel(IntegrationTestCase):
 	# ---------- endpoints ----------
 	def test_endpoint_methods(self):
 		for fn in (md.get_equipment_diesel, md.list_equipment_fills):
-			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"])
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[md.register_diesel_fill], ["POST"])
+			self.assertEqual(declared_methods(fn), ["GET"])
+		self.assertEqual(declared_methods(md.register_diesel_fill), ["POST"])
 
 	def test_card_user_and_guest_are_refused(self):
 		eq = self._equipment()

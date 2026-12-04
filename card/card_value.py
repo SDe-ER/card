@@ -256,9 +256,10 @@ def _route(start, end, include_drafts=False, company=None):
 	return {"route": ["List", CARD], "route_options": options}
 
 
-# Number Cards (type Custom). Frappe's number card widget calls its method with frappe.xcall, which always
-# sends POST, so these side-effect-free reads accept POST only (a GET-only method would not load on the
-# workspace). They read nothing they do not return and write nothing.
+# Number Cards (type Custom). Frappe's number card widget calls its method with frappe.xcall: POST up to
+# Frappe 16.62, QUERY from 16.63 (Frappe accepts QUERY only on a method that allows GET). These reads have no
+# side effects, so they accept GET and POST: the cards load on both. They read nothing they do not return and
+# write nothing.
 
 
 def _money_visible():
@@ -268,7 +269,7 @@ def _money_visible():
 	return can_view_money()
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(methods=["GET", "POST"])
 def supplier_cost_last_month(filters: str | dict | list | None = None) -> dict:
 	frappe.has_permission(CARD, "read", throw=True)
 	if not _money_visible():
@@ -277,7 +278,7 @@ def supplier_cost_last_month(filters: str | dict | list | None = None) -> dict:
 	return {"value": result["supplier"], "fieldtype": "Currency", **route}
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(methods=["GET", "POST"])
 def customer_value_last_month(filters: str | dict | list | None = None) -> dict:
 	frappe.has_permission(CARD, "read", throw=True)
 	if not _money_visible():
@@ -286,7 +287,7 @@ def customer_value_last_month(filters: str | dict | list | None = None) -> dict:
 	return {"value": result["customer"], "fieldtype": "Currency", **route}
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(methods=["GET", "POST"])
 def internal_value_last_month(filters: str | dict | list | None = None) -> dict:
 	frappe.has_permission(CARD, "read", throw=True)
 	if not _money_visible():
@@ -299,7 +300,7 @@ def internal_value_last_month(filters: str | dict | list | None = None) -> dict:
 	}
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(methods=["GET", "POST"])
 def cards_without_internal_rate_last_month(filters: str | dict | list | None = None) -> dict:
 	result, with_internal, route = _last_month_totals(filters)
 	return {
@@ -309,7 +310,7 @@ def cards_without_internal_rate_last_month(filters: str | dict | list | None = N
 	}
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(methods=["GET", "POST"])
 def hours_without_internal_rate_last_month(filters: str | dict | list | None = None) -> dict:
 	result, with_internal, route = _last_month_totals(filters)
 	return {
@@ -319,7 +320,7 @@ def hours_without_internal_rate_last_month(filters: str | dict | list | None = N
 	}
 
 
-@frappe.whitelist(methods=["POST"])
+@frappe.whitelist(methods=["GET", "POST"])
 def loads_last_month(filters: str | dict | list | None = None) -> dict:
 	"""FR-166: the loads of last month on the submitted per-m³ cards, company-scoped like the other monthly values.
 	total_loads is permlevel 0 (a count, not money), so every user who can read the card sees the number.

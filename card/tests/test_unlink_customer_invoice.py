@@ -22,6 +22,7 @@ from card.gl.integrity import (
 )
 from card.gl.journal_link import link_accrual_journal
 from card.gl.posting import build_monthly_posting
+from card.tests.http_methods import declared_methods
 from card.tests.test_link_customer_invoice import CARD, LOG, REASON, SI, _LinkBase
 from card.tests.test_p0_posting_integrity import _user
 
@@ -125,7 +126,7 @@ class _UnlinkBase(_LinkBase):
 class TestUnlinkCustomerInvoice(_UnlinkBase):
 	def test_signature_and_post_only(self):
 		self.assertEqual(list(inspect.signature(unlink_customer_invoice).parameters), ["invoice", "reason"])
-		self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[unlink_customer_invoice], ["POST"])
+		self.assertEqual(declared_methods(unlink_customer_invoice), ["POST"])
 		saved = getattr(frappe.local, "request", None)
 		try:
 			frappe.local.request = types.SimpleNamespace(method="GET")

@@ -17,6 +17,7 @@ from card.card.doctype.card_maintenance_report.card_maintenance_report import (
 	REPORTED,
 	UNDER_REPAIR,
 )
+from card.tests.http_methods import declared_methods
 from card.tests.maintenance_fixtures import MaintenanceBase
 from card.tests.test_mobile_home import money_keys_in
 
@@ -37,9 +38,9 @@ class TestMobileMaintenance(MaintenanceBase):
 	# ---------- gates ----------
 	def test_methods_are_explicit(self):
 		for fn in READS:
-			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["GET"], fn.__name__)
+			self.assertEqual(declared_methods(fn), ["GET"], fn.__name__)
 		for fn in WRITES:
-			self.assertEqual(frappe.allowed_http_methods_for_whitelisted_func[fn], ["POST"], fn.__name__)
+			self.assertEqual(declared_methods(fn), ["POST"], fn.__name__)
 
 	def test_card_user_guest_and_no_role_are_refused(self):
 		name = self._report().name

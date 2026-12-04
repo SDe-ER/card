@@ -38,6 +38,7 @@ from frappe.utils import add_months, get_first_day, get_last_day, getdate, nowda
 
 from card.cash_disbursement import SERVICE_ROLE
 from card.constants import DIR_SUBRENTAL
+from card.tests.http_methods import declared_methods
 from card.tests.test_cash_disbursement_db import _cash_account
 from card.tests.test_controllers import _ensure_masters
 from card.tests.transport_parties import company_paid
@@ -139,12 +140,14 @@ def _nonzero_value(result, ctx):
 GET = ("GET",)
 POST = ("POST",)
 AUTOCOMPLETE = ("GET", "POST")
+# read by a Desk widget: frappe.xcall sends POST up to Frappe 16.62 and QUERY (allowed with GET) from 16.63
+WIDGET_READ = ("GET", "POST")
 NUMBER_CARD = dict(
-	method=POST,
+	method=WIDGET_READ,
 	roles=("Card User",),
 	gate="Card Monthly Card read (frappe.has_permission)",
 	isolation="frappe.get_list on Card Monthly Card / Card Equipment (Company User Permission, has_card_permission)",
-	effects="None (read only; POST because the number card widget posts)",
+	effects="None (read only; GET and POST: the number card widget sends POST up to Frappe 16.62, QUERY from 16.63)",
 	cross=lambda c: {"filters": {"company": c.B}},
 	expect="no_leak",
 	leak=_nonzero_value,
@@ -297,11 +300,11 @@ CASES = {
 	),
 	# ---------- dashboard chart source ----------
 	"card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get": Case(
-		method=POST,
+		method=WIDGET_READ,
 		roles=("Card User",),
 		gate="Dashboard Chart read when named; Card Monthly Card read",
 		isolation="frappe.get_list on Card Monthly Card / Card Equipment (Company User Permission); no shared cache",
-		effects="None (read only; POST because the chart widget posts)",
+		effects="None (read only; GET and POST: the chart widget sends POST up to Frappe 16.62, QUERY from 16.63)",
 		cross=lambda c: {
 			"chart": {"timespan": "Last Year", "time_interval": "Monthly"},
 			"filters": {"company": c.B},
@@ -2317,9 +2320,7 @@ class TestBolaMatrix(IntegrationTestCase):
 		for path, case in CASES.items():
 			with self.subTest(path=path):
 				fn = frappe.get_attr(path)
-				self.assertEqual(
-					sorted(frappe.allowed_http_methods_for_whitelisted_func[fn]), sorted(case.method)
-				)
+				self.assertEqual(declared_methods(fn), sorted(case.method))
 				if case.writes:
 					self.assertNotIn("GET", case.method, "a writing endpoint accepts GET")
 
