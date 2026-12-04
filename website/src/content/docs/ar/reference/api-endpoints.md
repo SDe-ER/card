@@ -139,14 +139,14 @@ sidebar:
 
 | مسار الدالة | طرق HTTP | المعاملات |
 |---|---|---|
-| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`print_format: str \| None = None`<br/>`letter_head: str \| None = None`<br/>`orientation: str \| None = None` |
 
 
 <h2 id="card-card-report-equipment-supplier-statement-statement-pdf"><code>card.card.report.equipment_supplier_statement.statement_pdf</code></h2>
 
 | مسار الدالة | طرق HTTP | المعاملات |
 |---|---|---|
-| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`print_format: str \| None = None`<br/>`letter_head: str \| None = None`<br/>`orientation: str \| None = None` |
 
 
 <h2 id="card-card-value"><code>card.card_value</code></h2>

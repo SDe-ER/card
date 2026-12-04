@@ -38,6 +38,70 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+### Added
+- **Numbered equipment names: every crusher shows as "Crusher No. N"** (Owner decision 2026-12-02, FR-214). New field
+  `Card Equipment Type.numbered_name_prefix` (Data). An equipment of a type with a prefix is named
+  "<prefix> N"; the name is plain data, so it is the same for every user and language. Affected functions:
+  `CardEquipment.validate` (`apply_numbered_name`), `CardEquipment.on_update` (`mirror_numbered_name_to_asset`), new
+  module `card/numbered_name.py`, the equipment form script (the name is not required on a new equipment of a numbered
+  type). Rules: a new equipment takes the highest number of its company plus one; a number entered by hand is kept;
+  a number is unique in the company (a duplicate is refused with a message that names the other equipment); an
+  existing equipment is never renumbered, and one that was never numbered keeps its name until a number is entered;
+  a numbered equipment cannot go back to a free name. With a linked Asset: a numbered Asset name is taken as
+  before; when the Asset has no numbered name, the equipment keeps its number and writes it to
+  `Asset.asset_name` (only that field, only when it differs, with a comment on the Asset), so the two never
+  overwrite each other. Permissions: no role or DocPerm change; the Asset name is written by the equipment save
+  for a user who may link that Asset. Accounting: none. API: no new method. Data: see Migration.
+- **Shift column in the statement prints** (Owner decision 2026-12-02, FR-215). The print formats
+  `Equipment Customer Statement A4` and `Equipment Supplier Statement A4` (browser print and server PDF) get a
+  dedicated "Shift type" column after the description. A card row shows its shift in the print language (Day /
+  Night in English); a project row, an equipment row and the grand total show the shifts of their cards
+  ("Day + Night"), never an empty cell. The shift is no longer added to the card number in the description. The
+  column widths were spread again to fill the A4 width. Affected functions: `execute` of both statement reports
+  (every row level now carries `shift`; new `card.constants.shifts_label`), `build_html`, `_cell` and the column
+  lists of both `statement_pdf` modules, both report HTML templates and both print format files. Permissions,
+  accounting, API: no change. The screen report shows the shifts on the project, equipment and total rows too.
+  Also (Owner 2026-12-02): every
+  optional column (shift, rate type, rate, hourly rate, additions, deductions; stopped hours, loads and volume as
+  before) prints only when a row has a value that is not empty and not zero (`_filled`, `_has_value`,
+  `OPTIONAL_FIELDS`; `filled` / `has_value` in the templates); the other columns share the freed width.
+  On the screen the Shift type column shows the shift in the user's language at every row level (report
+  `formatter` in both report `.js` files), and the Hours column label of both statements has its own translation
+  (`_("Hours", context=<report name>)`, `card/locale/ar.po`, `main.pot`): it showed in English on an Arabic
+  screen. An export (Excel, CSV) keeps the stored shift value.
+  Rollback: revert the commit; no data change.
+- **The statement PDF uses the print format, letter head and orientation chosen on the report print page**
+  (Owner 2026-12-02, FR-216; bug: the PDF button always produced the standard A4 format, without letter head, in
+  portrait). `download_pdf` of both statements takes `print_format`, `letter_head` and `orientation`; both report
+  scripts send the choices of the print page (`card_statement_print_choices`). New `card/statement_print.py`:
+  `print_choices` (plain texts, Portrait or Landscape only), `chosen_format` (an enabled Report print format of
+  the same report, type JS; the report print permission is the read rule, as in
+  `frappe.desk.query_report.get_print_format_data`), `letter_head_parts` (Frappe's
+  `render_letterhead_for_print`; the user must be able to read Letter Head), `with_letter_head`, `pdf_options`,
+  `template_page`. The standard format keeps its server-built page. For another format the page given to the
+  Chrome generator carries the format's template, the rows of the server's own report run and a small runtime
+  (`card/statement_print_runtime.js` with Frappe's installed `microtemplate.js`): Chrome renders the template
+  before it prints. The server still accepts no HTML from the browser. The letter head goes in `#header-html` /
+  `#footer-html`, which the generator repeats on every page. Permissions: no DocPerm or role change; a print
+  format of another report, a disabled, unknown or Jinja format and an unknown or disabled letter head are
+  refused. Accounting, data: no change. API: three optional arguments on the two `download_pdf` methods.
+  Limits: a template that calls a Desk function the runtime does not provide prints an error text in the PDF;
+  a Jinja report format is not supported for this PDF. Review round 2026-12-03: the report print page sends its
+  orientation, the Frappe PDF dialog (which always opens on "Landscape") sends none, so the standard A4 statement
+  stays portrait; the page for another format carries a Content Security Policy (nothing loads except the site's
+  own styles, fonts and images; no request leaves the page); `format_currency` of the runtime uses the company
+  currency and symbol; the error messages are translated. Rollback: revert the commit.
+
+### Migration
+- `card.patches.v4_20_0.seed_crusher_name_prefix`: sets the prefix "Crusher No." on the equipment type «كسارة» when
+  the site has that type and the prefix is empty. No equipment is renamed.
+- `card.patches.v4_20_0.refresh_numbered_names_on_submitted_cards`: writes the current name of a numbered equipment
+  on its submitted monthly cards that still show an older name. Only the display field `equipment_name` is written
+  (no save, no workflow, no accounting document, `modified` unchanged); each change is recorded as a Version of the
+  card; the patch output lists the count and the card IDs only, never names. A prefix of blanks counts as no prefix. Idempotent. Rollback limit: a code rollback does not restore the old names
+  on those cards; the old values are in the Version records and can be written back from there.
+- Schema: one new field (`Card Equipment Type.numbered_name_prefix`), added by `bench migrate`.
+
 
 ## [4.19.0] — 2026-12-01
 

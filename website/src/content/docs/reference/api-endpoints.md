@@ -179,7 +179,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_customer_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`print_format: str \| None = None`<br/>`letter_head: str \| None = None`<br/>`orientation: str \| None = None` |
 
 - `download_pdf` — Send the statement as a PDF file (Chrome generator). Same permissions as running and printing the report; the company is checked by the report.
 
@@ -188,7 +188,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None` |
+| `card.card.report.equipment_supplier_statement.statement_pdf.download_pdf` | POST | `filters: str \| dict \| None = None`<br/>`print_format: str \| None = None`<br/>`letter_head: str \| None = None`<br/>`orientation: str \| None = None` |
 
 - `download_pdf` — Send the statement as a PDF file (Chrome generator). Same permissions as running and printing the report; the company is checked by the report.
 

@@ -26,6 +26,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Equipment category | `equipment_category` | Link | [Card Equipment Category](/card/reference/doctypes/card-equipment-category/) | Yes |
 | Meter type | `meter_type` | Select | ساعات · كيلومترات · بدون عداد |  |
 | Asset category | `asset_category` | Link | Asset Category |  |
+| Numbered name prefix | `numbered_name_prefix` | Data |  |  |
 
 
 **Default consumption rates**

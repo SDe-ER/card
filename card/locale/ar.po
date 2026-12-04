@@ -229,10 +229,20 @@ msgctxt "Equipment Supplier Statement"
 msgid "Deductions"
 msgstr "الخصومات"
 
+#: card/card/report/equipment_supplier_statement/equipment_supplier_statement.py
+msgctxt "Equipment Supplier Statement"
+msgid "Hours"
+msgstr "الساعات"
+
 #: card/card/report/equipment_customer_statement/equipment_customer_statement.py
 msgctxt "Equipment Customer Statement"
 msgid "Deductions"
 msgstr "الخصومات"
+
+#: card/card/report/equipment_customer_statement/equipment_customer_statement.py
+msgctxt "Equipment Customer Statement"
+msgid "Hours"
+msgstr "الساعات"
 
 #: card/card/doctype/card_monthly_card/card_monthly_card.js:259
 msgid "Diesel (litres)"
@@ -11612,3 +11622,67 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: card/card/doctype/card_equipment_type/card_equipment_type.json
+msgid "Numbered name prefix"
+msgstr "بادئة الاسم المرقّم"
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Equipment {0} is numbered: its name stays {1} with a number."
+msgstr "المعدة {0} مرقّمة: يبقى اسمها {1} مع رقم."
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Numbered name"
+msgstr "اسم مرقّم"
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "The name {0} is already used by equipment {1}. Use another number."
+msgstr "الاسم {0} مستخدم بالفعل للمعدة {1}. استخدم رقمًا آخر."
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Number already used"
+msgstr "الرقم مستخدم بالفعل"
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Asset name changed from {0} to {1} by equipment {2}."
+msgstr "تم تغيير اسم الأصل من {0} إلى {1} من المعدة {2}."
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Equipment of type {0} is numbered: the name is set to {1}."
+msgstr "معدات النوع {0} مرقّمة: تم ضبط الاسم على {1}."
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "The name of Asset {0} was not changed: you cannot edit this Asset. Ask a user who can to name it {1}."
+msgstr "لم يتغيّر اسم الأصل {0}: لا تملك صلاحية تعديل هذا الأصل. اطلب ممن يملكها تسميته {1}."
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "Asset name not changed"
+msgstr "لم يتغيّر اسم الأصل"
+
+#: card/statement_print.py
+msgid "Invalid print settings"
+msgstr "إعدادات الطباعة غير صالحة"
+
+#: card/statement_print.py
+msgid "Print Format {0} is not an enabled print format of the report {1}."
+msgstr "نموذج الطباعة {0} ليس نموذج طباعة مفعّلًا للتقرير {1}."
+
+#: card/statement_print.py
+msgid "Print Format {0} cannot be used for the PDF of this statement: it is not a JS format."
+msgstr "لا يمكن استخدام نموذج الطباعة {0} لملف PDF لهذا الكشف: ليس نموذج JS."
+
+#: card/statement_print.py
+msgid "Letter Head {0} was not found or is disabled."
+msgstr "الترويسة {0} غير موجودة أو معطّلة."
+
+#: card/statement_print.py
+msgid "This Frappe version cannot add a letter head to the PDF of a report."
+msgstr "إصدار Frappe هذا لا يستطيع إضافة ترويسة إلى ملف PDF للتقرير."
+
+#: card/statement_print.py
+msgid "The print format could not be rendered."
+msgstr "تعذّر عرض نموذج الطباعة."
+
+#: card/card/doctype/card_equipment/card_equipment.py
+msgid "The name {0} is already used by another equipment of this company. Use another number."
+msgstr "الاسم {0} مستخدم بالفعل لمعدة أخرى في هذه الشركة. استخدم رقمًا آخر."

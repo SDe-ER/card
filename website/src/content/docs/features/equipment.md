@@ -69,6 +69,21 @@ type from the Asset's category.
 
 Card User, Card Manager and System Manager may create categories and types; Accounts Manager reads them.
 
+### Numbered names
+
+An equipment type can carry a **Numbered name prefix**, for example "Crusher No.". Every machine of such a type is
+named with the prefix and a number ("Crusher No. 9"). The name is plain text: it is never translated and shows the
+same for every user and language, in Desk, in the reports and prints and in Card Mobile.
+
+- A new machine takes the next number by itself: the highest number of its company plus one. Its name is not
+  required on the form. A number entered by hand is kept.
+- A number is used once in a company. A second machine with the same number is refused, and the message names the
+  machine that holds it.
+- A machine is never renumbered by Card. A machine named before the type got its prefix keeps its name until
+  someone enters its number. A machine that has a number cannot go back to a free name.
+- With a linked Asset, the numbered name of the Asset is taken, as for every linked machine. When the Asset has no
+  numbered name, the machine keeps its number and Card writes that name on the Asset, with a comment on the Asset.
+
 ### Makes and models
 
 - **Card Equipment Make** (`CMK-0001`) — the maker of a machine, with a **Disabled** flag. Card keeps its own list;

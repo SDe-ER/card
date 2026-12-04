@@ -48,3 +48,5 @@ card.patches.v4_11_0.ensure_card_equipment_dimension
 card.patches.v4_11_1.record_card_equipment_dimension_switch
 card.patches.v4_12_0.store_hour_settings_defaults
 card.patches.v4_13_0.open_month_workflow_state
+card.patches.v4_20_0.seed_crusher_name_prefix
+card.patches.v4_20_0.refresh_numbered_names_on_submitted_cards

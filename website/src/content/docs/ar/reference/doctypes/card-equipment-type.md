@@ -28,6 +28,7 @@ sidebar:
 | فئة المعدة | `equipment_category` | Link | [فئة المعدات](/card/ar/reference/doctypes/card-equipment-category/) | نعم |
 | نوع العداد | `meter_type` | Select | ساعات · كيلومترات · بدون عداد |  |
 | فئة الأصل | `asset_category` | Link | فئة الأصل |  |
+| بادئة الاسم المرقّم | `numbered_name_prefix` | Data |  |  |
 
 
 **معدلات الاستهلاك الافتراضية**

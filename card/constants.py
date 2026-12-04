@@ -17,6 +17,15 @@ SUPPLIER_BILLING_DIRECTIONS = (DIR_RENTED_IN, DIR_SUBRENTAL)
 SHIFT_DAY = "نهاري"
 SHIFT_NIGHT = "ليلي"
 
+
+def shifts_label(shifts):
+	"""The stored shift values of a group of cards as one text, day first ("نهاري + ليلي").
+	A statement row above the cards shows it; the print translates each part."""
+	order = (SHIFT_DAY, SHIFT_NIGHT)
+	found = [s for s in order if s in shifts] + sorted(s for s in shifts if s and s not in order)
+	return " + ".join(found) or None
+
+
 # #43/#121/#122 (WP-15): which project gets the move day of a project -> project transport.
 # Stored Select values of Card Company Settings.move_day_rule and Equipment Transport.move_day_rule.
 # An empty value is the rule CARD always applied (the next day), so nothing changes on deploy.

@@ -11,6 +11,7 @@ from card.card.report.equipment_supplier_statement.statement_period import (
 	supplier_ledger,
 )
 from card.card_value import PER_DAY, day_billing_basis
+from card.constants import shifts_label
 from card.open_month import provisional_suffix
 from card.reconciliation import cards_invoiced, invoices_outside_card, reconciliation_notice
 from card.report_access import (
@@ -181,6 +182,7 @@ def execute(filters=None):
 		"ded": 0.0,
 		"net": 0.0,
 		"eq": set(),
+		"shifts": set(),
 	}
 
 	projects = []
@@ -205,6 +207,7 @@ def execute(filters=None):
 			"indent": 0,
 			"label": bp["name"],
 			"project": p if p != "-" else None,
+			"shift": None,
 			"working_days": 0,
 			"hours": 0.0,
 			"stopped_hours": 0.0,
@@ -215,6 +218,7 @@ def execute(filters=None):
 			"bold": 1,
 		}
 		data_rows.append(p_row)
+		p_shifts = set()
 		for e in bp["eqs"]:
 			be = bp["by_eq"][e]
 			e_id = p_id + "|E|" + e
@@ -299,6 +303,8 @@ def execute(filters=None):
 				"equipment": e,
 				"equipment_type": eq_type.get(e),
 				"project": p if p != "-" else None,
+				# the shifts of the cards under this row, so the Shift column is never empty
+				"shift": shifts_label({c.shift for c in be["cards"]}),
 				"first_date": sorted_dates[0] if sorted_dates else None,
 				"last_date": sorted_dates[-1] if sorted_dates else None,
 				"working_days": len(dates),
@@ -326,6 +332,9 @@ def execute(filters=None):
 			p_row["deductions"] = flt(p_row["deductions"] + ded, 2)
 			p_row["net"] = flt(p_row["net"] + net, 2)
 			grand["eq"].add(e)
+			p_shifts.update(c.shift for c in be["cards"])
+		p_row["shift"] = shifts_label(p_shifts)
+		grand["shifts"].update(p_shifts)
 		grand["days"] = grand["days"] + p_row["working_days"]
 		grand["hours"] = grand["hours"] + p_row["hours"]
 		grand["stopped"] = grand["stopped"] + p_row["stopped_hours"]
@@ -341,6 +350,7 @@ def execute(filters=None):
 				"parent_row": None,
 				"indent": 0,
 				"label": _("Grand total"),
+				"shift": shifts_label(grand["shifts"]),
 				"working_days": grand["days"],
 				"hours": flt(grand["hours"], 2),
 				"stopped_hours": flt(grand["stopped"], 2),
@@ -373,7 +383,13 @@ def execute(filters=None):
 		{"fieldname": "first_date", "label": _("First operation"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "last_date", "label": _("Last operation"), "fieldtype": "Date", "width": 100},
 		{"fieldname": "working_days", "label": _("Working days"), "fieldtype": "Int", "width": 80},
-		{"fieldname": "hours", "label": _("Hours"), "fieldtype": "Float", "precision": 2, "width": 90},
+		{
+			"fieldname": "hours",
+			"label": _("Hours", context="Equipment Supplier Statement"),
+			"fieldtype": "Float",
+			"precision": 2,
+			"width": 90,
+		},
 	]
 	if not owned:
 		columns = [

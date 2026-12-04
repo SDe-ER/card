@@ -96,7 +96,17 @@ the supplier**.
 **Access.** System Manager, Card Manager, Card User, Accounts Manager. Ledger tiles for ledger readers only.
 
 **Print and PDF.** The **Equipment Supplier Statement A4** print format is pre-selected; the PDF action renders the A4
-statement on the server (see [Print and PDF](/card/reports/overview/#print-and-pdf)).
+statement on the server (see [Print and PDF](/card/reports/overview/#print-and-pdf)). The print has a **Shift type**
+column after the description: a card row shows Day or Night in the print language, and a project row, an equipment
+row and the grand total show the shifts of their cards (for example "Day + Night"). The Equipment Customer Statement
+print has the same column.
+
+The **PDF** button of the print page uses the print format, the letter head and the orientation (Portrait or
+Landscape) chosen on that page; the letter head repeats on every page. A print format of another report is
+refused. The column widths are shares of the page width, so they follow the page. A column prints only when a
+row of the statement has a value in it: shift, rate type, rate, additions, deductions, stopped hours, loads and
+volume. The other columns share the freed width. The description, the first and last date, the working days, the
+hours, the amount and the net always print.
 
 ## Equipment Suppliers Summary
 

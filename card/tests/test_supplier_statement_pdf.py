@@ -12,6 +12,7 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from card.card.report.equipment_supplier_statement import statement_pdf
+from card.statement_print import print_choices
 from card.tests.test_controllers import _days, _ensure_masters
 
 RENTED = "إيجار"
@@ -119,6 +120,153 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 			frappe.allowed_http_methods_for_whitelisted_func[statement_pdf.download_pdf], ["POST"]
 		)
 
+	def _print_format(self, **kw):
+		doc = frappe.get_doc(
+			{
+				"doctype": "Print Format",
+				"name": f"Statement test {frappe.generate_hash(length=6)}",
+				"print_format_for": "Report",
+				"report": statement_pdf.REPORT,
+				"print_format_type": "JS",
+				"custom_format": 1,
+				"standard": "No",
+				"html": '<div class="chosen-format">{%= __("Net") %}</div>',
+				"css": ".chosen-format { color: #123456; }",
+				**kw,
+			}
+		)
+		doc.insert(ignore_permissions=True)
+		return doc.name
+
+	def _letter_head(self):
+		doc = frappe.get_doc(
+			{
+				"doctype": "Letter Head",
+				"letter_head_name": f"Statement test {frappe.generate_hash(length=6)}",
+				"source": "HTML",
+				"content": "<b>LH-HEADER {{ doc.company }}</b>",
+				"footer_source": "HTML",
+				"footer": "<i>LH-FOOTER</i>",
+			}
+		)
+		doc.insert(ignore_permissions=True)
+		return doc.name
+
+	def _pdf_html(self, **choices):
+		with patch(CHROME, return_value=b"%PDF-1.4 test") as chrome:
+			statement_pdf.download_pdf(self._filters(), **choices)
+		return chrome.call_args.args[1], chrome.call_args.args[2]
+
+	def test_pdf_uses_the_chosen_print_format(self):
+		# owner 2026-12-02: the format picked on the report print page, not always the standard one
+		chosen = self._print_format()
+		html, options = self._pdf_html(print_format=chosen)
+		# the page carries the template of the chosen format and the runtime that renders it in Chrome
+		self.assertIn('id="card-statement-body"', html)
+		self.assertIn("chosen-format", html)
+		self.assertIn(".chosen-format { color: #123456; }", html)
+		self.assertIn("card_statement_render();", html)
+		self.assertIn("frappe.template.compile", html)
+		# the standard page is not built for it
+		self.assertNotIn('<div class="ess-end">', html)
+		self.assertEqual(options["margin-top"], "10mm")
+		# the rows and the filters of the server's own report run are the data of the template
+		data = html.split("window.card_statement_data = ", 1)[1].split(";</script>", 1)[0]
+		payload = json.loads(data)
+		self.assertEqual(payload["filters"]["company"], self.company)
+		self.assertEqual(payload["print_settings"]["print_format"], chosen)
+		self.assertIsInstance(payload["rows"], list)
+		self.assertNotIn("<", data)
+		# no choice, or the standard format by name: the standard page as before
+		for standard in (None, "", statement_pdf.PRINT_FORMAT):
+			html, _options = self._pdf_html(print_format=standard)
+			self.assertIn('<div class="ess-end">', html)
+			self.assertNotIn("card-statement-body", html)
+
+	def test_pdf_refuses_a_print_format_that_is_not_of_this_report(self):
+		other_report = (
+			"Equipment Supplier Statement"
+			if statement_pdf.REPORT == "Equipment Customer Statement"
+			else "Equipment Customer Statement"
+		)
+		refused = [
+			self._print_format(report=other_report),
+			self._print_format(disabled=1),
+			self._print_format(print_format_type="Jinja", html="<p>{{ 1 }}</p>"),
+			"No such print format",
+		]
+		doc_format = frappe.db.get_value("Print Format", {"print_format_for": "DocType", "disabled": 0})
+		if doc_format:
+			refused.append(doc_format)
+		for name in refused:
+			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
+				statement_pdf.download_pdf(self._filters(), print_format=name)
+			chrome.assert_not_called()
+		# the choices are plain texts: Frappe's argument type check refuses a list or an object before the method
+		# runs (FrappeTypeError, also on a direct call); print_choices refuses them too, and an unknown orientation
+		for bad in ({"print_format": ["x"]}, {"letter_head": {"a": 1}}):
+			with patch(CHROME) as chrome, self.assertRaises(frappe.exceptions.FrappeTypeError):
+				statement_pdf.download_pdf(self._filters(), **bad)
+			chrome.assert_not_called()
+			with self.assertRaises(frappe.ValidationError):
+				print_choices(**bad)
+		with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
+			statement_pdf.download_pdf(self._filters(), orientation="Sideways")
+		chrome.assert_not_called()
+
+	def test_pdf_needs_the_report_print_right_for_a_chosen_format(self):
+		chosen = self._print_format()
+		frappe.set_user(self._user(["Employee"]))
+		with patch(CHROME) as chrome, self.assertRaises(frappe.PermissionError):
+			statement_pdf.download_pdf(self._filters(), print_format=chosen)
+		chrome.assert_not_called()
+
+	def test_pdf_carries_the_chosen_letter_head(self):
+		letter_head = self._letter_head()
+		chosen = self._print_format()
+		for print_format in (None, chosen):
+			html, _options = self._pdf_html(print_format=print_format, letter_head=letter_head)
+			# the two blocks the Chrome generator repeats on every page
+			self.assertIn('<div id="header-html"><div class="letter-head">', html)
+			self.assertIn(f"LH-HEADER {frappe.utils.escape_html(self.company)}", html)
+			self.assertIn('<div id="footer-html"><div class="letter-head-footer">', html)
+			self.assertIn("LH-FOOTER", html)
+			# a filter value is the user's text: it reaches the letter head template escaped
+			filters = json.loads(self._filters())
+			filters["company_note"] = "<script>x</script>"
+			frappe.db.set_value("Letter Head", letter_head, "content", "<b>{{ doc.company_note }}</b>")
+			with patch(CHROME, return_value=b"%PDF-1.4 test") as chrome:
+				statement_pdf.download_pdf(
+					json.dumps(filters), print_format=print_format, letter_head=letter_head
+				)
+			self.assertNotIn("<script>x</script>", chrome.call_args.args[1])
+			self.assertIn("&lt;script&gt;x&lt;/script&gt;", chrome.call_args.args[1])
+			frappe.db.set_value("Letter Head", letter_head, "content", "<b>LH-HEADER {{ doc.company }}</b>")
+			self.assertLess(html.index("header-html"), html.index("footer-html"))
+		# no letter head chosen: none in the page
+		html, _options = self._pdf_html(print_format=chosen)
+		self.assertNotIn('id="header-html"', html)
+		self.assertNotIn('id="footer-html"', html)
+		# an unknown or a disabled letter head is refused
+		frappe.db.set_value("Letter Head", letter_head, "disabled", 1)
+		for name in (letter_head, "No such letter head"):
+			with patch(CHROME) as chrome, self.assertRaises(frappe.ValidationError):
+				statement_pdf.download_pdf(self._filters(), letter_head=name)
+			chrome.assert_not_called()
+
+	def test_pdf_honours_the_chosen_orientation(self):
+		chosen = self._print_format()
+		for print_format in (None, chosen):
+			_html, options = self._pdf_html(print_format=print_format, orientation="Landscape")
+			# the generator sets the paper itself: the orientation is one of its options
+			self.assertEqual(options["orientation"], "Landscape")
+			self.assertEqual(options["margin-top"], "10mm")
+			for portrait in (None, "", "Portrait"):
+				_html, options = self._pdf_html(print_format=print_format, orientation=portrait)
+				self.assertNotIn("orientation", options)
+		html, _options = self._pdf_html(print_format=chosen, orientation="Landscape")
+		self.assertIn('class="print-format landscape"', html)
+
 	def test_pdf_uses_chrome_with_server_built_html(self):
 		day = self._card("A", [8, 8], "نهاري")
 		night = self._card("B", [6], "ليلي")
@@ -131,16 +279,106 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		self.assertEqual(kwargs, {"pdf_generator": "chrome"})
 		html = args[1]
 		self.assertEqual(args[2]["margin-top"], "10mm")
+		self.assertNotIn("orientation", args[2])
 		# the CSS is the browser template's own style block: one source for both paths
 		self.assertIn(statement_pdf.template_style(), html)
 		self.assertIn("size: A4 portrait", html)
-		# every card is listed and numbered, with its shift
+		# every card is listed and numbered; its shift has its own column, not a suffix of the card number
 		for card in (day, night):
-			self.assertIn(card.name + " — ", html)
+			self.assertIn(f'<td class="ess-t">{card.name}</td>', html)
+			self.assertNotIn(card.name + " — ", html)
+		# the Shift column is filled on every row: the project, two equipment, two cards and the total
+		self.assertEqual(html.count('<td class="ess-s">'), 6)
+		self.assertNotIn('<td class="ess-s"></td>', html)
+		both = frappe._("نهاري") + " + " + frappe._("ليلي")
+		self.assertEqual(html.count(f'<td class="ess-s">{both}</td>'), 2)
 		self.assertIn('<td class="ess-c">1</td>', html)
 		self.assertIn('<td class="ess-c">2</td>', html)
 		self.assertIn('<div class="ess-end">', html)
 		self.assertNotIn("<script", html)
+
+	def test_every_row_level_carries_its_shifts(self):
+		from card.card.report.equipment_supplier_statement.equipment_supplier_statement import execute
+
+		day = self._card("A", [8, 8], "نهاري")
+		night = self._card("B", [6], "ليلي")
+		columns, rows, *_rest = execute(frappe._dict(json.loads(self._filters())))
+		self.assertIn("shift", [c["fieldname"] for c in columns])
+		rows = [r for r in rows if r and not r.get("payment")]
+		by_card = {r["card"]: r for r in rows if r.get("card")}
+		self.assertEqual(by_card[day.name]["shift"], "نهاري")
+		self.assertEqual(by_card[night.name]["shift"], "ليلي")
+		equipment_rows = {r["equipment"]: r for r in rows if r.get("indent") == 1 and not r.get("card")}
+		self.assertEqual(equipment_rows[day.equipment]["shift"], "نهاري")
+		self.assertEqual(equipment_rows[night.equipment]["shift"], "ليلي")
+		# the project and the grand total aggregate both shifts, day first
+		for row in rows:
+			if not row.get("indent") and not row.get("card"):
+				self.assertEqual(row["shift"], "نهاري + ليلي", row["row_id"])
+		self.assertTrue(all(r.get("shift") for r in rows))
+
+	def test_english_print_shows_day_and_night(self):
+		columns = [{"fieldname": f, "label": f.upper()} for f in ("label", "shift", "hours", "net")]
+		both = "نهاري + ليلي"
+		rows = [
+			{"row_id": "P|x", "indent": 0, "label": "P", "shift": both, "net": 10},
+			{"row_id": "E", "parent_row": "P|x", "indent": 1, "label": "EQ", "shift": both, "net": 10},
+			{"row_id": "C1", "parent_row": "E", "indent": 2, "label": "C-1", "card": "C-1", "shift": "نهاري"},
+			{"row_id": "C2", "parent_row": "E", "indent": 2, "label": "C-2", "card": "C-2", "shift": "ليلي"},
+			{"row_id": "TOTAL", "indent": 0, "label": "T", "shift": both, "net": 10},
+		]
+		filters = frappe._dict({"company": "Co", "supplier": "S", "from_month": "02", "from_year": 2026})
+		lang = frappe.local.lang
+		try:
+			frappe.local.lang = "en"
+			html = statement_pdf.build_html(filters, columns, rows, None, [])
+		finally:
+			frappe.local.lang = lang
+		self.assertIn(">SHIFT</th>", html)
+		self.assertEqual(html.count('<td class="ess-s">Day + Night</td>'), 3)
+		self.assertEqual(html.count('<td class="ess-s">Day</td>'), 1)
+		self.assertEqual(html.count('<td class="ess-s">Night</td>'), 1)
+		self.assertNotIn("نهاري", html)
+		self.assertNotIn("ليلي", html)
+		self.assertNotIn("C-1 — ", html)
+
+	def test_optional_columns_print_only_when_a_row_has_a_value(self):
+		shown = statement_pdf._shown_fields
+		names = lambda rows: [f[0] for f in shown(statement_pdf.MONEY_FIELDS, rows)]  # noqa: E731
+		mandatory = ["label", "first_date", "last_date", "working_days", "hours", "amount", "net"]
+		# no optional value at all: only the mandatory columns, sharing the full width
+		self.assertEqual(names([{"hours": 8, "amount": 10, "net": 10}]), mandatory)
+		for empty in (None, "", 0, 0.0, "0", "0.00"):
+			row = {"shift": empty, "hourly_rate": empty, "additions": empty, "deductions": empty}
+			self.assertEqual(names([row]), mandatory, repr(empty))
+		# each optional column joins when one row has a value: a text for the shift, a number for the others
+		full = {"shift": "ليلي", "stopped_hours": 2, "hourly_rate": 75, "additions": 5, "deductions": 1}
+		for fieldname, value in full.items():
+			self.assertIn(fieldname, names([{}, {fieldname: value}]), fieldname)
+			self.assertEqual(len(names([{}, {fieldname: value}])), len(mandatory) + 1)
+		self.assertEqual(
+			names([full]),
+			[
+				"label",
+				"shift",
+				"first_date",
+				"last_date",
+				"working_days",
+				"hours",
+				"stopped_hours",
+				"hourly_rate",
+				"amount",
+				"additions",
+				"deductions",
+				"net",
+			],
+		)
+		for rows in ([{}], [full]):
+			self.assertAlmostEqual(sum(f[1] for f in shown(statement_pdf.MONEY_FIELDS, rows)), 97, places=0)
+		# the owned-equipment layout: the shift is its only optional column
+		owned = lambda rows: [f[0] for f in shown(statement_pdf.OWNED_FIELDS, rows)]  # noqa: E731
+		self.assertEqual(owned([{}]), ["label", "first_date", "last_date", "working_days", "hours"])
+		self.assertIn("shift", owned([{"shift": "نهاري"}]))
 
 	def test_report_permission_is_required(self):
 		self._card("A", [8], "نهاري")
@@ -277,4 +515,5 @@ class TestSupplierStatementPdf(IntegrationTestCase):
 		self.assertIn("if (!route) return standard.call(this);", js)
 		# the class is loaded with the print page, after the report script: the patch is applied before any click
 		self.assertIn('document.addEventListener("click", patch, true);', js)
-		self.assertIn("open_url_post(`/api/method/${route}`, { filters }, true);", js)
+		self.assertIn("{ filters, ...card_statement_print_choices(this.print_settings) },", js)
+		self.assertIn('if (this.format && this.format.type === "jinja") return standard.call(this);', js)

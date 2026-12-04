@@ -18,7 +18,26 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-02 — Every crusher is named "Crusher No. N".** An equipment type can now carry a name prefix
+  (**Numbered name prefix** on the equipment type, for example "Crusher No."). Every machine of that type is named
+  with the prefix and a number, and the name shows the same for every user and in every language: in the equipment
+  list and form, the monthly cards, the reports, the prints and Card Mobile. A new machine takes the next number
+  by itself (the highest number of the company plus one), so its name is not asked for. Two machines of one
+  company never share a number, and a machine that has a number is never renumbered. When the machine is linked
+  to an ERPNext Asset, the Asset carries the same name. Submitted monthly cards of a numbered machine now show
+  its current name; nothing else on those cards changed. No role or permission changed and Card posts no
+  accounting entry. See [Equipment](/card/features/equipment/#numbered-names).
+
+- **2026-12-02 — The statement prints show the shift in its own column.** The A4 print and PDF of the Equipment
+  Customer Statement and the Equipment Supplier Statement now have a **Shift type** column. A card row shows Day or
+  Night in the print language; a project row, an equipment row and the grand total show the shifts of their cards
+  (for example "Day + Night"), so the column is never empty. The shift is no longer added to the card number.
+  The amounts and totals did not change. The **PDF** button of the print page now uses the print
+  format, the letter head and the orientation you chose there, so the PDF matches the preview. A column that is empty in the whole statement (shift, rate
+  type, rate, additions, deductions, stopped hours, loads, volume) is not printed, and the other columns share its
+  width. On the screen, the shift of every row shows in your language, and the **Hours** column heading is now
+  translated on an Arabic screen. See
+  [Parties and statements](/card/reports/parties-statements/#equipment-supplier-statement).
 
 ## v4.19.0 — 2026-12-01
 
