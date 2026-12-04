@@ -39,6 +39,68 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   7); whether an estimate may ever reach them is not decided.
 
 
+## [4.19.1] — 2026-12-04
+
+> **Prepared 2026-12-04** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Patch release on top of v4.19.0. One fix: the six Custom number cards and the chart "مبالغ الكروت الشهرية" of the Card
+> workspace load on Frappe Framework v16.63.0 and later (pull request #412). Seven read-only methods accept GET in
+> addition to POST. No role, DocPerm, schema, fixture, patch, translation or frontend source change; no accounting
+> entry; `bench migrate` writes nothing for this release.
+
+### Fixed
+- **The number cards and the monthly values chart of the Card workspace load on Frappe v16.63 (FR-111, FR-166,
+  FR-056).** Reason: Frappe Framework v16.63.0 (released 2026-12-04) makes the Desk number-card widget and the chart
+  widget call their method with the HTTP method QUERY (before: POST). Frappe accepts QUERY only on a whitelisted method
+  that allows GET. Card 4.19.0 declared these methods `methods=["POST"]`, so on Frappe 16.63 each of the seven widgets
+  answers 403 "Not permitted" for every user. Affected functions, now `methods=["GET", "POST"]`: in
+  `card/card_value.py` `supplier_cost_last_month`, `customer_value_last_month`, `internal_value_last_month`,
+  `cards_without_internal_rate_last_month`, `hours_without_internal_rate_last_month` and `loads_last_month`; and the
+  Dashboard Chart Source `card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get`. Card 4.19.1
+  works on Frappe 16.62 (POST) and on Frappe 16.63 (QUERY). Pull request #412.
+  Read-only proof (source inspection by the maintainer, 2026-12-04): the seven methods and their helpers only call
+  `frappe.has_permission`, `frappe.get_list`, `frappe.get_meta`, a read `frappe.get_doc("Dashboard Chart")` with
+  `check_permission("read")`, and a SELECT on Card Settings. They make no insert, save, `db_set`, commit, enqueue or
+  cache write. Frappe 16.63 also rolls back any write made in a QUERY request.
+  Security note: these seven reads are now reachable by GET, and Frappe does not check the CSRF token on GET. They
+  return data only to the signed-in user under the unchanged permission checks and they change nothing, so this follows
+  the project rule "GET only for reads without side effects".
+  Tests: new helper `card/tests/http_methods.py` (`declared_methods`), because Frappe 16.63 stores the allowed methods
+  as a tuple and adds QUERY wherever GET is allowed; the HTTP-method assertions of 21 test files use it;
+  `test_card_value.py` asserts GET and POST for the seven methods (it now also covers `loads_last_month`, which the old
+  test missed); the rows of `test_bola_matrix.py` and of `docs/governance/ROLE-ACTION-MATRIX.md` are updated; the
+  website reference `api-endpoints.md` (English and Arabic) is regenerated.
+  Permissions: unchanged (the same `frappe.has_permission` gates, the same company isolation through
+  `frappe.get_list`, the same money-visibility rule); no role or DocPerm change. Accounting: none. Data: none. API: the
+  seven methods additionally accept GET (and QUERY on Frappe 16.63 and later); POST still works. Rollback: code only, to
+  v4.19.0; no data step. On Frappe 16.63 and later a rollback to 4.19.0 brings the 403 on the seven widgets back.
+
+### Changed
+Also on `main` since v4.19.0. These pull requests change nothing for the users of Card.
+- **Frontend build-tool packages updated (pull requests #401 and #408).** #401 refreshes `fast-uri`,
+  `serialize-javascript` and `postcss-selector-parser` in `frontend/yarn.lock` and adds two yarn `resolutions` (`glob`,
+  `postcss-selector-parser`) to `frontend/package.json`. #408 raises the dev dependency `vitest` from 3.2.4 to 4.1.12
+  and adds the resolution `vitest/vite`. The `dependencies` block of `frontend/package.json` (the Card Mobile runtime
+  dependencies) is unchanged: only `devDependencies`, `resolutions` and `yarn.lock` changed. No Card Mobile source file
+  changed. Permissions, accounting, data and API: none. Rollback: code only.
+- **CI (pull requests #407 and #411).** #407 raises the time limit of the unit-test job to 75 minutes
+  (`.github/workflows/ci.yml`). #411 moves the docs workflow to `actions/setup-node` v7
+  (`.github/workflows/docs.yml`). No application code. Permissions, accounting, data and API: none.
+- **Documentation (pull request #399).** One row in `docs/releases/DEPLOYMENTS.md`. No application code.
+
+### Migration
+- No patch. No DocType, field or fixture change: `bench migrate` writes nothing for this release.
+- Upgrade from v4.19.0: new code; `bench --site <site> migrate` (it writes nothing for this release); restart. No
+  `bench build` is needed for the fix: no JavaScript, style or Card Mobile source file changed.
+- Rollback: the last stable version is v4.19.0. Version 4.19.0 can run on the same data, because nothing is migrated.
+  On Frappe 16.63 and later, 4.19.0 answers 403 on the seven widgets again; there the fix is to run 4.19.1.
+
+### Known limitations
+- Verified in source against the decorators and widgets of Frappe v16.62.2 and v16.63.1. Runtime check on a site:
+  **Unknown** until the CI and deployment evidence exists.
+- The change covers the six Custom number-card methods of `card/fixtures/number_card.json` and the one Custom chart
+  source of `card/fixtures/dashboard_chart.json`. No other method of Card is changed by this release.
+- Everything listed for v4.19.0 that this section does not change.
+
 ## [4.19.0] — 2026-12-01
 
 > **Prepared 2026-12-01** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
