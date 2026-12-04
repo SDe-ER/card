@@ -24,6 +24,7 @@ the cancel-with-reason action and the dashboard figures.
 | GET, POST | `card.card_value.internal_value_last_month` | Number card: internal operating value of last month. |
 | GET, POST | `card.card_value.cards_without_internal_rate_last_month` | Number card: cards of owned equipment without an internal rate. |
 | GET, POST | `card.card_value.hours_without_internal_rate_last_month` | Number card: hours of those cards. |
+| GET, POST | `card.card_value.loads_last_month` | Number card: loads of last month on the cards billed per cubic metre. |
 | GET, POST | `card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get` | Chart source "Card Monthly Values". |
 
 ## get_card_context
@@ -105,7 +106,7 @@ curl -s -X POST "https://<your-site>/api/method/card.cancel_reason.cancel_with_r
 
 ## Number cards of last month
 
-The five `card.card_value.*_last_month` functions feed the workspace **Number Cards**. Frappe's number card widget
+The six `card.card_value.*_last_month` functions feed the workspace **Number Cards**. Frappe's number card widget
 calls with `POST` up to Frappe 16.62 and with `QUERY` from Frappe 16.63, and Frappe accepts `QUERY` only where `GET` is
 allowed. These side-effect-free reads therefore accept `GET` and `POST`. They total the monthly cards whose period
 starts in the previous calendar month.

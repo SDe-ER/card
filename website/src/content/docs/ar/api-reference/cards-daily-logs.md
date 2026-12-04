@@ -24,6 +24,7 @@ sidebar:
 | GET, POST | `card.card_value.internal_value_last_month` | بطاقة رقم: قيمة التشغيل الداخلية للشهر الماضي. |
 | GET, POST | `card.card_value.cards_without_internal_rate_last_month` | بطاقة رقم: كروت المعدات الملك التي بلا سعر داخلي. |
 | GET, POST | `card.card_value.hours_without_internal_rate_last_month` | بطاقة رقم: ساعات تلك الكروت. |
+| GET, POST | `card.card_value.loads_last_month` | بطاقة رقم: ردود الشهر الماضي في الكروت المحاسَبة بالمتر المكعب. |
 | GET, POST | `card.card.dashboard_chart_source.card_monthly_values.card_monthly_values.get` | مصدر الرسم البياني «Card Monthly Values». |
 
 ## get_card_context
@@ -105,7 +106,7 @@ curl -s -X POST "https://<your-site>/api/method/card.cancel_reason.cancel_with_r
 
 ## بطاقات أرقام الشهر الماضي
 
-تغذّي الدوال الخمس `card.card_value.*_last_month` **بطاقات الأرقام** (Number Cards) في مساحة العمل. وعنصر بطاقة الرقم في
+تغذّي الدوال الست `card.card_value.*_last_month` **بطاقات الأرقام** (Number Cards) في مساحة العمل. وعنصر بطاقة الرقم في
 Frappe يستدعي بطريقة `POST` حتى Frappe 16.62 وبطريقة `QUERY` من Frappe 16.63، ولا يقبل Frappe طريقة `QUERY` إلا حيث يُسمح
 بطريقة `GET`. لذا تقبل هذه الدوال — وهي قراءة بلا آثار جانبية — الطريقتين `GET` و`POST`. وتجمع الكروت
 الشهرية التي تبدأ فترتها في الشهر التقويمي السابق.

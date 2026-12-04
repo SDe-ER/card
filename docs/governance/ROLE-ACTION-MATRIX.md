@@ -319,5 +319,6 @@ persists, but the hook writes before the check.
   global; the screen roles hold no Item DocPerm). Existing, documented in the function.
 - `card.gl.posting.rebuild_month` / `post_month`: the builder inserts invoices with `ignore_permissions` after the
   endpoint's company gate (`_checked_endpoint_args`), which the tests cover.
-- Number cards, the dashboard chart source and the Autocomplete sources accept POST although they only read,
-  because the Frappe widgets post; their no-write tests cover them like the GET endpoints.
+- Number cards, the dashboard chart source and the Autocomplete sources accept GET and POST. They only read. The
+  Autocomplete control posts; the number card and chart widgets post up to Frappe 16.62 and send QUERY from Frappe
+  16.63, which Frappe accepts only where GET is allowed. Their no-write tests cover them like the GET endpoints.
