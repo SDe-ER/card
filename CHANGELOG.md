@@ -41,7 +41,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [4.19.1] — 2026-12-04
 
-> **Prepared 2026-12-04** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> **Published 2026-12-04** (tag `v4.19.1`, commit `602eda2`). Published ≠ deployed (see DEPLOYMENTS.md).
 > Patch release on top of v4.19.0. One fix: the six Custom number cards and the chart "مبالغ الكروت الشهرية" of the Card
 > workspace load on Frappe Framework v16.63.0 and later (pull request #412). Seven read-only methods accept GET in
 > addition to POST. No role, DocPerm, schema, fixture, patch, translation or frontend source change; no accounting
@@ -95,8 +95,9 @@ Also on `main` since v4.19.0. These pull requests change nothing for the users o
   On Frappe 16.63 and later, 4.19.0 answers 403 on the seven widgets again; there the fix is to run 4.19.1.
 
 ### Known limitations
-- Verified in source against the decorators and widgets of Frappe v16.62.2 and v16.63.1. Runtime check on a site:
-  **Unknown** until the CI and deployment evidence exists.
+- Verified in source against the decorators and widgets of Frappe v16.62.2 and v16.63.1. Runtime check on Frappe
+  v16.63.1: **Verified** on 2026-12-04 by the CI unit tests and by the post-deployment checks (see DEPLOYMENTS.md).
+  Runtime check on Frappe 16.62: **Unknown** (not checked on a site).
 - The change covers the six Custom number-card methods of `card/fixtures/number_card.json` and the one Custom chart
   source of `card/fixtures/dashboard_chart.json`. No other method of Card is changed by this release.
 - Everything listed for v4.19.0 that this section does not change.
