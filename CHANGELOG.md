@@ -41,7 +41,7 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [4.19.1] — 2026-12-04
 
-> **Prepared 2026-12-04** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> **Published 2026-12-04** (tag `v4.19.1`, commit `602eda2`). Published ≠ deployed (see DEPLOYMENTS.md).
 > Patch release on top of v4.19.0. One fix: the six Custom number cards and the chart "مبالغ الكروت الشهرية" of the Card
 > workspace load on Frappe Framework v16.63.0 and later (pull request #412). Seven read-only methods accept GET in
 > addition to POST. No role, DocPerm, schema, fixture, patch, translation or frontend source change; no accounting
