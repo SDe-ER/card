@@ -482,6 +482,9 @@ msgstr "Төслөөр тээврийн зардал"
 msgid "Card Monthly Card"
 msgstr "Сарын үйл ажиллагааны карт"
 
+msgid "Card Rate Agreement"
+msgstr "Техникийн үнийн гэрээ"
+
 msgid "Operating Cost by Project"
 msgstr "Төслөөр үйл ажиллагааны зардал"
 

@@ -922,6 +922,9 @@ msgstr "প্রকল্প অনুযায়ী পরিবহন ব্
 msgid "Card Monthly Card"
 msgstr "মাসিক অপারেশন কার্ড"
 
+msgid "Card Rate Agreement"
+msgstr "যন্ত্রপাতির দর চুক্তি"
+
 msgid "Operating Cost by Project"
 msgstr "প্রকল্প অনুযায়ী পরিচালন ব্যয়"
 

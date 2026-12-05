@@ -482,6 +482,9 @@ msgstr "Trošak prijevoza po projektu"
 msgid "Card Monthly Card"
 msgstr "Mjesečna operativna kartica"
 
+msgid "Card Rate Agreement"
+msgstr "Ugovor o cijenama opreme"
+
 msgid "Operating Cost by Project"
 msgstr "Operativni trošak po projektu"
 

@@ -482,6 +482,9 @@ msgstr "Transportomkostninger pr. projekt"
 msgid "Card Monthly Card"
 msgstr "Månedligt driftskort"
 
+msgid "Card Rate Agreement"
+msgstr "Prisaftale for udstyr"
+
 msgid "Operating Cost by Project"
 msgstr "Driftsomkostninger pr. projekt"
 

@@ -482,6 +482,9 @@ msgstr "ថ្លៃដឹកជញ្ជូនតាមគម្រោង"
 msgid "Card Monthly Card"
 msgstr "កាតប្រតិបត្តិការប្រចាំខែ"
 
+msgid "Card Rate Agreement"
+msgstr "កិច្ចព្រមព្រៀងអត្រាថ្លៃឧបករណ៍"
+
 msgid "Operating Cost by Project"
 msgstr "ថ្លៃប្រតិបត្តិការតាមគម្រោង"
 

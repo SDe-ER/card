@@ -482,6 +482,9 @@ msgstr "Витрати на перевезення за проєктами"
 msgid "Card Monthly Card"
 msgstr "Місячна картка експлуатації"
 
+msgid "Card Rate Agreement"
+msgstr "Угода про ставки на техніку"
+
 msgid "Operating Cost by Project"
 msgstr "Операційні витрати за проєктами"
 

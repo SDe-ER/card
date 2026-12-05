@@ -224,8 +224,8 @@ These are **not** part of the monthly card today:
 - overtime hours, meter readings per shift, quantity / cubic-metre billing, standby and lump-sum billing and a
   Billing Basis master existed in an older generation of the app and are not in the current code;
 - engine-hour readings are kept in a separate document (see [Meter Readings](/card/features/meter-readings/));
-- a rate per quantity unit can be recorded on a [rate agreement](/card/features/rate-agreements/), but no card
-  uses it yet.
+- the supplier rates of a [rate agreement](/card/features/rate-agreements/) are not used by a card; only its
+  customer terms are (next release).
 
 ### Submission and snapshot
 

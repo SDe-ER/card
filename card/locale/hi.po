@@ -922,6 +922,9 @@ msgstr "परियोजना के अनुसार परिवहन �
 msgid "Card Monthly Card"
 msgstr "मासिक संचालन कार्ड"
 
+msgid "Card Rate Agreement"
+msgstr "उपकरण दर अनुबंध"
+
 msgid "Operating Cost by Project"
 msgstr "परियोजना के अनुसार संचालन लागत"
 

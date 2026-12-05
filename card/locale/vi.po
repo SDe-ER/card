@@ -482,6 +482,9 @@ msgstr "Chi phí vận chuyển theo dự án"
 msgid "Card Monthly Card"
 msgstr "Thẻ vận hành hàng tháng"
 
+msgid "Card Rate Agreement"
+msgstr "Thỏa thuận đơn giá thiết bị"
+
 msgid "Operating Cost by Project"
 msgstr "Chi phí vận hành theo dự án"
 

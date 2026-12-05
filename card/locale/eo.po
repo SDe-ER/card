@@ -482,6 +482,9 @@ msgstr "Transportaj kostoj laŭ projekto"
 msgid "Card Monthly Card"
 msgstr "Monata operacia karto"
 
+msgid "Card Rate Agreement"
+msgstr "Interkonsento pri tarifoj de ekipaĵo"
+
 msgid "Operating Cost by Project"
 msgstr "Operaciaj kostoj laŭ projekto"
 

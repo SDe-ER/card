@@ -482,6 +482,9 @@ msgstr "按项目统计的运输成本"
 msgid "Card Monthly Card"
 msgstr "月度作业卡"
 
+msgid "Card Rate Agreement"
+msgstr "设备费率协议"
+
 msgid "Operating Cost by Project"
 msgstr "按项目统计的运营成本"
 

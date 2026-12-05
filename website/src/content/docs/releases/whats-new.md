@@ -18,7 +18,15 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **2026-12-05 — A rate agreement can set the customer terms of a monthly card.** When a machine works for one
+  customer and then moves to another, record the first period as a **Card Rate Agreement** with a **Customer rate
+  type**, the rate, and for a rate per m³ the load volume. The monthly cards whose working days fall in that period
+  take the customer and the rate from the agreement, and show it in the new **Rate agreement** field. You can then
+  change the equipment for the next customer: the cards of the earlier period keep their amounts. A saved card no
+  longer follows a later change of the equipment: a Draft takes its terms again only when its equipment, month or
+  shift changes, or when an agreement for its days is submitted or cancelled. A card whose working days fall under
+  two different sets of terms is refused, and Card asks you to split it. No role or permission changes, and Card
+  posts no accounting entry.
 
 ## v4.19.1 — 2026-12-04
 

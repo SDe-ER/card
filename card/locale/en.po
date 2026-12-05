@@ -21,6 +21,9 @@ msgstr "Equipment Assignment"
 msgid "Card Monthly Card"
 msgstr "Monthly Operation Card"
 
+msgid "Card Rate Agreement"
+msgstr "Equipment Rate Agreement"
+
 msgid "Card Equipment Supplier"
 msgstr "Equipment Supplier"
 

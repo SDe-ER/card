@@ -482,6 +482,9 @@ msgstr "Kuljetuskustannukset projektin mukaan"
 msgid "Card Monthly Card"
 msgstr "Kuukausittainen käyttökortti"
 
+msgid "Card Rate Agreement"
+msgstr "Kaluston hintasopimus"
+
 msgid "Operating Cost by Project"
 msgstr "Toimintakustannukset projektin mukaan"
 

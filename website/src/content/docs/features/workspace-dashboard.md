@@ -114,7 +114,7 @@ The Card launcher has ten entries, in this order. Each opens a sidebar.
 | Equipment | المعدات | Card Equipment, Card Equipment Type, Card Equipment Category |
 | Movement & Transport | الحركة والنقل | Equipment Transport, Card Equipment Assignment, Transport Cost by Project |
 | Operating Units | الوحدات التشغيلية | Operating units (Card Equipment), Card Equipment Assignment |
-| Operation Cards | كروت التشغيل | Card Monthly Card, Operating Cost by Project |
+| Operation Cards | كروت التشغيل | Card Monthly Card, Card Rate Agreement, Operating Cost by Project |
 | Expenses | المصروفات | Project Diesel Fill, Equipment Transport, Purchase Invoice, Asset Repair, diesel consumption and analysis reports, Equipment Expenses Without Equipment |
 | Materials | المواد والمشتريات | Equipment Needs Request and Review, the Tool Custody page, Employee Tool Custody, Material Request, Stock Entry, the catalog (Item), equipment makes and models, parts fitment, and the materials reports |
 | Suppliers & Customers | الموردون والعملاء | Card Equipment Supplier and Customer, supplier and customer statements and summaries |

@@ -171,6 +171,8 @@ function card_load_hourly(frm) {
 // form is never marked unsaved.
 function card_show_shift_customer_rate(frm, dir, v) {
 	if (frm.doc.docstatus !== 0 || !frm.perm[0] || !frm.perm[0].write) return;
+	// FR-206: a saved card keeps its own customer rate (a rate agreement, or the terms it took)
+	if (!frm.is_new()) return;
 	if (!["مؤجَّرة لعميل", "إيجار من الباطن"].includes(dir)) return;
 	const night = flt(v.customer_rate_night);
 	const rate = frm.doc.shift === "ليلي" && night > 0 ? night : flt(v.customer_rate);
