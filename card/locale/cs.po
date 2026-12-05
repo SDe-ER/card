@@ -482,6 +482,9 @@ msgstr "Náklady na přepravu podle projektu"
 msgid "Card Monthly Card"
 msgstr "Měsíční provozní karta"
 
+msgid "Card Rate Agreement"
+msgstr "Dohoda o sazbách techniky"
+
 msgid "Operating Cost by Project"
 msgstr "Provozní náklady podle projektu"
 

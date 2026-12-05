@@ -11612,3 +11612,44 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: card/agreements.py
+msgid "Card rate agreement: a customer rate type needs the customer."
+msgstr "اتفاقية الأسعار: نوع سعر العميل يحتاج تحديد العميل."
+
+#: card/agreements.py
+msgid "Card rate agreement: customer rate type {0} is not known."
+msgstr "اتفاقية الأسعار: نوع سعر العميل {0} غير معروف."
+
+#: card/agreements.py
+msgid "Card rate agreement: customer rate type {0} needs {1}."
+msgstr "اتفاقية الأسعار: نوع سعر العميل {0} يحتاج إدخال {1}."
+
+#: card/agreements.py
+msgid "Card rate agreement: card direction {0} does not bill a customer."
+msgstr "اتفاقية الأسعار: اتجاه الكارت {0} لا يُحاسَب فيه عميل."
+
+#: card/agreements.py
+msgid "Card rate agreement: agreement {0} already sets the customer terms of this equipment in this period. End or cancel {0} first, or start this agreement after it ends."
+msgstr "اتفاقية الأسعار: الاتفاقية {0} تحدد شروط العميل لهذه المعدة في هذه الفترة. أنهِ الاتفاقية {0} أو ألغِها أولًا، أو ابدأ هذه الاتفاقية بعد نهايتها."
+
+#: card/agreements.py
+msgid "The working days of this card fall under different customer terms ({0}). Split the card: keep on each card only the days of one agreement."
+msgstr "أيام التشغيل في هذا الكارت تقع تحت شروط عملاء مختلفة ({0}). قسّم الكارت: اترك في كل كارت أيام اتفاقية واحدة فقط."
+
+#: card/agreements.py
+msgid "no rate agreement"
+msgstr "بدون اتفاقية أسعار"
+
+#: card/agreements.py
+msgid "Split the card"
+msgstr "قسّم الكارت"
+
+#. Label of the rate_agreement (Link) field in DocType 'Card Monthly Card'
+#: card/card/doctype/card_monthly_card/card_monthly_card.json
+msgid "Rate agreement"
+msgstr "اتفاقية الأسعار"
+
+#: card/agreements.py
+msgid "Card rate agreement: submitted card {0} has working days up to {1} under this agreement. The end date cannot be earlier."
+msgstr "اتفاقية الأسعار: الكارت المعتمد {0} فيه أيام تشغيل حتى {1} تحت هذه الاتفاقية. لا يمكن أن يكون تاريخ النهاية قبل ذلك."

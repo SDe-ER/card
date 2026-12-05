@@ -922,6 +922,9 @@ msgstr "پروجیکٹ کے لحاظ سے ترسیل کی لاگت"
 msgid "Card Monthly Card"
 msgstr "ماہانہ آپریشن کارڈ"
 
+msgid "Card Rate Agreement"
+msgstr "مشینری کے نرخ کا معاہدہ"
+
 msgid "Operating Cost by Project"
 msgstr "پروجیکٹ کے لحاظ سے آپریٹنگ لاگت"
 

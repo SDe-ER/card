@@ -109,6 +109,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Customer <small>(read only)</small> | `customer` | Link | Customer |  |
 | Customer rate type <small>(read only)</small> | `customer_rate_type` | Select | باليوم · بالساعة · بالشهر · بالمتر المكعب |  |
 | Customer rate <small>(read only)</small> | `customer_rate` | Currency |  |  |
+| Rate agreement <small>(read only)</small> | `rate_agreement` | Link | [Card Rate Agreement](/card/reference/doctypes/card-rate-agreement/) |  |
 | Day billing basis <small>(read only)</small> | `day_billing_basis` | Select | Prorated by hours · Full day |  |
 | Customer amount <small>(read only)</small> | `customer_amount` | Currency |  |  |
 | Customer hourly rate used <small>(read only)</small> | `customer_rate_used` | Currency |  |  |

@@ -482,6 +482,9 @@ msgstr "Biaya transportasi per proyek"
 msgid "Card Monthly Card"
 msgstr "Kartu operasi bulanan"
 
+msgid "Card Rate Agreement"
+msgstr "Perjanjian tarif peralatan"
+
 msgid "Operating Cost by Project"
 msgstr "Biaya operasional per proyek"
 

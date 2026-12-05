@@ -482,6 +482,9 @@ msgstr "Projeye göre taşıma maliyeti"
 msgid "Card Monthly Card"
 msgstr "Aylık operasyon kartı"
 
+msgid "Card Rate Agreement"
+msgstr "Ekipman fiyat anlaşması"
+
 msgid "Operating Cost by Project"
 msgstr "Projeye göre operasyon maliyeti"
 

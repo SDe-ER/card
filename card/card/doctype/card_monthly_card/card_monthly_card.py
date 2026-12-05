@@ -11,6 +11,7 @@ from card.adjustments import (
 	validate_cash_row,
 	validate_downtime_fields,
 )
+from card.agreements import customer_terms, customer_terms_agreement
 from card.api import recompute_customer, recompute_supplier
 from card.card.doctype.card_stop_reason.card_stop_reason import SIDE_BOTH, billable_side_of
 from card.card_value import PER_VOLUME_M3, bills_full_days, day_billing_basis
@@ -240,9 +241,11 @@ class CardMonthlyCard(Document):
 					"Only a Card Manager can set or change the supplier of this card; it is {0}, the equipment's owner is {1}."
 				).format(stored_supplier or self.supplier or "", eq.get("supplier") or "")
 			)
+		# FR-206: the card's direction and customer terms (a rate agreement in force, else the equipment)
+		terms = self._commercial_terms(eq)
 		# FR-118 (#45): stop reasons and the responsible party of each day row, before the
 		# unit and assignment checks (a billable stopped day is billed like a working day)
-		self._resolve_stop_reasons(eq.company, eq.rental_direction or derive_direction(eq.ownership))
+		self._resolve_stop_reasons(eq.company, terms.card_direction)
 		self._refuse_unit_component_days(eq)
 		if self.company and self.company != eq.company:
 			frappe.throw(_("The card's company does not match the equipment's company"))
@@ -261,10 +264,10 @@ class CardMonthlyCard(Document):
 		# retro entry window (owner 2026-10-14): past periods only within the CURRENT fiscal year
 		self._validate_fiscal_year_window(first_day, last_day, today)
 
-		# ---- F.7: the equipment is the single source of truth — mirror it LIVE.
-		# fetch_from does not refresh on the submit save (docstatus is already 1 by
-		# then), so this explicit read keeps submit-time direction/rates current.
-		self.card_direction = eq.rental_direction or derive_direction(eq.ownership)
+		# ---- F.7 / FR-206: direction and customer terms come from _commercial_terms (a rate agreement in
+		# force, else the equipment). fetch_from overwrites these fields from the equipment on every Draft
+		# save, so they are always set again here.
+		self.card_direction = terms.card_direction
 		# FR-138 (C-05): the equipment's day billing basis, mirrored live like the rates (empty = prorated)
 		self.day_billing_basis = day_billing_basis(eq.day_billing_basis)
 		if self.card_direction not in allowed_directions(eq.ownership):
@@ -274,13 +277,9 @@ class CardMonthlyCard(Document):
 				).format(self.equipment, self.card_direction, eq.ownership)
 			)
 		if self.card_direction in CUSTOMER_BILLING_DIRECTIONS:
-			self.customer = eq.default_customer
-			self.customer_rate_type = eq.customer_rate_type
-			self.customer_rate = flt(eq.customer_rate)
-			# FR-109 (Owner 2026-11-08): a night-shift card uses the equipment's
-			# night-shift rate (same basis) when one is set; otherwise the customer rate
-			if self.shift == SHIFT_NIGHT and flt(eq.customer_rate_night) > 0:
-				self.customer_rate = flt(eq.customer_rate_night)
+			self.customer = terms.customer
+			self.customer_rate_type = terms.customer_rate_type
+			self.customer_rate = flt(terms.customer_rate)
 		else:
 			self.customer = None
 			self.customer_rate_type = None
@@ -550,7 +549,13 @@ class CardMonthlyCard(Document):
 		# ---- customer-side amount (rate mirrored from the equipment; the SI itself is S3) ----
 		self.total_volume_m3 = 0
 		# FR-166: the load volume of this validate, reused by the submit snapshot (no second read)
-		self._load_volume_m3 = flt(eq.load_volume_m3)
+		self._load_volume_m3 = flt(terms.load_volume_m3)
+		# FR-206: a per-m³ card keeps its load volume from the first save, so a Draft is priced with it later
+		self.load_volume_used = (
+			self._load_volume_m3
+			if self.card_direction in CUSTOMER_BILLING_DIRECTIONS and self.customer_rate_type == PER_VOLUME_M3
+			else 0
+		)
 		if self.card_direction in CUSTOMER_BILLING_DIRECTIONS:
 			if self.customer_rate_type == PER_VOLUME_M3:
 				# FR-166: loads x load volume (m³) x rate per m³ before VAT; hours and billable stops add nothing.
@@ -656,6 +661,105 @@ class CardMonthlyCard(Document):
 						title=_("Review rental period"),
 						indicator="orange",
 					)
+
+	def _commercial_terms(self, eq):
+		"""FR-206: the direction and the customer terms (customer, rate type, rate, load volume) of this save.
+
+		A submitted card keeps what it stored. A Draft keeps what it stored too, and takes its terms again only
+		when it is new, when its equipment, month, year or shift changed, or when the rate agreement in force
+		for its billed days changed (a new agreement, or one cancelled). The terms come from that agreement
+		(card.agreements.customer_terms_agreement) and, without one, from the equipment as before. So a later
+		change of the equipment's customer or rates never re-prices a saved card. A Draft saved before FR-206
+		has no stored load volume: a per-m³ one takes its terms once more. Only complete customer terms are
+		kept: a Draft that bills no customer, or has no customer or rate type yet, takes its terms on every
+		save."""
+		stored = None if self.is_new() else self.get_doc_before_save()
+		if stored and stored.docstatus == 1:
+			self.rate_agreement = stored.rate_agreement
+			return self._stored_terms(stored)
+		first_day = getdate(str(cint(self.year)) + "-" + str(cint(self.month)).zfill(2) + "-01")
+		last_day = get_last_day(first_day)
+		project = self.project
+		if not project:
+			projects = assignment_projects(self.equipment, first_day, last_day)
+			project = projects[0] if len(projects) == 1 else None
+		# the days that can be billed: operating hours or loads on a working day, or stopped hours of a
+		# billable stop reason (a stop without a billable reason bills nothing and decides nothing)
+		stop_reasons = {
+			row.stop_reason for row in self.days or [] if row.stop_reason and flt(row.stopped_hours) > 0
+		}
+		billable_reasons = set(
+			frappe.get_all(
+				"Card Stop Reason",
+				filters={"name": ["in", list(stop_reasons)], "billable": 1},
+				pluck="name",
+			)
+			if stop_reasons
+			else ()
+		)
+		billed = [
+			row.operation_date
+			for row in self.days or []
+			if row.operation_date
+			and (
+				(flt(row.stopped_hours) > 0 and row.stop_reason in billable_reasons)
+				or (row.day_status == "عمل" and (flt(row.working_hours) > 0 or cint(row.loads_count) > 0))
+			)
+		]
+		agreement = customer_terms_agreement(eq.company, self.equipment, billed, first_day, last_day, project)
+		keep = (
+			stored
+			# only customer terms are kept: a card that bills no customer follows the equipment, and a
+			# direction the equipment's ownership no longer allows is taken again
+			and stored.card_direction in CUSTOMER_BILLING_DIRECTIONS
+			and stored.card_direction in allowed_directions(eq.ownership)
+			and stored.customer
+			and stored.customer_rate_type
+			and (stored.rate_agreement or None) == agreement
+			and stored.equipment == self.equipment
+			and cint(stored.month) == cint(self.month)
+			and cint(stored.year) == cint(self.year)
+			and stored.shift == self.shift
+			and not (stored.customer_rate_type == PER_VOLUME_M3 and flt(stored.load_volume_used) <= 0)
+		)
+		self.rate_agreement = agreement
+		if keep:
+			return self._stored_terms(stored)
+		night = self.shift == SHIFT_NIGHT
+		terms = frappe._dict(
+			card_direction=eq.rental_direction or derive_direction(eq.ownership),
+			customer=eq.default_customer,
+			customer_rate_type=eq.customer_rate_type,
+			# FR-109 (Owner 2026-11-08): a night-shift card uses the night-shift rate (same basis) when one
+			# is set; otherwise the customer rate
+			customer_rate=flt(eq.customer_rate_night)
+			if night and flt(eq.customer_rate_night) > 0
+			else flt(eq.customer_rate),
+			load_volume_m3=flt(eq.load_volume_m3),
+		)
+		if agreement:
+			agreed = customer_terms(agreement, night_shift=night)
+			if not agreed.card_direction:
+				# an agreement with a customer bills that customer: the equipment's direction when it bills a
+				# customer, else the customer-billing direction its ownership allows
+				billing = [d for d in allowed_directions(eq.ownership) if d in CUSTOMER_BILLING_DIRECTIONS]
+				agreed.card_direction = (
+					terms.card_direction
+					if terms.card_direction in CUSTOMER_BILLING_DIRECTIONS or not billing
+					else billing[0]
+				)
+			terms = agreed
+		return terms
+
+	@staticmethod
+	def _stored_terms(stored):
+		return frappe._dict(
+			card_direction=stored.card_direction,
+			customer=stored.customer,
+			customer_rate_type=stored.customer_rate_type,
+			customer_rate=flt(stored.customer_rate),
+			load_volume_m3=flt(stored.load_volume_used),
+		)
 
 	def _resolve_stop_reasons(self, company, direction=None):
 		"""FR-118 (#45): a day row's stop reason must be an enabled reason of the card's

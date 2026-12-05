@@ -482,6 +482,9 @@ msgstr "စီမံကိန်းအလိုက် သယ်ယူကုန�
 msgid "Card Monthly Card"
 msgstr "လစဉ် လည်ပတ်မှုကတ်"
 
+msgid "Card Rate Agreement"
+msgstr "စက်ပစ္စည်း နှုန်းထား သဘောတူညီချက်"
+
 msgid "Operating Cost by Project"
 msgstr "စီမံကိန်းအလိုက် လည်ပတ်ကုန်ကျစရိတ်"
 

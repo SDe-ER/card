@@ -14683,3 +14683,44 @@ msgstr ""
 #: card/public/js/customer_invoice_link.js
 msgid "Linked to monthly cards: {0} and {1} more"
 msgstr ""
+
+#: card/agreements.py
+msgid "Card rate agreement: a customer rate type needs the customer."
+msgstr ""
+
+#: card/agreements.py
+msgid "Card rate agreement: customer rate type {0} is not known."
+msgstr ""
+
+#: card/agreements.py
+msgid "Card rate agreement: customer rate type {0} needs {1}."
+msgstr ""
+
+#: card/agreements.py
+msgid "Card rate agreement: card direction {0} does not bill a customer."
+msgstr ""
+
+#: card/agreements.py
+msgid "Card rate agreement: agreement {0} already sets the customer terms of this equipment in this period. End or cancel {0} first, or start this agreement after it ends."
+msgstr ""
+
+#: card/agreements.py
+msgid "The working days of this card fall under different customer terms ({0}). Split the card: keep on each card only the days of one agreement."
+msgstr ""
+
+#: card/agreements.py
+msgid "no rate agreement"
+msgstr ""
+
+#: card/agreements.py
+msgid "Split the card"
+msgstr ""
+
+#. Label of the rate_agreement (Link) field in DocType 'Card Monthly Card'
+#: card/card/doctype/card_monthly_card/card_monthly_card.json
+msgid "Rate agreement"
+msgstr ""
+
+#: card/agreements.py
+msgid "Card rate agreement: submitted card {0} has working days up to {1} under this agreement. The end date cannot be earlier."
+msgstr ""

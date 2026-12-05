@@ -15,6 +15,38 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
 
 ## [Unreleased]
 
+### Added
+- **Card Rate Agreement is in the Operation Cards side menu (FR-206).** It had no menu entry and opened from
+  the search bar only. The entry is under Card Monthly Card and is translated in every language of Card.
+- **A rate agreement sets the customer terms of the monthly cards of its period (FR-206).** Reason: a machine that
+  moves to another customer during the year changed the customer, the rate type, the rate and the load volume on
+  Card Equipment, and every Draft card of the earlier period took the new values on its next save. Now a submitted
+  Card Rate Agreement that carries a **Customer rate type** gives the card its customer, rate type, rate (the night
+  rate on a night-shift card), load volume and optional direction for the billed days it covers; without one the
+  card takes the equipment's values as before. New nullable fields on Card Rate Agreement: `customer_rate_type`,
+  `night_rate`, `load_volume_m3`, `card_direction`. New read-only field on Card Monthly Card: `rate_agreement`.
+  Affected functions: `card/agreements.py` `customer_terms_agreement`, `customer_terms`, `check_card_terms_overlap`,
+  `_check_card_terms`; `card_monthly_card.py` `before_validate`, `_commercial_terms`.
+  Rules: an agreement for the equipment wins over one for its equipment type; two submitted agreements with a
+  customer rate type for the same equipment (or type) and company may not overlap in time; a card whose billed
+  days fall under different terms is refused with a request to split it; loads stay allowed only on a card billed
+  per m³ (FR-166).
+- **A saved card keeps its customer terms (FR-206; changes the F.7 "mirror on every save" rule).** A submitted card
+  never takes its terms again. A Draft takes them again only when its equipment, month, year or shift changes, or
+  when the agreement in force for its billed days changes (a new agreement, or a cancelled one). A per-m³ Draft
+  now stores its load volume in `load_volume_used` from the first save. A Draft saved before this change keeps
+  the values it has; a per-m³ Draft without a stored load volume takes its terms once more on its next save.
+  Impact: permissions none (no role or DocPerm change); accounting none (no posting code changed; Card writes no
+  ledger entry); data: `bench migrate` adds five columns and one index, writes no row, and no patch runs; API: no
+  whitelisted method added or changed. Not changed: the supplier side of a card, the day billing basis, and the
+  loads rule of daily logs, which still reads the equipment's customer rate type.
+  An agreement that a submitted card uses cannot be cancelled (Frappe link check); its end date
+  (`valid_to`, now editable after submit) ends it, checked by `validate_end_date_change`. Cancelling an agreement
+  saves the Draft cards that used it again (`release_draft_cards`). The card form no longer replaces the customer
+  rate of a saved Draft with the equipment's rate on open (`card_monthly_card.js`).
+  Rollback limits: the earlier code ignores the new columns; a card saved under an agreement takes the
+  equipment's terms again on its next Draft save with the earlier code.
+
 ### Planned
 - **Full CARD Mobile** (a later release; design approved 2026-10-19): role-based navigation on real
   permissions; daily operating hours entered by operators, reviewed by supervisors and approved by

@@ -482,6 +482,9 @@ msgstr "திட்டவாரி போக்குவரத்து செ�
 msgid "Card Monthly Card"
 msgstr "மாதாந்திர இயக்க அட்டை"
 
+msgid "Card Rate Agreement"
+msgstr "உபகரண கட்டண ஒப்பந்தம்"
+
 msgid "Operating Cost by Project"
 msgstr "திட்டவாரி செயல்பாட்டு செலவு"
 

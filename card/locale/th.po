@@ -482,6 +482,9 @@ msgstr "ต้นทุนการขนส่งตามโครงการ
 msgid "Card Monthly Card"
 msgstr "การ์ดปฏิบัติงานรายเดือน"
 
+msgid "Card Rate Agreement"
+msgstr "ข้อตกลงอัตราราคาอุปกรณ์"
+
 msgid "Operating Cost by Project"
 msgstr "ต้นทุนการดำเนินงานตามโครงการ"
 

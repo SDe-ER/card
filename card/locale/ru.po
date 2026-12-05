@@ -482,6 +482,9 @@ msgstr "Транспортные затраты по проектам"
 msgid "Card Monthly Card"
 msgstr "Месячная карта эксплуатации"
 
+msgid "Card Rate Agreement"
+msgstr "Соглашение о ставках на технику"
+
 msgid "Operating Cost by Project"
 msgstr "Операционные затраты по проектам"
 

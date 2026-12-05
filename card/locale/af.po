@@ -482,6 +482,9 @@ msgstr "Vervoerkoste per projek"
 msgid "Card Monthly Card"
 msgstr "Maandelikse bedryfskaart"
 
+msgid "Card Rate Agreement"
+msgstr "Toerusting-tariefooreenkoms"
+
 msgid "Operating Cost by Project"
 msgstr "Bedryfskoste per projek"
 

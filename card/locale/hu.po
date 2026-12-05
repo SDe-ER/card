@@ -482,6 +482,9 @@ msgstr "Projektenkénti szállítási költség"
 msgid "Card Monthly Card"
 msgstr "Havi üzemeltetési kártya"
 
+msgid "Card Rate Agreement"
+msgstr "Eszköz-díjmegállapodás"
+
 msgid "Operating Cost by Project"
 msgstr "Projektenkénti üzemi költség"
 

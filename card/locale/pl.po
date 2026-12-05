@@ -482,6 +482,9 @@ msgstr "Koszt transportu wg projektu"
 msgid "Card Monthly Card"
 msgstr "Miesięczna karta eksploatacji"
 
+msgid "Card Rate Agreement"
+msgstr "Umowa stawek sprzętu"
+
 msgid "Operating Cost by Project"
 msgstr "Koszt eksploatacji wg projektu"
 

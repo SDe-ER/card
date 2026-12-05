@@ -3,7 +3,7 @@
 """Customer side under the F.7 equipment-level model: the EQUIPMENT carries the
 rental direction and both billing sides (supplier: supplier/rate_type/rate;
 customer: default_customer/customer_rate_type/customer_rate). Cards only MIRROR
-the equipment — live on every save of a draft, frozen into *_used snapshots on
+the equipment — taken when the card is created (FR-206: kept on later saves), frozen into *_used snapshots on
 submit. CARD stores no customer balances — the official Sales Invoice is
 created in S3; here only the classification, the mirror and the accrued
 customer amount are proven. All data is per-test and rolled back."""
@@ -237,15 +237,16 @@ class TestCardDirection(_CustomerCardsBase):
 		self.assertEqual(flt(internal.customer_rate), 0)
 		self.assertEqual(flt(internal.customer_amount), 0)
 
-	def test_draft_follows_equipment_submitted_frozen(self):
+	def test_draft_keeps_its_terms_submitted_frozen(self):
 		eq = self._rented_out()
 		draft = self._card(eq, [10])
 		self.assertEqual(flt(draft.customer_amount), 1000.0)
 		frappe.db.set_value("Card Equipment", eq.name, "customer_rate", 2000)
 		draft.save(ignore_permissions=True)
 		draft.reload()
-		self.assertEqual(flt(draft.customer_rate), 2000.0)  # re-mirrored LIVE on save
-		self.assertEqual(flt(draft.customer_amount), 2000.0)
+		# FR-206: a saved Draft keeps the terms it took; a later equipment change does not re-price it
+		self.assertEqual(flt(draft.customer_rate), 1000.0)
+		self.assertEqual(flt(draft.customer_amount), 1000.0)
 
 		eq2 = self._rented_out()
 		submitted = self._card(eq2, [10], submit=True)

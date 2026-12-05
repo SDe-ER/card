@@ -482,6 +482,9 @@ msgstr "هزینه حمل بر اساس پروژه"
 msgid "Card Monthly Card"
 msgstr "کارت عملیات ماهانه"
 
+msgid "Card Rate Agreement"
+msgstr "توافق‌نامه نرخ تجهیزات"
+
 msgid "Operating Cost by Project"
 msgstr "هزینه عملیاتی بر اساس پروژه"
 

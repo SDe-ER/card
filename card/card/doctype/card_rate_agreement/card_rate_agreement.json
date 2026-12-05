@@ -27,6 +27,12 @@
   "monthly_rate",
   "quantity_rate",
   "quantity_uom",
+  "section_break_card_terms",
+  "customer_rate_type",
+  "night_rate",
+  "column_break_card_terms",
+  "load_volume_m3",
+  "card_direction",
   "section_break_responsibility",
   "responsibilities",
   "section_break_remarks",
@@ -53,6 +59,7 @@
    "search_index": 1
   },
   {
+   "allow_on_submit": 1,
    "fieldname": "valid_to",
    "fieldtype": "Date",
    "in_list_view": 1,
@@ -171,6 +178,45 @@
    "options": "UOM"
   },
   {
+   "depends_on": "customer",
+   "fieldname": "section_break_card_terms",
+   "fieldtype": "Section Break"
+  },
+  {
+   "fieldname": "customer_rate_type",
+   "fieldtype": "Select",
+   "label": "Customer rate type",
+   "options": "\nباليوم\nبالساعة\nبالشهر\nبالمتر المكعب"
+  },
+  {
+   "depends_on": "customer_rate_type",
+   "fieldname": "night_rate",
+   "fieldtype": "Currency",
+   "label": "Customer rate (night shift)",
+   "non_negative": 1,
+   "options": "currency"
+  },
+  {
+   "fieldname": "column_break_card_terms",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "eval:doc.customer_rate_type==\"بالمتر المكعب\"",
+   "fieldname": "load_volume_m3",
+   "fieldtype": "Float",
+   "label": "Load volume (m³)",
+   "mandatory_depends_on": "eval:doc.customer_rate_type==\"بالمتر المكعب\"",
+   "non_negative": 1,
+   "precision": "4"
+  },
+  {
+   "depends_on": "customer_rate_type",
+   "fieldname": "card_direction",
+   "fieldtype": "Select",
+   "label": "Card direction",
+   "options": "\nمستأجَرة من مورد\nمؤجَّرة لعميل\nإيجار من الباطن\nتشغيل داخلي"
+  },
+  {
    "fieldname": "section_break_responsibility",
    "fieldtype": "Section Break",
    "label": "Cost responsibility"
@@ -203,7 +249,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-10 20:00:00.000000",
+ "modified": "2026-12-05 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Card",
  "name": "Card Rate Agreement",

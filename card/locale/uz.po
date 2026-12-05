@@ -482,6 +482,9 @@ msgstr "Loyihalar bo'yicha tashish xarajati"
 msgid "Card Monthly Card"
 msgstr "Oylik ish kartasi"
 
+msgid "Card Rate Agreement"
+msgstr "Texnika tarif kelishuvi"
+
 msgid "Operating Cost by Project"
 msgstr "Loyihalar bo'yicha operatsion xarajat"
 

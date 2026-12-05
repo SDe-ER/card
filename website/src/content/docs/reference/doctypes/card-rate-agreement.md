@@ -49,6 +49,13 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Rate per quantity unit | `quantity_rate` | Currency | currency |  |
 | Quantity unit | `quantity_uom` | Link | UOM |  |
 
+| Label | Field name | Type | Options / link | Required |
+|---|---|---|---|---|
+| Customer rate type | `customer_rate_type` | Select | باليوم · بالساعة · بالشهر · بالمتر المكعب |  |
+| Customer rate (night shift) | `night_rate` | Currency | currency |  |
+| Load volume (m³) | `load_volume_m3` | Float |  |  |
+| Card direction | `card_direction` | Select | مستأجَرة من مورد · مؤجَّرة لعميل · إيجار من الباطن · تشغيل داخلي |  |
+
 
 **Cost responsibility**
 

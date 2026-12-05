@@ -482,6 +482,9 @@ msgstr "프로젝트별 운송 비용"
 msgid "Card Monthly Card"
 msgstr "월간 운영 카드"
 
+msgid "Card Rate Agreement"
+msgstr "장비 요율 계약"
+
 msgid "Operating Cost by Project"
 msgstr "프로젝트별 운영 비용"
 

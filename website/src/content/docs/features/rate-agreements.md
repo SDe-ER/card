@@ -15,11 +15,23 @@ transport, maintenance) and in what share.
 Agreements exist so that a change of rate is a new, dated record instead of an edit of the equipment, and so that the
 history of who agreed to pay what is kept.
 
-:::caution[Opt-in, not wired yet]
-Rate agreements can be created and submitted, but **nothing in Card reads them yet**. Monthly cards, the monthly
-posting and transports keep using the rates on the equipment. Using agreements on cards will be a separate opt-in per
-company. Rate agreements are part of the current development line (after release v4.7.0) and open at
+:::note[What reads an agreement]
+A monthly card reads the **customer terms** of a submitted agreement that has a **Customer rate type** (next
+release): the customer, the rate type, the rate, the night-shift rate, the load volume and, optionally, the card
+direction. The card uses the agreement whose dates cover its billed days, and the equipment's own values when there
+is none. Set the rate in the field of the chosen type: **Rate per hour**, **Rate per day**, **Rate per month**, or
+**Rate per quantity unit** for a rate per m³. An agreement without a customer rate type changes nothing on a card.
+The supplier rates, the monthly posting and transports do not read agreements. Agreements open at
 `/app/card-rate-agreement`.
+
+Only one agreement with a customer rate type can be in force for one machine at a time. A card whose billed days
+fall partly under one agreement and partly under another, or under none, is refused: keep on each card the days of
+one agreement.
+
+An agreement that a submitted card uses cannot be cancelled. To end it, set **Agreement valid to**; the date cannot
+be earlier than the last working day of those cards. When an agreement is cancelled, the Draft cards that used it
+are saved again with the terms then in force. Loads on daily logs still follow the customer rate type of the
+equipment, not of the agreement.
 :::
 
 <!-- screenshot: rate-agreements-form -->
@@ -30,7 +42,7 @@ company. Rate agreements are part of the current development line (after release
 
 | Concept | Meaning |
 |---|---|
-| Agreement | A submittable record (`CRA-#####`). A submitted agreement is never edited: a changed rate is a new agreement. |
+| Agreement | A submittable record (`CRA-#####`). A submitted agreement is never edited, except its end date: a changed rate is a new agreement. |
 | Scope | Company + equipment or equipment type + supplier and/or customer + optional project + optional work zone. |
 | Validity | **Agreement valid from** (required) to **Agreement valid to** (empty = open-ended). |
 | Agreement key | The scope values. Two submitted agreements with the same key may not overlap in time. |

@@ -111,6 +111,7 @@ sidebar:
 | العميل <small>(للقراءة فقط)</small> | `customer` | Link | العميل |  |
 | نوع سعر العميل <small>(للقراءة فقط)</small> | `customer_rate_type` | Select | باليوم · بالساعة · بالشهر · بالمتر المكعب |  |
 | سعر العميل <small>(للقراءة فقط)</small> | `customer_rate` | Currency |  |  |
+| اتفاقية الأسعار <small>(للقراءة فقط)</small> | `rate_agreement` | Link | [اتفاقية أسعار المعدة](/card/ar/reference/doctypes/card-rate-agreement/) |  |
 | أساس احتساب اليوم <small>(للقراءة فقط)</small> | `day_billing_basis` | Select | تناسبي حسب الساعات · يوم كامل |  |
 | مبلغ العميل <small>(للقراءة فقط)</small> | `customer_amount` | Currency |  |  |
 | سعر الساعة للعميل المستخدم <small>(للقراءة فقط)</small> | `customer_rate_used` | Currency |  |  |

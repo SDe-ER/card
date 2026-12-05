@@ -482,6 +482,9 @@ msgstr "Costo di trasporto per progetto"
 msgid "Card Monthly Card"
 msgstr "Scheda operativa mensile"
 
+msgid "Card Rate Agreement"
+msgstr "Accordo sulle tariffe dell'attrezzatura"
+
 msgid "Operating Cost by Project"
 msgstr "Costo operativo per progetto"
 
