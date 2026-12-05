@@ -46,15 +46,14 @@ class TestRateAgreementTerms(_CustomerCardsBase):
 		return doc
 
 	def _volume_agreement(self, eq, **values):
-		return self._agreement(
-			eq,
-			customer_rate_type=PER_VOLUME_M3,
-			daily_rate=0,
-			quantity_rate=2,
-			quantity_uom="Cubic Meter",
-			load_volume_m3=16,
-			**values,
-		)
+		terms = {
+			"customer_rate_type": PER_VOLUME_M3,
+			"daily_rate": 0,
+			"quantity_rate": 2,
+			"quantity_uom": "Cubic Meter",
+			"load_volume_m3": 16,
+		}
+		return self._agreement(eq, **{**terms, **values})
 
 	def _day_card(self, eq, days, shift="نهاري", submit=False):
 		"""days: {day of September 2026: day-row values}."""

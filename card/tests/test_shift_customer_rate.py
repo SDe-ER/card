@@ -73,11 +73,11 @@ class TestShiftCustomerRate(_CustomerCardsBase):
 		self.assertEqual(flt(card.customer_rate), 41600.0)
 		self.assertEqual(flt(card.customer_amount), 1600.0)
 		self.assertEqual(flt(card.customer_rate_used), 160.0)
-		draft.reload()  # draft: re-mirrored on its next save
+		draft.reload()  # FR-206: a saved Draft keeps its terms on its next save
 		draft.save(ignore_permissions=True)
 		draft.reload()
-		self.assertEqual(flt(draft.customer_rate), 26000.0)
-		self.assertEqual(flt(draft.customer_amount), 1000.0)  # 26,000 / 260 x 10 h
+		self.assertEqual(flt(draft.customer_rate), 41600.0)
+		self.assertEqual(flt(draft.customer_amount), 1600.0)  # 41,600 / 260 x 10 h
 
 	def test_sub_rental_night_card_changes_customer_side_only(self):
 		eq = self._sub_rental(customer_rate=1200, customer_rate_night=900)
