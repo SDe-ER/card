@@ -90,6 +90,7 @@ jinja = {
 		"card.print_utils.card_amount_in_words",
 		"card.print_utils.card_print_is_rtl",
 		"card.field_privacy.card_print_can_view_money",
+		"card.whatsapp_intake.card_whatsapp_intake_status",
 	]
 }
 
@@ -100,7 +101,11 @@ before_install = "card.install.before_install"
 after_install = "card.install.after_install"
 # F.8: the bundled print fonts install themselves on every migrate (user fontconfig)
 # v4.1.2: launcher entries shipped after a site or user saved its own dock layer reach that layer
-after_migrate = ["card.fonts.ensure_fonts", "card.navigation.restore_launcher_entries"]
+after_migrate = [
+	"card.fonts.ensure_fonts",
+	"card.navigation.restore_launcher_entries",
+	"card.whatsapp_intake.sync_custom_fields",
+]
 
 # Uninstallation
 # ------------
