@@ -36,6 +36,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Transport method | `transport_method` | Select | Truck Head · Winch · Low-bed · Self-driven · Other |  |
 | Company bears the cost on the destination project | `charge_destination_project` | Check |  |  |
 | Review note | `review_note` | Small Text |  |  |
+| Review user | `review_user` | Link | User |  |
 
 
 **Transport amounts**

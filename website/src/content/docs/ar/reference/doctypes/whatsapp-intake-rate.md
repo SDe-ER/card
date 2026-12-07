@@ -20,8 +20,8 @@ sidebar:
 
 | التسمية | اسم الحقل | النوع | الخيارات / الربط | إلزامي |
 |---|---|---|---|---|
-| Item kind | `item_kind` | Select | Crusher · Generator · Room | نعم |
-| Fixed amount | `fixed_amount` | Currency |  |  |
+| Item kind | `item_kind` | Data |  | نعم |
+| Fixed amount | `fixed_amount` | Currency |  | نعم |
 
 
 ## الصلاحيات

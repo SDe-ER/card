@@ -39,7 +39,8 @@ PENDING, PROCESSED, NEEDS_REVIEW, IGNORED = "Pending", "Processed", "Needs Revie
 STATUS_FIELD = "card_intake_status"
 FILE_TYPES = ("image", "document", "audio", "video")
 DIESEL, CRUSHER_TRANSPORT, UNIT_TRANSPORT = "Diesel", "Crusher Transport", "Generator & Room Transport"
-ITEM_KINDS = {CRUSHER_TRANSPORT: ("Crusher",), UNIT_TRANSPORT: ("Generator", "Room")}
+# the item kind of a transport role when the message names none (a crusher transporter moves crushers)
+DEFAULT_KIND = {CRUSHER_TRANSPORT: "Crusher", UNIT_TRANSPORT: ""}
 KIND_DIESEL, KIND_TRANSPORT, KIND_INVOICE = "diesel", "transport", "invoice"
 GROUP_MINUTES = 20
 MAX_MESSAGES = 20
@@ -289,9 +290,13 @@ def submit_extraction(
 	text = cstr(extracted_text)
 
 	messages = [_locked_message(name) for name in names]
-	done = {(m.get("card_intake_doctype"), m.get("card_intake_docname")) for m in messages}
-	if all(m.get(STATUS_FIELD) == PROCESSED for m in messages) and len(done) == 1:
-		return _result(PROCESSED, *done.pop(), existing=True)
+	done = {
+		(m.get(STATUS_FIELD), m.get("card_intake_doctype"), m.get("card_intake_docname")) for m in messages
+	}
+	if len(done) == 1:
+		status, doctype, docname = next(iter(done))
+		if docname and status in (PROCESSED, NEEDS_REVIEW):
+			return _result(status, doctype, docname, existing=True)
 	if any(m.get(STATUS_FIELD) != PENDING for m in messages):
 		frappe.throw(_("Only pending messages are processed; one of these messages is not pending."))
 
@@ -320,6 +325,11 @@ def submit_extraction(
 		frappe.clear_messages()
 		_mark(messages, NEEDS_REVIEW, kind, text, error=cstr(error))
 		return _result(NEEDS_REVIEW, error=cstr(error))
+	reason = doc.flags.get("intake_review_reason")
+	if reason:
+		# a draft exists, and a person must finish it (an item kind without a rate): the messages keep its link
+		_mark(messages, NEEDS_REVIEW, kind, text, doc=doc, error=reason)
+		return _result(NEEDS_REVIEW, doc.doctype, doc.name, error=reason)
 	_mark(messages, PROCESSED, kind, text, doc=doc)
 	return _result(PROCESSED, doc.doctype, doc.name, review_status=doc.get("review_status"))
 
@@ -601,11 +611,11 @@ def _draft_fill(messages, sender, payload, key):
 
 
 def _draft_transport(messages, sender, payload, key):
-	kinds = ITEM_KINDS.get(sender.intake_role)
-	if not kinds:
+	if sender.intake_role not in DEFAULT_KIND:
 		raise IntakeReview(_("This sender is not registered for transport."))
-	rates = {row.item_kind: flt(row.fixed_amount) for row in sender.rates}
-	items, notes, amount, priced = [], [], 0, True
+	# the amounts are the sender row's: a kind without a rate row is never priced from another kind
+	rates = {cstr(row.item_kind).strip().lower(): flt(row.fixed_amount) for row in sender.rates}
+	items, notes, amount, unpriced = [], [], 0, []
 	for row in _rows(payload, "items"):
 		row = row if isinstance(row, dict) else {"equipment": row}
 		reported = cstr(row.get("equipment")).strip()
@@ -614,21 +624,22 @@ def _draft_transport(messages, sender, payload, key):
 			raise IntakeReview(
 				_("Equipment {0} does not match one equipment of the company.").format(reported or "-")
 			)
-		kind = cstr(row.get("kind")).strip() or (kinds[0] if len(kinds) == 1 else "")
-		if kind not in kinds:
-			raise IntakeReview(
-				_("Equipment {0}: the item kind is not one of {1}.").format(reported, ", ".join(kinds))
-			)
-		if rates.get(kind):
-			amount += rates[kind]
-		else:
-			priced = False
-			notes.append(_("No configured amount for item kind {0}.").format(kind))
+		kind = cstr(row.get("kind")).strip()[:140] or DEFAULT_KIND[sender.intake_role]
+		rate = rates.get(kind.lower()) if kind else 0
+		if rate and rate > 0:
+			amount += rate
+		elif (kind or _("not stated")) not in unpriced:
+			unpriced.append(kind or _("not stated"))
 		items.append({"card_equipment": equipment})
 	if not items:
 		raise IntakeReview(_("The message names no equipment."))
 	project = _project(payload, sender.company)
 
+	priced = not unpriced
+	reason = None
+	if unpriced:
+		reason = _("New item kind - price not set: {0}").format(", ".join(unpriced))
+		notes.append(reason)
 	costed = bool(priced and sender.supplier and cint(sender.charge_destination_project))
 	if priced and not costed:
 		notes.append(
@@ -660,6 +671,9 @@ def _draft_transport(messages, sender, payload, key):
 		}
 	)
 	doc.insert()
+	if reason:
+		doc.flags.intake_review_reason = reason
+		_notify_reviewer(sender, doc, reason)
 	files = [m for m in sorted(messages, key=_time) if m.get("attach")]
 	for index, message in enumerate(files):
 		url = _link_original(message, doc, "intake_evidence" if index == 0 else None)
@@ -668,6 +682,23 @@ def _draft_transport(messages, sender, payload, key):
 	if files:
 		doc.save()
 	return doc
+
+
+def _notify_reviewer(sender, doc, reason):
+	"""One ToDo for the sender row's review user, linked to the draft. A ToDo row sends no email and no
+	message; without a review user the reason stays on the draft and on the messages only."""
+	if not sender.review_user:
+		return
+	frappe.get_doc(
+		{
+			"doctype": "ToDo",
+			"allocated_to": sender.review_user,
+			"assigned_by": frappe.session.user,
+			"reference_type": doc.doctype,
+			"reference_name": doc.name,
+			"description": reason,
+		}
+	).insert()
 
 
 # ---------------------------------------------------------------------------

@@ -72,6 +72,12 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
     and are checked by SHA-256. Only a File row attached to the message itself is read or linked. A file that
     cannot be read is named on its queue row (`file_error`) and does not block the queue; a photo whose file is
     not stored yet is flagged (`file_missing`) and makes no draft.
+  - Transport amounts (Owner decision 2026-12-07): the amount of a draft comes only from the rate rows of the
+    sender. An item kind without a rate row is never priced from another kind: the draft is created with no amount,
+    the messages are marked Needs Review with the reason "New item kind - price not set: <kind>" and keep the link
+    to the draft, and the `Review user` of the sender row gets one ToDo linked to the draft. A ToDo sends no email
+    and no message. A rate row needs a kind and an amount above zero; the kind is free text, so a new kind is
+    priced from the day its row is added. Earlier drafts are not changed.
   - Trust: the intake fields are read-only on the form only. A user who may write WhatsApp Message is trusted
     with the queue state.
   - Permissions: no role or DocPerm of an existing DocType changes. Accounting: nothing is submitted, approved or

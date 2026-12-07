@@ -55,6 +55,12 @@ A transport is costed only when the sender row has **Company bears the cost on t
 supplier, and a fixed amount for every item kind. Otherwise the draft has the responsibility "Responsibility needs
 review" and the configured amount is written in the remarks.
 
+An item kind that has no rate row on the sender is never priced from another kind. Card creates the draft with no
+amount, marks the messages **Needs Review** with the reason "New item kind - price not set" and the name of the
+kind, and gives the **Review user** of the sender row a ToDo that links to the draft. Card sends no email and no
+message for it. A rate row needs an item kind and an amount above zero. After you add a row for the kind, later
+messages get that amount. Drafts made before are not changed.
+
 ### What waits for a person
 
 - A message whose project or equipment (for a transport) is not matched.

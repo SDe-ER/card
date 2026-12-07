@@ -20,8 +20,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Label | Field name | Type | Options / link | Required |
 |---|---|---|---|---|
-| Item kind | `item_kind` | Select | Crusher · Generator · Room | Yes |
-| Fixed amount | `fixed_amount` | Currency |  |  |
+| Item kind | `item_kind` | Data |  | Yes |
+| Fixed amount | `fixed_amount` | Currency |  | Yes |
 
 
 ## Permissions

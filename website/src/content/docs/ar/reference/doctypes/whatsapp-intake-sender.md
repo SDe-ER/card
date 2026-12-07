@@ -36,6 +36,7 @@ sidebar:
 | طريقة النقل | `transport_method` | Select | رأس تريلا · ونش · لوبد · سير ذاتي · Other |  |
 | Company bears the cost on the destination project | `charge_destination_project` | Check |  |  |
 | Review note | `review_note` | Small Text |  |  |
+| Review user | `review_user` | Link | المستخدم |  |
 
 
 **Transport amounts**

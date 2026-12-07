@@ -96,6 +96,7 @@ class TestWhatsAppIntake(IntegrationTestCase):
 		supplier.supplier_name = "TEST-WAI-SUP-" + self.token
 		supplier.supplier_group = self._m["supplier_group"]
 		self.supplier = supplier.insert(ignore_permissions=True).name
+		self.reviewer = _role_user("Card Manager")
 		self.diesel = self._sender(
 			"9665" + self.token[:4] + "0001", intake.DIESEL, review_note="Check the delivery charge."
 		)
@@ -109,7 +110,8 @@ class TestWhatsAppIntake(IntegrationTestCase):
 			"9665" + self.token[:4] + "0003",
 			intake.UNIT_TRANSPORT,
 			transport_method="Winch",
-			rates=[{"item_kind": "Generator", "fixed_amount": 700}, {"item_kind": "Room"}],
+			rates=[{"item_kind": "Generator", "fixed_amount": 700}],
+			review_user=self.reviewer,
 		)
 
 	def tearDown(self):
@@ -423,7 +425,70 @@ class TestWhatsAppIntake(IntegrationTestCase):
 		self.assertEqual((move.cost_project, move.transport_supplier), (self.project, self.supplier))
 		self.assertEqual((move.docstatus, move.intake_evidence), (0, None))
 
-	def test_a_room_without_a_configured_amount_waits_for_review(self):
+	def _move(self, sender, kind=None, project=None):
+		"""One text message of `sender` about one machine of `kind`; returns (result, message, transport)."""
+		equipment = self._equipment()
+		message = self._message(sender, text="move")
+		item = {"equipment": equipment.name, **({"kind": kind} if kind else {})}
+		out = self._submit([message], "transport", {"items": [item], "project": project or self._project()})
+		return out, message, frappe.get_doc(intake.TRANSPORT, out["name"])
+
+	def _todos(self, move):
+		return frappe.get_all(
+			"ToDo",
+			filters={"reference_type": intake.TRANSPORT, "reference_name": move.name},
+			fields=["allocated_to", "description", "status"],
+		)
+
+	def test_a_generator_costs_700_and_a_crusher_1200(self):
+		for sender in (self.winch, self.crusher):
+			sender.charge_destination_project = 1
+			sender.save()
+		emails = frappe.db.count("Email Queue")
+		out, message, move = self._move(self.winch, "Generator")
+		self.assertEqual(
+			(out["status"], move.amount, move.transport_method), (intake.PROCESSED, 700, "Winch")
+		)
+		self.assertEqual(self._status(message)[intake.STATUS_FIELD], intake.PROCESSED)
+		out, _message, move = self._move(self.crusher)  # a crusher sender: the kind need not be stated
+		self.assertEqual(
+			(out["status"], move.amount, move.responsibility), (intake.PROCESSED, 1200, intake.COMPANY_BEARS)
+		)
+		out, _message, move = self._move(self.winch, "generator")  # the kind is matched without case
+		self.assertEqual(move.amount, 700)
+		self.assertEqual(self._todos(move), [])
+		self.assertEqual(frappe.db.count("Email Queue"), emails)
+
+	def test_a_kind_without_a_rate_gives_a_draft_without_an_amount_and_a_todo(self):
+		self.winch.charge_destination_project = 1
+		self.winch.save()
+		emails = frappe.db.count("Email Queue")
+		for kind, named in (("Room", "Room"), ("Water tank", "Water tank"), (None, "not stated")):
+			out, message, move = self._move(self.winch, kind)
+			reason = f"New item kind - price not set: {named}"
+			self.assertEqual(
+				(out["status"], out["doctype"], out["error"]), (intake.NEEDS_REVIEW, intake.TRANSPORT, reason)
+			)
+			self.assertEqual(
+				(move.docstatus, move.amount, move.responsibility, move.cost_project),
+				(0, 0, intake.RESPONSIBILITY_REVIEW, None),
+			)
+			self.assertIn(reason, move.remarks)
+			status = self._status(message)
+			self.assertEqual(
+				(status[intake.STATUS_FIELD], status.card_intake_docname, status.card_intake_error),
+				(intake.NEEDS_REVIEW, move.name, reason),
+			)
+			todos = self._todos(move)
+			self.assertEqual([(t.allocated_to, t.status) for t in todos], [(self.reviewer, "Open")])
+			self.assertIn(reason, todos[0].description)
+			# a second call returns the same draft and adds no second ToDo
+			again = self._submit([message], "transport", {"items": [move.items[0].card_equipment]})
+			self.assertEqual((again["name"], again["existing"]), (move.name, True))
+			self.assertEqual(len(self._todos(move)), 1)
+		self.assertEqual(frappe.db.count("Email Queue"), emails)
+
+	def test_a_mixed_move_is_not_priced_from_the_known_kind(self):
 		self.winch.charge_destination_project = 1
 		self.winch.save()
 		generator, room = self._equipment(), self._equipment()
@@ -431,27 +496,28 @@ class TestWhatsAppIntake(IntegrationTestCase):
 		items = [{"equipment": generator.name, "kind": "Generator"}, {"equipment": room.name, "kind": "Room"}]
 		out = self._submit([message], "transport", {"items": items, "project": self.project})
 		move = frappe.get_doc(intake.TRANSPORT, out["name"])
-		self.assertEqual(
-			(move.transport_method, move.responsibility, move.amount),
-			("Winch", intake.RESPONSIBILITY_REVIEW, 0),
-		)
-		self.assertIn("Room", move.remarks)
+		self.assertEqual((out["status"], move.amount), (intake.NEEDS_REVIEW, 0))
+		self.assertEqual(out["error"], "New item kind - price not set: Room")
 
-		second = self._message(self.winch, text="generator")
-		project = self._project()
-		out = self._submit(
-			[second],
-			"transport",
-			{"items": [{"equipment": generator.name, "kind": "Generator"}], "project": project},
-		)
-		self.assertEqual(frappe.db.get_value(intake.TRANSPORT, out["name"], "amount"), 700)
-		third = self._message(self.winch, text="generator")
-		out = self._submit(
-			[third],
-			"transport",
-			{"items": [{"equipment": generator.name, "kind": "Crusher"}], "project": project},
-		)
-		self.assertEqual(out["status"], intake.NEEDS_REVIEW)
+	def test_a_new_rate_row_prices_the_next_message(self):
+		self.winch.charge_destination_project = 1
+		self.winch.save()
+		out, _message, move = self._move(self.winch, "Room")
+		self.assertEqual((out["status"], move.amount), (intake.NEEDS_REVIEW, 0))
+		self.winch.append("rates", {"item_kind": "Room", "fixed_amount": 450})
+		self.winch.save()
+		out, _message, later = self._move(self.winch, "Room")
+		self.assertEqual((out["status"], later.amount), (intake.PROCESSED, 450))
+		self.assertEqual(self._todos(later), [])
+		# the first draft keeps its empty amount: a person finishes it
+		self.assertEqual(frappe.db.get_value(intake.TRANSPORT, move.name, "amount"), 0)
+
+	def test_a_rate_row_needs_a_kind_and_an_amount(self):
+		self.winch.append("rates", {"item_kind": "Room", "fixed_amount": 0})
+		self.assertRaises(frappe.ValidationError, self.winch.save)
+		self.winch.reload()
+		self.winch.append("rates", {"item_kind": "generator", "fixed_amount": 5})
+		self.assertRaises(frappe.ValidationError, self.winch.save)
 
 	def test_unknown_equipment_makes_no_transport(self):
 		message = self._message(self.crusher, text="crusher")
