@@ -20,6 +20,18 @@ per site.
 
 _Nothing yet._
 
+## v4.20.0 — 2026-12-07
+
+Minor release on top of v4.19.1. It adds the WhatsApp intake for sites that have a WhatsApp integration. It changes no role or permission of an existing document type, and Card posts no accounting entry.
+
+- **2026-12-07 — Messages from registered WhatsApp senders can become draft diesel fills and transports.** On a site
+  that has a WhatsApp integration, Card can queue each new message of a sender you registered (a diesel supplier, a
+  transporter). A processor then reads the meter photos or the transport message and Card creates a **draft** Project
+  Diesel Fill or Equipment Transport with the original photos attached, unchanged. Card never submits, approves or
+  posts these drafts, never creates a supplier, project or equipment, and matches names exactly: anything it cannot
+  match waits for a person with the reason written on the message. Sites without a WhatsApp integration are not
+  affected. See [WhatsApp intake](../../features/whatsapp-intake/).
+
 ## v4.19.1 — 2026-12-04
 
 Patch release on top of v4.19.0. It makes the number cards and the monthly values chart of the Card workspace load on Frappe Framework 16.63 and later. It changes no role, permission or data, and Card posts no accounting entry.

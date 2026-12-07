@@ -39,6 +39,50 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   7); whether an estimate may ever reach them is not decided.
 
 
+## [4.20.0] — 2026-12-07
+
+> **Prepared 2026-12-07** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.19.1. One addition: the WhatsApp intake (FR-206, pull request #415). One new DocType pair
+> (System Manager only); no change to a role or DocPerm of an existing DocType; no patch; no fixture, translation or
+> frontend source change; no accounting entry. `bench migrate` creates the two new tables and, only where the DocType
+> "WhatsApp Message" exists, eight Custom Field records on it.
+
+### Added
+- **WhatsApp intake: queued messages of registered senders become draft fills and transports (FR-206, #52;
+  pull request #415).** Optional integration; CARD still depends on `frappe` and `erpnext` only and imports no
+  WhatsApp app. It works on a site whose WhatsApp integration has the DocType "WhatsApp Message" (fields `type`,
+  `from`, `content_type`, `message`, `attach`); on any other site nothing changes.
+  - New DocType `WhatsApp Intake Sender` (child table `WhatsApp Intake Rate`): the phone number, the company, the
+    intake role (Diesel, Crusher Transport, Generator & Room Transport), the supplier, the transport method, a
+    review note and fixed amounts per item kind. Read and written by System Manager only.
+  - `card.whatsapp_intake.sync_custom_fields` (after migrate) adds the read-only `card_intake_*` fields and
+    `card_extracted_text` to WhatsApp Message. `install_queue_flow` (run once by a System Manager) creates the native
+    Automation Flow "WhatsApp Intake Queue": on a new incoming message the standard action Set Field Value writes
+    Pending (registered sender), Needs Review (a file of an unknown sender) or Ignored. The flow is created
+    disabled unless asked; an existing flow is never changed.
+  - New endpoints: `get_pending` and `download_attachment` (GET, no write) and `submit_extraction` (POST). The caller
+    must be allowed to write WhatsApp Message and to create the target document; no `ignore_permissions`.
+  - `submit_extraction` creates one **draft** Project Diesel Fill or Equipment Transport per source key (the sorted
+    message names with the SHA-256 of each file). A second call returns the first draft. The sender, company,
+    supplier, dates, litres, amounts and the source key are the server's. A project or an equipment is matched by
+    its exact name only; nothing is guessed and no supplier, project or equipment is created. Messages more than 20
+    minutes apart are not one event. Invoices (with a check of the read values against the ZATCA QR text) and voice
+    messages wait for a person.
+  - The original files are attached as new File rows on the same stored file: the bytes are never written again
+    and are checked by SHA-256. Only a File row attached to the message itself is read or linked. A file that
+    cannot be read is named on its queue row (`file_error`) and does not block the queue; a photo whose file is
+    not stored yet is flagged (`file_missing`) and makes no draft.
+  - Trust: the intake fields are read-only on the form only. A user who may write WhatsApp Message is trusted
+    with the queue state.
+  - Permissions: no role or DocPerm of an existing DocType changes. Accounting: nothing is submitted, approved or
+    posted; no Purchase Invoice, Payment Entry, Journal Entry or GL Entry is created. A transport is costed only
+    when the sender row says "Company bears the cost on the destination project"; otherwise its responsibility is
+    "Responsibility needs review" and the configured amount is a remark. Data: one new table pair and seven custom
+    columns on WhatsApp Message where it exists. A user who can read the draft can open its attached files.
+  - Rollback: the previous version ignores the new table and columns; a site may delete the custom fields, the flow
+    and the sender rows. Drafts made by the intake stay ordinary drafts.
+  - Tests: `card/tests/test_whatsapp_intake.py`.
+
 ## [4.19.1] — 2026-12-04
 
 > **Prepared 2026-12-04** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
