@@ -502,14 +502,20 @@ class TestWhatsAppIntake(IntegrationTestCase):
 	def test_a_new_rate_row_prices_the_next_message(self):
 		self.winch.charge_destination_project = 1
 		self.winch.save()
-		out, _message, move = self._move(self.winch, "Room")
+		out, first, move = self._move(self.winch, "Room")
 		self.assertEqual((out["status"], move.amount), (intake.NEEDS_REVIEW, 0))
 		self.winch.append("rates", {"item_kind": "Room", "fixed_amount": 450})
 		self.winch.save()
 		out, _message, later = self._move(self.winch, "Room")
 		self.assertEqual((out["status"], later.amount), (intake.PROCESSED, 450))
 		self.assertEqual(self._todos(later), [])
-		# the first draft keeps its empty amount: a person finishes it
+		# the first draft keeps its empty amount: a person finishes it. Put back in the queue, its message
+		# returns to Needs Review with the same reason, not to Processed, and no second ToDo is made
+		frappe.db.set_value(MESSAGE, first.name, intake.STATUS_FIELD, intake.PENDING)
+		again = self._submit([first], "transport", {"items": [move.items[0].card_equipment]})
+		self.assertEqual((again["status"], again["name"]), (intake.NEEDS_REVIEW, move.name))
+		self.assertIn("Room", again["error"])
+		self.assertEqual(len(self._todos(move)), 1)
 		self.assertEqual(frappe.db.get_value(intake.TRANSPORT, move.name, "amount"), 0)
 
 	def test_a_rate_row_needs_a_kind_and_an_amount(self):

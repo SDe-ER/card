@@ -325,7 +325,7 @@ def submit_extraction(
 		frappe.clear_messages()
 		_mark(messages, NEEDS_REVIEW, kind, text, error=cstr(error))
 		return _result(NEEDS_REVIEW, error=cstr(error))
-	reason = doc.flags.get("intake_review_reason")
+	reason = doc.flags.get("intake_review_reason") or _kept_reason(messages, doc)
 	if reason:
 		# a draft exists, and a person must finish it (an item kind without a rate): the messages keep its link
 		_mark(messages, NEEDS_REVIEW, kind, text, doc=doc, error=reason)
@@ -446,6 +446,15 @@ def _mark(messages, status, kind, text, doc=None, error=None):
 	for message in messages:
 		# the caller's write permission on each message was checked; the fields are CARD's own
 		frappe.db.set_value(MESSAGE, message.name, values, update_modified=False)
+
+
+def _kept_reason(messages, doc):
+	"""The review reason that these messages already carry for this draft. Messages that were put back in the
+	queue keep the reason of their unfinished draft: a second run must not turn them into Processed."""
+	if any(m.get("card_intake_docname") != doc.name for m in messages):
+		return None
+	reasons = {cstr(m.get("card_intake_error")).strip() for m in messages}
+	return reasons.pop() if len(reasons) == 1 else None
 
 
 def _result(status, doctype=None, name=None, **more):
@@ -624,7 +633,9 @@ def _draft_transport(messages, sender, payload, key):
 			raise IntakeReview(
 				_("Equipment {0} does not match one equipment of the company.").format(reported or "-")
 			)
-		kind = cstr(row.get("kind")).strip()[:140] or DEFAULT_KIND[sender.intake_role]
+		# plain text only: the kind is shown in the reason, the remarks and the ToDo
+		kind = cstr(row.get("kind")).replace("<", "").replace(">", "").strip()[:140]
+		kind = kind or DEFAULT_KIND[sender.intake_role]
 		rate = rates.get(kind.lower()) if kind else 0
 		if rate and rate > 0:
 			amount += rate
