@@ -157,7 +157,8 @@ class TestWhatsAppIntake(IntegrationTestCase):
 	def _photo(self, label):
 		buffer = io.BytesIO()
 		seed = hashlib.sha256(f"{label}{self.token}".encode()).digest()
-		Image.new("RGB", (8, 8), tuple(seed[:3])).save(buffer, "JPEG")
+		# PNG: Frappe may rewrite an uploaded JPEG (EXIF strip), a PNG is stored as sent
+		Image.new("RGB", (8, 8), tuple(seed[:3])).save(buffer, "PNG")
 		return buffer.getvalue()
 
 	def _message(
@@ -177,7 +178,7 @@ class TestWhatsAppIntake(IntegrationTestCase):
 			file = frappe.get_doc(
 				{
 					"doctype": "File",
-					"file_name": f"wai-{self.token}-{frappe.generate_hash(length=6)}.jpg",
+					"file_name": f"wai-{self.token}-{frappe.generate_hash(length=6)}.png",
 					"content": content,
 					"is_private": 1,
 					"attached_to_doctype": MESSAGE,
@@ -513,3 +514,53 @@ class TestWhatsAppIntake(IntegrationTestCase):
 		self.assertEqual(self._status(first)[intake.STATUS_FIELD], intake.PENDING)
 		self.assertEqual(frappe.db.count(intake.FILL, {"project": self.project}), 0)
 		self.assertFalse(frappe.has_permission(intake.SENDER, "read", user=user))
+
+	# ---------- files ----------
+	def test_the_file_of_another_record_is_never_served_or_attached(self):
+		other = frappe.get_doc(
+			{
+				"doctype": "File",
+				"file_name": f"wai-{self.token}-other.png",
+				"content": self._photo("other"),
+				"is_private": 1,
+				"attached_to_doctype": "Project",
+				"attached_to_name": self.project,
+			}
+		).insert()
+		message = self._message(self.diesel, content_type="image")
+		message.db_set("attach", other.file_url)
+		self.assertRaises(frappe.ValidationError, intake.download_attachment, message.name)
+		row = next(row for row in intake.get_pending(200) if row["name"] == message.name)
+		self.assertEqual(row["sha256"], None)
+		self.assertTrue(row["file_error"])
+		out = self._submit(
+			[message],
+			"diesel",
+			{"closing_message": message.name, "closing_reading": 5, "project": self.project},
+		)
+		self.assertEqual(out["status"], intake.NEEDS_REVIEW)
+		self.assertEqual(frappe.db.count(intake.FILL, {"project": self.project}), 0)
+		self.assertEqual(frappe.db.count("File", {"file_url": other.file_url}), 1)
+
+	def test_a_photo_whose_file_is_not_stored_waits(self):
+		equipment = self._equipment()
+		message = self._message(self.crusher, content_type="image")
+		row = next(row for row in intake.get_pending(200) if row["name"] == message.name)
+		self.assertTrue(row["file_missing"])
+		out = self._submit([message], "transport", {"items": [equipment.name], "project": self.project})
+		self.assertEqual(out["status"], intake.NEEDS_REVIEW)
+		self.assertIn("not stored", out["error"])
+		self.assertEqual(frappe.db.count(intake.TRANSPORT, {"project": self.project}), 0)
+
+	def test_malformed_requests_are_refused(self):
+		first, second, _o, _c = self._fill_messages()
+		for names in ("5", "[{}]", '["a", 1]', "not json", "[]"):
+			self.assertRaises(frappe.ValidationError, intake.submit_extraction, names, "diesel", "{}")
+		self.assertRaises(
+			frappe.ValidationError, intake.submit_extraction, frappe.as_json([first.name]), "diesel", "[1]"
+		)
+		out = self._submit(
+			[first, second], "diesel", self._fill_payload(first, second, closing_reading="nan")
+		)
+		self.assertEqual(out["status"], intake.NEEDS_REVIEW)
+		self.assertEqual(frappe.db.count(intake.FILL, {"project": self.project}), 0)

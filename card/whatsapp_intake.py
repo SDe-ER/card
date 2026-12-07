@@ -23,6 +23,7 @@ Who may call: a user who may write WhatsApp Message and create the target docume
 import base64
 import hashlib
 import json
+import math
 
 import frappe
 from frappe import _
@@ -216,7 +217,14 @@ def get_pending(limit: int = 50):
 	for name in names:
 		doc = frappe.get_doc(MESSAGE, name)
 		sender = registered_sender(doc.get("from"))
-		file_row = _file_row(doc) if doc.get("attach") else None
+		digest, file_error = None, None
+		if doc.get("attach"):
+			try:
+				digest = _sha256(_file_bytes(_file_row(doc)))
+			except frappe.ValidationError as error:
+				# one unreadable file must not block the queue: the row says why, the processor sends it to review
+				frappe.clear_messages()
+				file_error = cstr(error)
 		rows.append(
 			{
 				"name": doc.name,
@@ -224,7 +232,9 @@ def get_pending(limit: int = 50):
 				"content_type": doc.get("content_type"),
 				"message": doc.get("message"),
 				"attach": doc.get("attach"),
-				"sha256": _sha256(_file_bytes(file_row)) if file_row else None,
+				"sha256": digest,
+				"file_error": file_error,
+				"file_missing": _file_missing(doc),
 				"creation": cstr(doc.creation),
 				"sent_on": cstr(_time(doc)),
 				"sender": sender and {"person_name": sender.person_name, "intake_role": sender.intake_role},
@@ -237,6 +247,8 @@ def get_pending(limit: int = 50):
 def download_attachment(message: str):
 	"""The original file of one message, byte for byte."""
 	_require_access("read")
+	if not isinstance(message, str):
+		frappe.throw(_("Send one message name."))
 	doc = frappe.get_doc(MESSAGE, message)
 	doc.check_permission("read")
 	file_row = _file_row(doc)
@@ -259,10 +271,18 @@ def submit_extraction(
 	A second call with the same messages returns the draft of the first call. See the module docstring for
 	what is taken from the client and what is not."""
 	_require_access("write")
-	names = sorted(set(frappe.parse_json(message_names) or []))
-	if not names or len(names) > MAX_MESSAGES or not all(isinstance(name, str) for name in names):
+	names = _parse(message_names)
+	if isinstance(names, str):
+		names = [names]
+	if (
+		not isinstance(names, list)
+		or not names
+		or len(names) > MAX_MESSAGES
+		or not all(isinstance(name, str) and name for name in names)
+	):
 		frappe.throw(_("Send 1 to {0} message names.").format(MAX_MESSAGES))
-	payload = frappe.parse_json(payload_json) if payload_json else {}
+	names = sorted(set(names))
+	payload = _parse(payload_json) if payload_json else {}
 	if not isinstance(payload, dict):
 		frappe.throw(_("The payload must be a JSON object."))
 	kind = cstr(kind).strip().lower()
@@ -275,11 +295,14 @@ def submit_extraction(
 	if any(m.get(STATUS_FIELD) != PENDING for m in messages):
 		frappe.throw(_("Only pending messages are processed; one of these messages is not pending."))
 
-	key = source_key(messages)
 	frappe.db.savepoint(SAVEPOINT)
 	try:
 		sender = _one_sender(messages)
 		_check_window(messages)
+		waiting = [m.name for m in messages if _file_missing(m)]
+		if waiting:
+			raise IntakeReview(_("The file of message {0} is not stored.").format(", ".join(waiting)))
+		key = source_key(messages)
 		if kind == KIND_DIESEL:
 			doc = _existing(FILL, "source_key", key) or _draft_fill(messages, sender, payload, key)
 		elif kind == KIND_TRANSPORT:
@@ -307,10 +330,10 @@ def submit_extraction(
 
 
 def _locked_message(name):
-	"""The message, with its row locked until the request ends: two calls for the same messages run in turn."""
-	if not frappe.db.get_value(MESSAGE, name, "name", for_update=True):
-		frappe.throw(_("Message {0} was not found.").format(name), frappe.DoesNotExistError)
-	doc = frappe.get_doc(MESSAGE, name)
+	"""The message, with its row locked until the request ends: two calls for the same messages run in turn.
+	The document itself is the locking read, so the second call sees what the first one committed (a plain
+	read after the lock would still show this transaction's older snapshot)."""
+	doc = frappe.get_doc(MESSAGE, name, for_update=True)
 	doc.check_permission("write")
 	if doc.get("type") != "Incoming":
 		frappe.throw(_("Message {0} is not an incoming message.").format(name))
@@ -318,15 +341,24 @@ def _locked_message(name):
 
 
 def _file_row(message):
-	"""The private File row behind the message's file (the row of the message itself when there is one)."""
+	"""The private File row of the message's file. Only a row attached to this message counts: a message
+	whose `attach` names the file of another record gives no access to that file."""
 	url = cstr(message.get("attach"))
 	if not url:
 		return None
 	if not url.startswith(PRIVATE_PREFIX):
 		frappe.throw(_("The file of message {0} is not a private file.").format(message.name))
-	filters = {"file_url": url, "is_private": 1, "is_folder": 0}
-	own = {**filters, "attached_to_doctype": MESSAGE, "attached_to_name": message.name}
-	row = frappe.db.get_value("File", own, "name") or frappe.db.get_value("File", filters, "name")
+	row = frappe.db.get_value(
+		"File",
+		{
+			"file_url": url,
+			"is_private": 1,
+			"is_folder": 0,
+			"attached_to_doctype": MESSAGE,
+			"attached_to_name": message.name,
+		},
+		"name",
+	)
 	if not row:
 		frappe.throw(_("The file of message {0} was not found.").format(message.name))
 	return row
@@ -340,6 +372,18 @@ def _file_bytes(file_row) -> bytes:
 	except Exception:
 		frappe.throw(_("The attached file could not be read."))
 	return content
+
+
+def _file_missing(message) -> bool:
+	"""A photo, document, voice or video message whose file the integration has not stored (yet)."""
+	return message.get("content_type") in FILE_TYPES and not message.get("attach")
+
+
+def _parse(value):
+	try:
+		return frappe.parse_json(value)
+	except ValueError:
+		frappe.throw(_("The request holds text that is not valid JSON."))
 
 
 def _sha256(content: bytes) -> str:
@@ -399,7 +443,8 @@ def _result(status, doctype=None, name=None, **more):
 
 
 def _existing(doctype, fieldname, key):
-	name = frappe.db.get_value(doctype, {fieldname: key, "docstatus": ["<", 2]}, "name")
+	# a locking read: it sees a draft that another request committed after this transaction began
+	name = frappe.db.get_value(doctype, {fieldname: key, "docstatus": ["<", 2]}, "name", for_update=True)
 	return frappe.get_doc(doctype, name) if name else None
 
 
@@ -424,6 +469,13 @@ def _check_window(messages):
 		raise IntakeReview(
 			_("The messages are more than {0} minutes apart; they are not one event.").format(GROUP_MINUTES)
 		)
+
+
+def _rows(payload, key) -> list:
+	rows = payload.get(key) or []
+	if not isinstance(rows, list):
+		raise IntakeReview(_("The value of {0} must be a list.").format(key))
+	return rows
 
 
 def _caption(messages, payload):
@@ -483,7 +535,9 @@ def _draft_fill(messages, sender, payload, key):
 		flt(payload.get("opening_reading")),
 		flt(payload.get("closing_reading")),
 	)
-	if closing_reading <= 0 or closing_reading <= opening_reading:
+	if not (math.isfinite(opening_reading) and math.isfinite(closing_reading)):
+		raise IntakeReview(_("The meter readings do not give the litres."))
+	if opening_reading < 0 or closing_reading <= 0 or closing_reading <= opening_reading:
 		raise IntakeReview(_("The meter readings do not give the litres."))
 
 	hashes = _hashes(messages)
@@ -515,7 +569,7 @@ def _draft_fill(messages, sender, payload, key):
 		doc.opening_photo_time = _time(sides["opening"])
 	else:
 		notes.append(_("No opening meter photo."))
-	for reported in payload.get("equipment") or []:
+	for reported in _rows(payload, "equipment"):
 		reported = cstr(reported).strip()
 		if not reported:
 			continue
@@ -552,7 +606,7 @@ def _draft_transport(messages, sender, payload, key):
 		raise IntakeReview(_("This sender is not registered for transport."))
 	rates = {row.item_kind: flt(row.fixed_amount) for row in sender.rates}
 	items, notes, amount, priced = [], [], 0, True
-	for row in payload.get("items") or []:
+	for row in _rows(payload, "items"):
 		row = row if isinstance(row, dict) else {"equipment": row}
 		reported = cstr(row.get("equipment")).strip()
 		equipment = _match("Card Equipment", reported, sender.company, ("equipment_name", "plate_no"))

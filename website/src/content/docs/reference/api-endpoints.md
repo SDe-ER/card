@@ -46,6 +46,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
+| [`card.whatsapp_intake`](#card-whatsapp-intake) | 3 |
 
 
 <h2 id="card-api"><code>card.api</code></h2>
@@ -530,3 +531,16 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `item_query` — Link query for the screen's item field: stock tools only.
 - `confirm` — Confirm a waiting Handover, Return or Transfer in one step: quantity, serial no and the signed receipt, then the standard Submit (all of the controller's rules run).
 - `move` — A new movement from the screen, saved as a draft with its defaults filled in (store from Card Settings; for a Handover the worker's machine and its project). It is confirmed with `confirm`, after its receipt is printed and signed (the receipt names this record).
+
+
+<h2 id="card-whatsapp-intake"><code>card.whatsapp_intake</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.whatsapp_intake.get_pending` | GET | `limit: int = 50` |
+| `card.whatsapp_intake.download_attachment` | GET | `message: str` |
+| `card.whatsapp_intake.submit_extraction` | POST | `message_names: str \| list`<br/>`kind: str`<br/>`payload_json: str \| dict \| None = None`<br/>`extracted_text: str \| None = None` |
+
+- `get_pending` — The queue, oldest first: the messages that wait for the processor. Reads only.
+- `download_attachment` — The original file of one message, byte for byte.
+- `submit_extraction` — Turn one group of queued messages into one draft, or mark them Needs Review with the reason.

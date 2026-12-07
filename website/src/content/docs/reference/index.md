@@ -15,9 +15,9 @@ This section is built from the code itself, so it always matches the current ver
 
 | | |
 |---|---|
-| [DocTypes](/card/reference/doctypes/card-adjustment-type/) | 50 |
+| [DocTypes](/card/reference/doctypes/card-adjustment-type/) | 52 |
 | [Reports](/card/reference/reports/) | 28 |
-| [API endpoints](/card/reference/api-endpoints/) | 127 |
+| [API endpoints](/card/reference/api-endpoints/) | 130 |
 
 
 ## DocTypes
@@ -74,3 +74,5 @@ This section is built from the code itself, so it always matches the current ver
 | [GL Posting Log](/card/reference/doctypes/gl-posting-log/) | Document |
 | [GL Posting Source](/card/reference/doctypes/gl-posting-source/) | Child table (rows inside another document) |
 | [Project Diesel Fill](/card/reference/doctypes/project-diesel-fill/) | Submittable (Draft → Submitted → Cancelled) |
+| [WhatsApp Intake Rate](/card/reference/doctypes/whatsapp-intake-rate/) | Child table (rows inside another document) |
+| [WhatsApp Intake Sender](/card/reference/doctypes/whatsapp-intake-sender/) | Document |

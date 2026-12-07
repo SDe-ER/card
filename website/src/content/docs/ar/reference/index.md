@@ -15,9 +15,9 @@ sidebar:
 
 | | |
 |---|---|
-| [أنواع المستندات](/card/ar/reference/doctypes/card-adjustment-type/) | 50 |
+| [أنواع المستندات](/card/ar/reference/doctypes/card-adjustment-type/) | 52 |
 | [التقارير](/card/ar/reference/reports/) | 28 |
-| [نقاط الـ API](/card/ar/reference/api-endpoints/) | 127 |
+| [نقاط الـ API](/card/ar/reference/api-endpoints/) | 130 |
 
 
 ## أنواع المستندات
@@ -74,3 +74,5 @@ sidebar:
 | [سجل الترحيل المحاسبي](/card/ar/reference/doctypes/gl-posting-log/) | مستند |
 | [مصدر الترحيل المحاسبي](/card/ar/reference/doctypes/gl-posting-source/) | جدول فرعي (صفوف داخل مستند آخر) |
 | [تعبئة ديزل للمشروع](/card/ar/reference/doctypes/project-diesel-fill/) | قابل للتقديم (مسودة ← مقدَّم ← ملغى) |
+| [WhatsApp Intake Rate](/card/ar/reference/doctypes/whatsapp-intake-rate/) | جدول فرعي (صفوف داخل مستند آخر) |
+| [WhatsApp Intake Sender](/card/ar/reference/doctypes/whatsapp-intake-sender/) | مستند |

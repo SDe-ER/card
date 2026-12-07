@@ -46,6 +46,7 @@ sidebar:
 | [`card.mobile_notifications`](#card-mobile-notifications) | 4 |
 | [`card.open_month`](#card-open-month) | 3 |
 | [`card.tool_custody`](#card-tool-custody) | 8 |
+| [`card.whatsapp_intake`](#card-whatsapp-intake) | 3 |
 
 
 <h2 id="card-api"><code>card.api</code></h2>
@@ -377,3 +378,12 @@ sidebar:
 | `card.tool_custody.item_query` | GET | `doctype: str`<br/>`txt: str`<br/>`searchfield: str`<br/>`start: int`<br/>`page_len: int`<br/>`filters: dict` |
 | `card.tool_custody.confirm` | POST | `custody: str`<br/>`receipt: str \| None = None`<br/>`qty: float \| None = None`<br/>`serial_no: str \| None = None` |
 | `card.tool_custody.move` | POST | `movement: str`<br/>`employee: str`<br/>`item_code: str`<br/>`qty: float`<br/>`to_employee: str \| None = None`<br/>`warehouse: str \| None = None`<br/>`serial_no: str \| None = None` |
+
+
+<h2 id="card-whatsapp-intake"><code>card.whatsapp_intake</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.whatsapp_intake.get_pending` | GET | `limit: int = 50` |
+| `card.whatsapp_intake.download_attachment` | GET | `message: str` |
+| `card.whatsapp_intake.submit_extraction` | POST | `message_names: str \| list`<br/>`kind: str`<br/>`payload_json: str \| dict \| None = None`<br/>`extracted_text: str \| None = None` |
