@@ -371,8 +371,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 
 | Method path | HTTP methods | Arguments |
 |---|---|---|
-| `card.meter_daily.get_daily_meter_status` | GET | `date = None` |
-| `card.meter_daily.save_daily_reading` | POST | `equipment`<br/>`engine_hours = None`<br/>`machine_stopped = 0`<br/>`opening = 0`<br/>`notes = None` |
+| `card.meter_daily.get_daily_meter_status` | GET | `date: str \| None = None` |
+| `card.meter_daily.save_daily_reading` | POST | `equipment: str`<br/>`engine_hours: str \| float \| None = None`<br/>`machine_stopped: int \| str = 0`<br/>`opening: int \| str = 0`<br/>`notes: str \| None = None` |
 
 - `get_daily_meter_status` — Today's (or ``date``'s) daily reading state of each machine the user may read: ``missing``, ``draft`` (saved, waiting for approval) or ``approved`` (submitted), with the latest earlier reading and whether the machine has its opening reading. Read only.
 - `save_daily_reading` — Save today's daily reading (or, with ``opening``, the opening reading) of ``equipment`` as a DRAFT owned by the user, with the meter photo sent as the multipart file ``photo``. A stopped machine sends no hours and no photo: the server repeats its latest earlier reading. Nothing is submitted here.

@@ -111,7 +111,7 @@ def _latest_before(names, start):
 
 
 @frappe.whitelist(methods=["GET"])
-def get_daily_meter_status(date=None):
+def get_daily_meter_status(date: str | None = None):
 	"""Today's (or ``date``'s) daily reading state of each machine the user may read: ``missing``, ``draft`` (saved,
 	waiting for approval) or ``approved`` (submitted), with the latest earlier reading and whether the machine has its
 	opening reading. Read only.
@@ -236,14 +236,21 @@ def save_original_photo(content, kind, doctype, name, fieldname):
 	file_doc.flags.copy_from_existing_file = True
 	frappe.form_dict.pop("file_size", None)  # File.validate prefers a request value over the real size
 	file_doc.insert()
-	with open(file_doc.get_full_path(), "rb") as stored:
+	# the path is built here (scrubbed record name, content hash, fixed extension), never from the request
+	with open(file_doc.get_full_path(), "rb") as stored:  # nosemgrep
 		if get_content_hash(stored.read()) != digest:
 			frappe.throw(_("The meter photo was not stored as sent. Try again."))
 	return file_doc.file_url
 
 
 @frappe.whitelist(methods=["POST"])
-def save_daily_reading(equipment, engine_hours=None, machine_stopped=0, opening=0, notes=None):
+def save_daily_reading(
+	equipment: str,
+	engine_hours: str | float | None = None,
+	machine_stopped: int | str = 0,
+	opening: int | str = 0,
+	notes: str | None = None,
+):
 	"""Save today's daily reading (or, with ``opening``, the opening reading) of ``equipment`` as a DRAFT owned by the
 	user, with the meter photo sent as the multipart file ``photo``. A stopped machine sends no hours and no photo:
 	the server repeats its latest earlier reading. Nothing is submitted here."""

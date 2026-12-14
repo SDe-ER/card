@@ -276,8 +276,8 @@ sidebar:
 
 | مسار الدالة | طرق HTTP | المعاملات |
 |---|---|---|
-| `card.meter_daily.get_daily_meter_status` | GET | `date = None` |
-| `card.meter_daily.save_daily_reading` | POST | `equipment`<br/>`engine_hours = None`<br/>`machine_stopped = 0`<br/>`opening = 0`<br/>`notes = None` |
+| `card.meter_daily.get_daily_meter_status` | GET | `date: str \| None = None` |
+| `card.meter_daily.save_daily_reading` | POST | `equipment: str`<br/>`engine_hours: str \| float \| None = None`<br/>`machine_stopped: int \| str = 0`<br/>`opening: int \| str = 0`<br/>`notes: str \| None = None` |
 
 
 <h2 id="card-mobile"><code>card.mobile</code></h2>
