@@ -38,6 +38,14 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Equipment Partial Margin still keep a project-tank fill at project level (owner decision 2026-11-10, #118 rule
   7); whether an estimate may ever reach them is not decided.
 
+## [4.20.0] — 2026-12-14
+
+> **Prepared 2026-12-14** (release commit in pull request #416; the Owner approved the merge and the Production
+> deployment on 2026-12-14). Published ≠ deployed (see DEPLOYMENTS.md).
+> Minor release on top of v4.19.1. One feature: daily engine-hour meter readings (FR-217). One new role
+> (`Card Meter Recorder`, granted to nobody), two new Select options and one new Check column on
+> `Equipment Meter Reading`, one pre-model-sync patch (creates the role), two new methods and one new report. No
+> accounting entry; nothing touches an ERPNext Asset.
 
 ### Added
 - **Daily engine-hour meter readings (FR-217, Owner request 2026-12-14).** Reason: preventive maintenance runs on
