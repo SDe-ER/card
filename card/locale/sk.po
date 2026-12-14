@@ -1,0 +1,603 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Card VERSION\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: sk\n"
+
+#. Label of a Desktop Icon
+#: card/desktop_icon/card.json
+msgid "Card"
+msgstr "Card"
+
+msgid "Load volume (m³)"
+msgstr "Objem nákladu (m³)"
+
+msgid "Load volume (m³) is required for the per-m³ customer rate"
+msgstr "Objem nákladu (m³) je povinný pre cenu pre zákazníka za m³"
+
+msgid "Load volume used (m³)"
+msgstr "Použitý objem nákladu (m³)"
+
+msgid "Total loads"
+msgstr "Spolu fúr"
+
+msgid "Total volume (m³)"
+msgstr "Celkový objem (m³)"
+
+msgid "Loads"
+msgstr "Fúry"
+
+msgid "Negative loads on day {0}"
+msgstr "Záporné fúry v deň {0}"
+
+msgid "Cannot record loads for a future day: {0}"
+msgstr "Fúry nie je možné zaznamenať na budúci deň: {0}"
+
+msgid "بالمتر المكعب"
+msgstr "Za m³"
+
+msgid "Loads last month"
+msgstr "Fúry za minulý mesiac (Card)"
+
+msgid "Loads can be recorded only on a card whose customer rate type is per m³"
+msgstr "Fúry je možné zaznamenať len na karte, ktorej typ ceny pre zákazníka je za m³"
+
+msgid "This card has operating hours but no loads, so the customer amount is zero. Check the loads."
+msgstr "Táto karta má prevádzkové hodiny, ale žiadne fúry, preto je suma pre zákazníka nulová. Skontrolujte fúry."
+
+msgid "Loads were cleared on these non-working days: {0}"
+msgstr "Fúry boli vymazané v týchto nepracovných dňoch: {0}"
+
+msgid "Check the loads"
+msgstr "Skontrolujte fúry"
+
+msgid "Review Copy — Not Approved"
+msgstr "Kontrolná kópia — Neschválené"
+
+msgid "REVIEW COPY"
+msgstr "KONTROLNÁ KÓPIA"
+
+msgctxt "Card Review Copy"
+msgid "Workflow state"
+msgstr "Stav pracovného postupu"
+
+msgctxt "Card Review Copy"
+msgid "Not yet approved"
+msgstr "Zatiaľ neschválené"
+
+msgctxt "Card Review Copy"
+msgid "Printed by"
+msgstr "Vytlačil"
+
+msgctxt "Card Review Copy"
+msgid "Printed at"
+msgstr "Vytlačené"
+
+msgid "CARD operations dashboard"
+msgstr "Prevádzkový prehľad Card"
+
+msgid "Financial performance — last month"
+msgstr "Finančná výkonnosť — minulý mesiac"
+
+msgid "Needs review (CARD)"
+msgstr "Vyžaduje kontrolu (Card)"
+
+msgid "Latest monthly cards (CARD)"
+msgstr "Najnovšie mesačné karty (Card)"
+
+msgid "CARD customers"
+msgstr "Zákazníci Card"
+
+msgid "CARD suppliers"
+msgstr "Dodávatelia Card"
+
+msgid "Diesel and operations (CARD)"
+msgstr "Nafta a prevádzka (Card)"
+
+msgid "New monthly card"
+msgstr "Nová mesačná karta"
+
+msgid "New equipment transport"
+msgstr "Nová preprava zariadenia"
+
+msgid "Customer statement (CARD)"
+msgstr "Výpis zákazníka (Card)"
+
+msgid "Monthly cards (CARD)"
+msgstr "Mesačné karty (Card)"
+
+msgid "Equipment (CARD)"
+msgstr "Zariadenia (Card)"
+
+msgid "Assignments (CARD)"
+msgstr "Pridelenia (Card)"
+
+msgid "Equipment customers (CARD)"
+msgstr "Zákazníci zariadení (Card)"
+
+msgid "Equipment transports (CARD)"
+msgstr "Prepravy zariadení (Card)"
+
+msgid "Operating value for customers - last month"
+msgstr "Prevádzková hodnota pre zákazníkov - minulý mesiac"
+
+msgid "قيمة تشغيل لعملاء - الشهر الماضي"
+msgstr "Prevádzková hodnota pre zákazníkov - minulý mesiac"
+
+msgid "Supplier operating value - last month"
+msgstr "Prevádzková hodnota dodávateľov - minulý mesiac"
+
+msgid "مبالغ الشهر الماضي"
+msgstr "Prevádzková hodnota dodávateľov - minulý mesiac"
+
+msgid "Internal operating value - last month"
+msgstr "Interná prevádzková hodnota - minulý mesiac"
+
+msgid "قيمة تشغيل داخلي - الشهر الماضي"
+msgstr "Interná prevádzková hodnota - minulý mesiac"
+
+msgid "Cards last month"
+msgstr "Karty za minulý mesiac"
+
+msgid "كروت الشهر الماضي"
+msgstr "Karty za minulý mesiac"
+
+msgid "Rented equipment (CARD)"
+msgstr "Prenajaté zariadenia (Card)"
+
+msgid "المعدات المؤجرة"
+msgstr "Prenajaté zariadenia (Card)"
+
+msgid "Loads last month (CARD)"
+msgstr "Fúry za minulý mesiac (Card)"
+
+msgid "Draft cards (CARD)"
+msgstr "Koncepty kariet (Card)"
+
+msgid "كروت مسودة"
+msgstr "Koncepty kariet (Card)"
+
+msgid "Cards without internal rate (CARD)"
+msgstr "Karty bez internej sadzby (Card)"
+
+msgid "كروت بدون سعر داخلي"
+msgstr "Karty bez internej sadzby (Card)"
+
+msgid "Operating hours without rate (CARD)"
+msgstr "Prevádzkové hodiny bez sadzby (Card)"
+
+msgid "ساعات تشغيل بدون سعر داخلي - الشهر الماضي"
+msgstr "Prevádzkové hodiny bez sadzby (Card)"
+
+msgid "Customer summary (CARD)"
+msgstr "Súhrn zákazníkov (Card)"
+
+msgid "Supplier statement (CARD)"
+msgstr "Výpis dodávateľa (Card)"
+
+msgid "Suppliers summary (CARD)"
+msgstr "Súhrn dodávateľov (Card)"
+
+msgid "Supplier statement A4 (CARD)"
+msgstr "Výpis dodávateľa A4 (Card)"
+
+msgid "Diesel consumption (CARD)"
+msgstr "Spotreba nafty (Card)"
+
+msgid "Operating cost by project (CARD)"
+msgstr "Prevádzkové náklady podľa projektu (Card)"
+
+msgid "Transport cost by project (CARD)"
+msgstr "Náklady na prepravu podľa projektu (Card)"
+
+msgid "Meter reconciliation (CARD)"
+msgstr "Odsúhlasenie počítadiel (Card)"
+
+msgid "Equipment transport (CARD)"
+msgstr "Preprava zariadenia (Card)"
+
+#: card/cash_disbursement.py
+msgid "A cash payment is already requested for row {0} of card {1}."
+msgstr "Hotovostná platba pre riadok {0} karty {1} je už vyžiadaná."
+
+#: card/cash_disbursement.py
+msgid "A cash payment is requested on a Draft card only."
+msgstr "Hotovostnú platbu je možné vyžiadať len na karte v koncepte."
+
+#: card/cash_disbursement.py
+msgid "Give the reason for the cancellation."
+msgstr "Uveďte dôvod zrušenia."
+
+#: card/cash_disbursement.py
+msgid "Only a cancelled cash payment can be replaced; {0} is {1}."
+msgstr "Nahradiť je možné len zrušenú hotovostnú platbu; {0} je {1}."
+
+#: card/cash_disbursement.py
+msgid "Only a Card Manager can approve a cash payment."
+msgstr "Hotovostnú platbu môže schváliť len manažér kariet."
+
+#: card/cash_disbursement.py
+msgid "Only a Card Manager can post a cash payment."
+msgstr "Hotovostnú platbu môže zaúčtovať len manažér kariet."
+
+#: card/cash_disbursement.py
+msgid "Only a Card Manager can request a cancellation."
+msgstr "Zrušenie môže vyžiadať len manažér kariet."
+
+#: card/cash_disbursement.py
+msgid "Only a Card Manager can request a replacement."
+msgstr "Náhradu môže vyžiadať len manažér kariet."
+
+#: card/cash_disbursement.py
+msgid "Only a Pending cash payment can be approved; {0} is {1}."
+msgstr "Schváliť je možné len čakajúcu hotovostnú platbu; {0} je {1}."
+
+#: card/cash_disbursement.py
+msgid "Only a posted cash payment can be cancelled; {0} is {1}."
+msgstr "Zrušiť je možné len zaúčtovanú hotovostnú platbu; {0} je {1}."
+
+#: card/cash_disbursement.py
+msgid "Only a queued cash payment can be executed; {0} is {1}."
+msgstr "Vykonať je možné len hotovostnú platbu vo fronte; {0} je {1}."
+
+#: card/cash_disbursement.py
+msgid "Only an approved cash payment can be queued for posting; {0} is {1}."
+msgstr "Do frontu na zaúčtovanie je možné zaradiť len schválenú hotovostnú platbu; {0} je {1}."
+
+#: card/cash_disbursement.py
+msgid "Row {0} of card {1} already has a live cash payment ({2})."
+msgstr "Riadok {0} karty {1} už má aktívnu hotovostnú platbu ({2})."
+
+#: card/cash_disbursement.py
+msgid "The cash payment {0} does not exist."
+msgstr "Hotovostná platba {0} neexistuje."
+
+#: card/cash_disbursement.py
+msgid "The cash payment {0} is {1}; it cannot be deleted. Cancel it instead."
+msgstr "Hotovostná platba {0} je {1}; nie je možné ju vymazať. Namiesto toho ju zrušte."
+
+#: card/cash_disbursement.py
+msgid "The requester cannot approve their own cash payment."
+msgstr "Žiadateľ nemôže schváliť vlastnú hotovostnú platbu."
+
+#: card/cash_disbursement.py
+msgid "The row {0} is no longer on card {1}."
+msgstr "Riadok {0} už nie je na karte {1}."
+
+#: card/cash_disbursement.py
+msgid "The row {0} is not a cash payment on card {1}."
+msgstr "Riadok {0} nie je hotovostná platba na karte {1}."
+
+#: card/cash_disbursement.py
+msgid "The cash payment {0} is approved; {1} cannot be changed. Cancel it and request a replacement."
+msgstr "Hotovostná platba {0} je schválená; {1} nie je možné zmeniť. Zrušte ju a vyžiadajte náhradu."
+
+#: card/cash_disbursement.py
+msgid "Journal entry {0} still has active allocations. Resolve them in ERPNext (unreconcile or unlink) before cancelling it."
+msgstr "Účtovný zápis {0} má stále aktívne priradenia. Pred zrušením ich vyriešte v ERPNext (zrušte odsúhlasenie alebo prepojenie)."
+
+#: card/cash_disbursement.py
+msgid "Journal entry {0} pays cash payment {1}. Request its cancellation with a reason first; the payment is then marked Cancelled."
+msgstr "Účtovný zápis {0} uhrádza hotovostnú platbu {1}. Najprv vyžiadajte jej zrušenie s dôvodom; platba bude potom označená ako Zrušená."
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Pending approval"
+msgstr "Čaká na schválenie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Queued for posting"
+msgstr "Vo fronte na zaúčtovanie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Posting failed"
+msgstr "Zaúčtovanie zlyhalo"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cancellation requested"
+msgstr "Vyžiadané zrušenie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Not reconciled"
+msgstr "Neodsúhlasené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Partially reconciled"
+msgstr "Čiastočne odsúhlasené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Fully reconciled"
+msgstr "Úplne odsúhlasené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Approve this cash payment? The approver must not be the requester."
+msgstr "Schváliť túto hotovostnú platbu? Schvaľovateľ nesmie byť žiadateľ."
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Queue for posting"
+msgstr "Zaradiť do frontu na zaúčtovanie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Retry posting"
+msgstr "Zopakovať zaúčtovanie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Request cancellation"
+msgstr "Vyžiadať zrušenie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: pending approval"
+msgstr "Hotovosť: čaká na schválenie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: approved"
+msgstr "Hotovosť: schválené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: queued for posting"
+msgstr "Hotovosť: vo fronte na zaúčtovanie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: posting failed"
+msgstr "Hotovosť: zaúčtovanie zlyhalo"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: posted"
+msgstr "Hotovosť: zaúčtované"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: cancellation requested"
+msgstr "Hotovosť: vyžiadané zrušenie"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: cancelled"
+msgstr "Hotovosť: zrušené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: not reconciled"
+msgstr "Hotovosť: neodsúhlasené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: partially reconciled"
+msgstr "Hotovosť: čiastočne odsúhlasené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: fully reconciled"
+msgstr "Hotovosť: úplne odsúhlasené"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash: replacement pending"
+msgstr "Hotovosť: náhrada čaká"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Request cash approval"
+msgstr "Vyžiadať schválenie hotovostnej platby"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash row"
+msgstr "Riadok hotovosti"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Evidence (receipt number or reference)"
+msgstr "Doklad (číslo príjmového dokladu alebo odkaz)"
+
+#: card/card/doctype/card_cash_disbursement/card_cash_disbursement.js
+msgid "Cash approval requested"
+msgstr "Vyžiadané schválenie hotovostnej platby"
+
+msgid "Card Expenses"
+msgstr "Výdavky"
+
+msgid "Card Fleet"
+msgstr "Zariadenia"
+
+msgid "Card Materials"
+msgstr "Materiály a nákup"
+
+msgid "Card Movement"
+msgstr "Presuny a preprava"
+
+msgid "Card Operating Units"
+msgstr "Prevádzkové jednotky"
+
+msgid "Card Operation Cards"
+msgstr "Prevádzkové karty"
+
+msgid "Card Parties"
+msgstr "Dodávatelia a zákazníci"
+
+msgid "Card Reports"
+msgstr "Prehľady"
+
+msgid "Card Setup"
+msgstr "Nastavenia"
+
+msgid "Project Diesel Fill"
+msgstr "Tankovanie nafty pre projekt"
+
+msgid "Equipment Transport"
+msgstr "Preprava zariadenia"
+
+msgid "Equipment Diesel Consumption"
+msgstr "Spotreba nafty"
+
+msgid "Equipment Diesel Analysis"
+msgstr "Analýza nafty zariadení"
+
+msgid "Equipment Expenses Without Equipment"
+msgstr "Výdavky na zariadenia bez uvedeného zariadenia"
+
+msgid "Card Equipment"
+msgstr "Zariadenie"
+
+msgid "Card Equipment Type"
+msgstr "Typ zariadenia"
+
+msgid "Card Equipment Category"
+msgstr "Kategória zariadenia"
+
+msgid "Equipment Needs Request"
+msgstr "Žiadosť o potreby zariadení"
+
+msgid "Equipment Needs Review"
+msgstr "Kontrola potrieb zariadení"
+
+msgid "Tool Custody"
+msgstr "Zverenie náradia"
+
+msgid "Employee Tool Custody"
+msgstr "Zverenie náradia zamestnancovi"
+
+msgid "Equipment Makes"
+msgstr "Značky zariadení"
+
+msgid "Equipment Models"
+msgstr "Modely zariadení"
+
+msgid "Parts Fitment"
+msgstr "Kompatibilita dielov"
+
+msgid "Equipment Make Model Values"
+msgstr "Textové hodnoty značky a modelu"
+
+msgid "Equipment Needs Summary"
+msgstr "Súhrn potrieb zariadení"
+
+msgid "Equipment Consumption"
+msgstr "Spotreba zariadení"
+
+msgid "Worker Custody"
+msgstr "Zverené veci pracovníkov"
+
+msgid "Repeat Equipment Requests"
+msgstr "Opakované žiadosti o zariadenia"
+
+msgid "Card Equipment Assignment"
+msgstr "Pridelenie zariadenia"
+
+msgid "Transport Cost by Project"
+msgstr "Náklady na prepravu podľa projektu"
+
+msgid "Card Monthly Card"
+msgstr "Mesačná prevádzková karta"
+
+msgid "Operating Cost by Project"
+msgstr "Prevádzkové náklady podľa projektu"
+
+msgid "Card Equipment Supplier"
+msgstr "Dodávateľ zariadení"
+
+msgid "Card Equipment Customer"
+msgstr "Zákazník zariadení"
+
+msgid "Equipment Supplier Statement"
+msgstr "Výpis dodávateľa"
+
+msgid "Equipment Suppliers Summary"
+msgstr "Súhrn dodávateľov"
+
+msgid "Equipment Customer Statement"
+msgstr "Výpis zákazníka"
+
+msgid "Equipment Customers Summary"
+msgstr "Súhrn zákazníkov"
+
+msgid "Diesel Variance & Anomaly"
+msgstr "Odchýlky a anomálie nafty"
+
+msgid "Diesel Group Analysis"
+msgstr "Analýza nafty podľa skupín"
+
+msgid "Diesel Invoice Reconciliation"
+msgstr "Odsúhlasenie faktúr za naftu"
+
+msgid "Card Settlement Status"
+msgstr "Stav vyrovnania kariet"
+
+msgid "Equipment Partial Margin"
+msgstr "Čiastočná marža zariadení"
+
+msgid "Project Invoice Profitability"
+msgstr "Ziskovosť projektov podľa faktúr"
+
+msgid "Unbilled Card Work"
+msgstr "Nefakturovaná práca podľa kariet"
+
+msgid "Posting Source Integrity"
+msgstr "Integrita zdrojov zaúčtovania"
+
+msgid "Equipment Maintenance Cost"
+msgstr "Náklady na údržbu zariadení"
+
+msgid "Equipment Downtime"
+msgstr "Odstávky zariadení"
+
+msgid "Equipment Meter Reconciliation"
+msgstr "Odsúhlasenie počítadiel"
+
+msgid "Asset Mapping Review"
+msgstr "Kontrola prepojenia s majetkom"
+
+msgid "Transport Accounting Review"
+msgstr "Kontrola účtovania prepravy"
+
+msgid "Equipment Location History"
+msgstr "História polôh zariadení"
+
+msgid "Card Settings"
+msgstr "Nastavenia"
+
+msgid "تكلفة إيجار من موردين - الشهر الماضي"
+msgstr "Náklady na prenájom od dodávateľov - minulý mesiac"
+
+msgid "إجمالي لترات الديزل"
+msgstr "Spolu litrov nafty"
+
+msgid "إجمالي تكلفة الديزل"
+msgstr "Celkové náklady na naftu"
+
+msgid "إجمالي تكلفة النقل"
+msgstr "Celkové náklady na prepravu"
+
+msgid "مبالغ الكروت الشهرية"
+msgstr "Mesačné sumy kariet"
+
+msgid "تكلفة الديزل الشهرية"
+msgstr "Mesačné náklady na naftu"
+
+msgid "الصفحة الرئيسية"
+msgstr "Domov"
+
+msgid "التشغيل"
+msgstr "Prevádzka"
+
+msgid "الموردين والتقارير"
+msgstr "Dodávatelia a prehľady"
+
+msgid "المعدات"
+msgstr "Zariadenia"
+
+msgid "المعدة"
+msgstr "Zariadenie"
+
+msgid "نوع المعدة"
+msgstr "Typ zariadenia"
+
+msgid "فئة المعدة"
+msgstr "Kategória zariadenia"
+
+msgid "تعيين معدة على مشروع"
+msgstr "Pridelenie zariadenia"
+
+msgid "الكارت الشهري"
+msgstr "Mesačná prevádzková karta"
+
+msgid "موردي المعدات"
+msgstr "Dodávatelia zariadení"
+
+msgid "ملخص الموردين"
+msgstr "Súhrn dodávateľov"
+
+msgid "كشف حساب مورد"
+msgstr "Výpis dodávateľa"

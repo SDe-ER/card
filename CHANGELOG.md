@@ -87,6 +87,12 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   Tests: `card/tests/test_meter_daily.py`; `test_meter_reading.py`, `test_bola_matrix.py`,
   `test_read_endpoints_get_only.py` and `docs/governance/ROLE-ACTION-MATRIX.md` updated.
 
+### Fixed
+- **Slovak locale (`card/locale/sk.po`).** Reason: ERPNext v16 now ships a Slovak translation, and without a Card
+  Slovak locale the application name and the Card navigation layer would read in ERPNext's words or in Arabic for a
+  Slovak user; the test `test_every_installed_language_has_a_card_locale` failed on CI. The new file maps "Card" to
+  "Card" and translates the navigation layer and the Card messages, like the other locales. No other change.
+
 ## [4.19.1] — 2026-12-04
 
 > **Prepared 2026-12-04** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
