@@ -14,6 +14,7 @@ sidebar:
 |---|---|---|
 | [مراجعة ربط الأصول](#asset-mapping-review) | [المعدات](/card/ar/reference/doctypes/card-equipment/) | مدير النظام, مدير Card, مدير الحسابات |
 | [حالة تسوية الكروت](#card-settlement-status) | [كارت التشغيل الشهري](/card/ar/reference/doctypes/card-monthly-card/) | مدير النظام, مدير الحسابات |
+| [العداد اليومي مقابل ساعات الكارت](#daily-meter-vs-card-hours) | [قراءة عداد المعدة](/card/ar/reference/doctypes/equipment-meter-reading/) | مدير النظام, مدير Card, مستخدم Card |
 | [تحليل ديزل المجموعة](#diesel-group-analysis) | [مجموعة تشغيل معدات](/card/ar/reference/doctypes/equipment-operating-group/) | مدير النظام, مدير Card, مستخدم Card, مدير الحسابات |
 | [مطابقة فواتير الديزل](#diesel-invoice-reconciliation) | [تعبئة ديزل للمشروع](/card/ar/reference/doctypes/project-diesel-fill/) | مدير النظام, مدير الحسابات |
 | [فروقات الديزل والحالات الشاذة](#diesel-variance-anomaly) | [تعبئة ديزل للمشروع](/card/ar/reference/doctypes/project-diesel-fill/) | مدير النظام, مدير Card, مستخدم Card, مدير الحسابات |
@@ -71,6 +72,23 @@ sidebar:
 | الطرف | `party` | Dynamic Link |  |
 | من تاريخ | `from_date` | Date | نعم |
 | إلى تاريخ | `to_date` | Date | نعم |
+
+
+<h2 id="daily-meter-vs-card-hours">العداد اليومي مقابل ساعات الكارت</h2>
+
+**Daily Meter vs Card Hours**
+
+- النوع: Script Report
+- مبني على: قراءة عداد المعدة
+- الأدوار: مدير النظام, مدير Card, مستخدم Card
+
+| التسمية | اسم الحقل | النوع | إلزامي |
+|---|---|---|---|
+| الشركة | `company` | Autocomplete | نعم |
+| من تاريخ | `from_date` | Date | نعم |
+| إلى تاريخ | `to_date` | Date | نعم |
+| المعدات | `equipment` | Link → المعدات |  |
+| الفرق المسموح (ساعات) | `tolerance` | Float |  |
 
 
 <h2 id="diesel-group-analysis">تحليل ديزل المجموعة</h2>

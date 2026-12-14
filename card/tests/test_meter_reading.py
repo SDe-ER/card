@@ -508,9 +508,11 @@ class TestMeterReading(IntegrationTestCase):
 
 	def test_only_card_roles_hold_permissions(self):
 		roles = {p.role for p in frappe.get_meta(DOCTYPE).permissions}
-		self.assertEqual(roles, {"Card Manager", "Card Supervisor", "Card User"})
+		self.assertEqual(roles, {"Card Manager", "Card Supervisor", "Card User", "Card Meter Recorder"})
 		create = {p.role for p in frappe.get_meta(DOCTYPE).permissions if p.create}
-		self.assertEqual(create, {"Card Manager", "Card Supervisor"})
+		self.assertEqual(create, {"Card Manager", "Card Supervisor", "Card Meter Recorder"})
+		submit = {p.role for p in frappe.get_meta(DOCTYPE).permissions if p.submit}
+		self.assertNotIn("Card Meter Recorder", submit)
 		meta = frappe.get_meta(DOCTYPE)
 		self.assertTrue(meta.is_submittable)
 		self.assertTrue(meta.track_changes)

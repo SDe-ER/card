@@ -10,6 +10,7 @@
   "reading_datetime",
   "engine_hours",
   "source",
+  "machine_stopped",
   "column_break_reading",
   "previous_reading",
   "previous_engine_hours",
@@ -63,11 +64,19 @@
    "fieldname": "source",
    "fieldtype": "Select",
    "label": "Reading source",
-   "options": "Weekly reading\nHandover reading\nService reading\nOther reading",
+   "options": "Weekly reading\nHandover reading\nService reading\nOther reading\nDaily reading\nOpening reading",
    "default": "Weekly reading",
    "reqd": 1,
    "in_list_view": 1,
    "in_standard_filter": 1
+  },
+  {
+   "fieldname": "machine_stopped",
+   "fieldtype": "Check",
+   "label": "Machine stopped today",
+   "default": "0",
+   "depends_on": "eval:doc.source==\"Daily reading\"",
+   "description": "The machine did not work today: the reading repeats the latest earlier reading and needs no photo."
   },
   {
    "fieldname": "column_break_reading",
@@ -130,7 +139,7 @@
  ],
  "is_submittable": 1,
  "links": [],
- "modified": "2026-11-10 12:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Card",
  "name": "Equipment Meter Reading",
@@ -171,6 +180,14 @@
    "read": 1,
    "print": 1,
    "report": 1
+  },
+  {
+   "role": "Card Meter Recorder",
+   "permlevel": 0,
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "if_owner": 1
   }
  ],
  "search_fields": "equipment,reading_datetime",

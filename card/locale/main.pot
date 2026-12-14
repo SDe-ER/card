@@ -14683,3 +14683,165 @@ msgstr ""
 #: card/public/js/customer_invoice_link.js
 msgid "Linked to monthly cards: {0} and {1} more"
 msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "A stopped machine keeps its reading; it cannot be a meter reset."
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.js
+msgid "Allowed difference (hours)"
+msgstr ""
+
+#: card/meter_daily.py
+msgid "An opening reading needs the meter hours and its photo; it cannot be a stopped machine."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Attach the meter photo before submitting a daily or opening reading."
+msgstr ""
+
+#: card/meter_daily.py
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+#: card/install.py
+msgid "Card Meter Recorder"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Card hours"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Compared pairs"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.js
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.json
+msgid "Daily Meter vs Card Hours"
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+msgid "Daily reading"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Differences"
+msgstr ""
+
+#: card/meter_daily.py
+msgid "Enter the meter hours."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} has no earlier reading to repeat. Record its opening reading with the meter photo first."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+msgid "Machine stopped today"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter at end"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter at start"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter hours"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter hours are the engine hours between two approved readings; card hours are the working hours of the approved monthly card days after the first reading's day up to the second reading's day."
+msgstr ""
+
+#: card/meter_daily.py
+msgid "Notes are limited to {0} characters."
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Select the period of the report."
+msgstr ""
+
+#: card/meter_daily.py
+msgid "Take a photo of the meter."
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "The allowed difference cannot be negative."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+msgid "The machine did not work today: the reading repeats the latest earlier reading and needs no photo."
+msgstr ""
+
+#: card/meter_daily.py
+msgid "The meter photo was not stored as sent. Try again."
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "This report needs read access to the meter readings and the monthly cards."
+msgstr ""
+
+#: card/meter_daily.py
+msgid "This site stores files through another app; the original meter photo cannot be kept as sent."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} has no engine-hour meter; it takes no daily or opening reading."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "You are not permitted to amend meter readings."
+msgstr ""
+
+#: card/meter_daily.py
+msgid "Enter the meter hours as a number."
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Matches"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter higher"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Card higher"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter minus card hours"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Comparison result"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Later reading"
+msgstr ""
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Machine stopped"
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} already has a daily reading for {1}."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} already has its opening reading."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} has ended; it takes no new daily or opening reading."
+msgstr ""
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Approve the earlier reading {0} first: this stopped-machine reading repeats its engine hours."
+msgstr ""

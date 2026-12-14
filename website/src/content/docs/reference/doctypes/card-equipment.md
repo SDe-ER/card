@@ -209,6 +209,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Card User | read, write, report, print, email |
 | Accounts Manager | read, report, export, print |
 | Card Supervisor | read |
+| Card Meter Recorder | read |
 | System Manager (permlevel 1) | read, write |
 | Card Manager (permlevel 1) | read, write |
 | Card User (permlevel 1) | read |

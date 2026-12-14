@@ -36,6 +36,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | [`card.gl.posting`](#card-gl-posting) | 5 |
 | [`card.governance_workflows`](#card-governance-workflows) | 1 |
 | [`card.materials`](#card-materials) | 8 |
+| [`card.meter_daily`](#card-meter-daily) | 2 |
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
@@ -364,6 +365,17 @@ This page is generated from the CARD source code on every build. Edit the code, 
 - `make_tool_handover` — Card Manager only (Owner H-2): a replacement draft for the tools of an approved line that are not handed over yet, after a documented failed handover (closed or cancelled).
 - `search_items` — Items an operator may pick, by code, name, barcode or OEM number: 20 at most, code, name and unit only. Operators have no Item read permission; this is the one deliberate exception, so they can name what their machine needs (G1). The rules and User Permissions are those of the catalog search (``card.catalog``), so the inline list never shows an item the catalog hides.
 - `submit_needs` — The operator's own request for one of his machines, submitted at once.
+
+
+<h2 id="card-meter-daily"><code>card.meter_daily</code></h2>
+
+| Method path | HTTP methods | Arguments |
+|---|---|---|
+| `card.meter_daily.get_daily_meter_status` | GET | `date = None` |
+| `card.meter_daily.save_daily_reading` | POST | `equipment`<br/>`engine_hours = None`<br/>`machine_stopped = 0`<br/>`opening = 0`<br/>`notes = None` |
+
+- `get_daily_meter_status` — Today's (or ``date``'s) daily reading state of each machine the user may read: ``missing``, ``draft`` (saved, waiting for approval) or ``approved`` (submitted), with the latest earlier reading and whether the machine has its opening reading. Read only.
+- `save_daily_reading` — Save today's daily reading (or, with ``opening``, the opening reading) of ``equipment`` as a DRAFT owned by the user, with the meter photo sent as the multipart file ``photo``. A stopped machine sends no hours and no photo: the server repeats its latest earlier reading. Nothing is submitted here.
 
 
 <h2 id="card-mobile"><code>card.mobile</code></h2>

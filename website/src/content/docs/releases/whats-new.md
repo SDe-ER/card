@@ -18,7 +18,11 @@ per site.
 
 ## Next release (merged, not yet released)
 
-_Nothing yet._
+- **Daily hour-meter readings.** Field supervisors can now record the hour meter of every working machine once a
+  day, with a photo of the meter, or mark a machine as stopped for the day. The first reading of a machine is its
+  opening reading. A supervisor only saves the reading; a Card Supervisor or Card Manager approves it. The photo sent
+  with the daily reading is kept exactly as it was taken. A new report, Daily Meter vs Card Hours, compares the hours the meter moved with the
+  hours on the monthly cards.
 
 ## v4.19.1 — 2026-12-04
 

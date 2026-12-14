@@ -39,6 +39,46 @@ Per-version documentation (complete feature inventory, comparison matrix, upgrad
   7); whether an estimate may ever reach them is not decided.
 
 
+### Added
+- **Daily engine-hour meter readings (FR-217, Owner request 2026-12-14).** Reason: preventive maintenance runs on
+  engine hours and the hours of each machine must be recorded every day by the field supervisors, with a photo of the
+  meter. Affected functions:
+  - `Equipment Meter Reading`: two new sources, `Daily reading` (at most one per machine per calendar day, drafts
+    included, cancelled readings excluded; checked under a lock on the machine with locking reads, so two parallel saves
+    cannot both pass) and `Opening reading` (at most one per machine: the starting point), and a
+    new check `machine_stopped` ("Machine stopped today", daily readings only): the server repeats the latest earlier
+    reading and no photo is needed. A daily or opening reading is taken only on a machine with an engine-hour meter
+    (`meter_type` "ساعات"); a machine without a meter, with a kilometre meter or with no meter type is refused, and
+    an ended machine takes no new one. A stopped-machine reading is submitted only after the reading it repeats is
+    submitted. A composite index (`equipment`, `reading_datetime`) is added on sync (`on_doctype_update`) so the
+    locking reads stay inside one machine's readings, and one that is not a stopped machine cannot be submitted without its meter photo. The older sources
+    keep their rules.
+  - New role `Card Meter Recorder` (created by the pre-model-sync patch `v4_20_0.ensure_card_meter_recorder_role` on
+    upgrade and by `before_install` on a fresh install; granted to nobody, the Owner assigns it): read, write and create of its OWN
+    meter readings only (`if_owner`), never submit, cancel, amend or delete (the controller now checks the `amend`
+    right when an amendment is inserted, because Frappe checks only that the source is cancelled); read of `Card Equipment` (company User
+    Permissions apply). Submitting (approving) stays with Card Supervisor and Card Manager.
+  - New module `card/meter_daily.py`: `get_daily_meter_status` (GET, read-only: today's state of each machine with an hour
+    meter that the user may read: missing, draft or approved, whoever recorded it; the readings of those machines are
+    read without the reading DocPerms because a recorder reads only its own, and another user's reading is returned
+    without its name) and `save_daily_reading` (POST: saves a DRAFT reading with the photo sent as
+    multipart `photo`). The photo is stored byte for byte as sent: Frappe's upload re-encodes a JPEG when
+    `strip_exif_metadata_from_uploaded_images` is on, so the bytes are written through `File.write_file` and checked by
+    hash after the write. This covers photos sent through this method; a photo attached to a reading through the Desk
+    form still goes through Frappe's upload. Both methods need `create` on Equipment Meter Reading and read the machine through DocPerms.
+  - New Script Report `Daily Meter vs Card Hours`: for each pair of consecutive submitted readings, the engine hours
+    the meter moved against the submitted monthly card hours of the same days, with a tolerance (default 1 hour). Read
+    only.
+  Impact: permissions: one new role with draft-only rights, granted to nobody by the update; no existing role changes.
+  Data: two new Select options and one new Check column on `Equipment Meter Reading` (default 0); no existing reading
+  changes; nothing is deleted. API: two new whitelisted methods. Nothing touches an ERPNext Asset, Asset Maintenance,
+  the monthly card, stock or the GL. Rollback: the code can be reverted; readings saved with the new sources stay in
+  the database (historical meter data is never deleted) and the role stays until removed by hand. After a revert, a
+  draft that still has the source `Daily reading` or `Opening reading` can no longer be saved or submitted (the options
+  are gone) until its source is changed; submit such drafts before reverting.
+  Tests: `card/tests/test_meter_daily.py`; `test_meter_reading.py`, `test_bola_matrix.py`,
+  `test_read_endpoints_get_only.py` and `docs/governance/ROLE-ACTION-MATRIX.md` updated.
+
 ## [4.19.1] — 2026-12-04
 
 > **Prepared 2026-12-04** (release pull request open; tag and deployment need the Owner). Published ≠ deployed (see DEPLOYMENTS.md).
