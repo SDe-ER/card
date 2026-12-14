@@ -26,6 +26,9 @@ MOVE_DAY_SAME = "New assignment starts on the move day"
 # FR-122 (#42, #120): Card Equipment.status that stops new use, and the per-company rule
 # (Card Company Settings.equipment_status_rule). Empty = Warn, so nothing is refused on deploy.
 EQUIPMENT_STATUS_ENDED = "منتهية"
+# Card Equipment.meter_type of a machine without a meter (FR-217: it takes no daily or opening reading)
+METER_TYPE_NONE = "بدون عداد"
+METER_TYPE_HOURS = "ساعات"  # FR-217: only an engine-hour meter takes daily and opening readings
 STATUS_RULE_WARN = "Warn only (equipment status)"
 STATUS_RULE_ENFORCE = "Refuse (equipment status)"
 

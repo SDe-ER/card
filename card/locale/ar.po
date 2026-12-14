@@ -11612,3 +11612,161 @@ msgstr "لا يمكن مشاركة بلاغ الصيانة مع الجميع."
 #: card/card/doctype/card_maintenance_report/card_maintenance_report.py
 msgid "This maintenance report cannot be shared with that user."
 msgstr "لا يمكن مشاركة بلاغ الصيانة مع هذا المستخدم."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "A stopped machine keeps its reading; it cannot be a meter reset."
+msgstr "المعدة المتوقفة تحتفظ بقراءتها، ولا يمكن أن تكون تصفيرًا للعداد."
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.js
+msgid "Allowed difference (hours)"
+msgstr "الفرق المسموح (ساعات)"
+
+#: card/meter_daily.py
+msgid "An opening reading needs the meter hours and its photo; it cannot be a stopped machine."
+msgstr "القراءة الافتتاحية تحتاج ساعات العداد وصورته، ولا يمكن أن تكون لمعدة متوقفة."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Attach the meter photo before submitting a daily or opening reading."
+msgstr "أرفق صورة العداد قبل اعتماد القراءة اليومية أو الافتتاحية."
+
+#: card/meter_daily.py
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+#: card/install.py
+msgid "Card Meter Recorder"
+msgstr "مسجل قراءات العدادات"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Card hours"
+msgstr "ساعات الكارت"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Compared pairs"
+msgstr "الفترات المقارنة"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.js
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.json
+msgid "Daily Meter vs Card Hours"
+msgstr "العداد اليومي مقابل ساعات الكارت"
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+msgid "Daily reading"
+msgstr "قراءة يومية"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Differences"
+msgstr "الفروقات"
+
+#: card/meter_daily.py
+msgid "Enter the meter hours."
+msgstr "أدخل ساعات العداد."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} has no earlier reading to repeat. Record its opening reading with the meter photo first."
+msgstr "لا توجد للمعدة {0} قراءة سابقة لتكرارها. سجّل قراءتها الافتتاحية مع صورة العداد أولًا."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+msgid "Machine stopped today"
+msgstr "المعدة متوقفة اليوم"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter at end"
+msgstr "العداد في النهاية"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter at start"
+msgstr "العداد في البداية"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter hours"
+msgstr "ساعات العداد"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter hours are the engine hours between two approved readings; card hours are the working hours of the approved monthly card days after the first reading's day up to the second reading's day."
+msgstr "ساعات العداد هي ساعات المحرك بين قراءتين معتمدتين، وساعات الكارت هي ساعات تشغيل أيام الكارت الشهري المعتمدة بعد يوم القراءة الأولى حتى يوم القراءة الثانية."
+
+#: card/meter_daily.py
+msgid "Notes are limited to {0} characters."
+msgstr "الحد الأقصى للملاحظات {0} حرفًا."
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Select the period of the report."
+msgstr "اختر فترة التقرير."
+
+#: card/meter_daily.py
+msgid "Take a photo of the meter."
+msgstr "التقط صورة للعداد."
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "The allowed difference cannot be negative."
+msgstr "لا يمكن أن يكون الفرق المسموح سالبًا."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.json
+msgid "The machine did not work today: the reading repeats the latest earlier reading and needs no photo."
+msgstr "لم تعمل المعدة اليوم: تكرر القراءة آخر قراءة سابقة ولا تحتاج صورة."
+
+#: card/meter_daily.py
+msgid "The meter photo was not stored as sent. Try again."
+msgstr "لم تُحفظ صورة العداد كما أُرسلت. حاول مرة أخرى."
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "This report needs read access to the meter readings and the monthly cards."
+msgstr "يحتاج هذا التقرير صلاحية قراءة قراءات العدادات والكروت الشهرية."
+
+#: card/meter_daily.py
+msgid "This site stores files through another app; the original meter photo cannot be kept as sent."
+msgstr "يخزن هذا الموقع الملفات عبر تطبيق آخر، فلا يمكن الاحتفاظ بصورة العداد الأصلية كما أُرسلت."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} has no engine-hour meter; it takes no daily or opening reading."
+msgstr "المعدة {0} ليس لها عداد ساعات تشغيل، فلا تُسجل لها قراءة يومية أو افتتاحية."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "You are not permitted to amend meter readings."
+msgstr "غير مسموح لك بتعديل قراءات العدادات."
+
+#: card/meter_daily.py
+msgid "Enter the meter hours as a number."
+msgstr "أدخل ساعات العداد رقمًا."
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Matches"
+msgstr "مطابق"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter higher"
+msgstr "العداد أعلى"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Card higher"
+msgstr "الكارت أعلى"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Meter minus card hours"
+msgstr "العداد ناقص ساعات الكارت"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Comparison result"
+msgstr "نتيجة المقارنة"
+
+#: card/card/report/daily_meter_vs_card_hours/daily_meter_vs_card_hours.py
+msgid "Later reading"
+msgstr "القراءة اللاحقة"
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} already has a daily reading for {1}."
+msgstr "للمعدة {0} قراءة يومية بتاريخ {1} بالفعل."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} already has its opening reading."
+msgstr "للمعدة {0} قراءتها الافتتاحية بالفعل."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Equipment {0} has ended; it takes no new daily or opening reading."
+msgstr "المعدة {0} منتهية، فلا تُسجل لها قراءة يومية أو افتتاحية جديدة."
+
+#: card/card/doctype/equipment_meter_reading/equipment_meter_reading.py
+msgid "Approve the earlier reading {0} first: this stopped-machine reading repeats its engine hours."
+msgstr "اعتمد القراءة السابقة {0} أولًا: قراءة المعدة المتوقفة هذه تكرر ساعات تشغيلها."

@@ -44,6 +44,7 @@ READ_ONLY = (
 	"card.mobile_maintenance.get_maintenance_summary",
 	"card.mobile_maintenance.list_maintenance",
 	"card.mobile_maintenance.get_maintenance",
+	"card.meter_daily.get_daily_meter_status",
 )
 
 

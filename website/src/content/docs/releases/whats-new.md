@@ -20,6 +20,16 @@ per site.
 
 _Nothing yet._
 
+## v4.20.0 — 2026-12-14
+
+Minor release on top of v4.19.1. It adds daily hour-meter readings for the field supervisors. It adds one new role that the update gives to nobody, and Card posts no accounting entry.
+
+- **2026-12-14 — Daily hour-meter readings.** Field supervisors can now record the hour meter of every working machine once a
+  day, with a photo of the meter, or mark a machine as stopped for the day. The first reading of a machine is its
+  opening reading. A supervisor only saves the reading; a Card Supervisor or Card Manager approves it. The photo sent
+  with the daily reading is kept exactly as it was taken. A new report, Daily Meter vs Card Hours, compares the hours the meter moved with the
+  hours on the monthly cards.
+
 ## v4.19.1 — 2026-12-04
 
 Patch release on top of v4.19.0. It makes the number cards and the monthly values chart of the Card workspace load on Frappe Framework 16.63 and later. It changes no role, permission or data, and Card posts no accounting entry.

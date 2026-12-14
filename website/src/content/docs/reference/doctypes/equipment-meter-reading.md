@@ -25,7 +25,8 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Company <small>(read only)</small> | `company` | Link | Company | Yes |
 | Reading date and time | `reading_datetime` | Datetime |  | Yes |
 | Engine hours | `engine_hours` | Float |  | Yes |
-| Reading source | `source` | Select | Weekly reading · Handover reading · Service reading · Other reading | Yes |
+| Reading source | `source` | Select | Weekly reading · Handover reading · Service reading · Other reading · Daily reading · Opening reading | Yes |
+| Machine stopped today | `machine_stopped` | Check |  |  |
 | Previous reading <small>(read only)</small> | `previous_reading` | Data |  |  |
 | Previous engine hours <small>(read only)</small> | `previous_engine_hours` | Float |  |  |
 | Meter reset | `is_meter_reset` | Check |  |  |
@@ -48,3 +49,4 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Card Manager | read, write, create, delete, submit, cancel, amend, report, export, print, email |
 | Card Supervisor | read, write, create, submit, cancel, amend, report, print |
 | Card User | read, report, print |
+| Card Meter Recorder | read, write, create |
