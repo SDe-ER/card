@@ -14,6 +14,7 @@ This page is generated from the CARD source code on every build. Edit the code, 
 |---|---|---|
 | [Asset Mapping Review](#asset-mapping-review) | [Card Equipment](/card/reference/doctypes/card-equipment/) | System Manager, Card Manager, Accounts Manager |
 | [Card Settlement Status](#card-settlement-status) | [Card Monthly Card](/card/reference/doctypes/card-monthly-card/) | System Manager, Accounts Manager |
+| [Daily Meter vs Card Hours](#daily-meter-vs-card-hours) | [Equipment Meter Reading](/card/reference/doctypes/equipment-meter-reading/) | System Manager, Card Manager, Card User |
 | [Diesel Group Analysis](#diesel-group-analysis) | [Equipment Operating Group](/card/reference/doctypes/equipment-operating-group/) | System Manager, Card Manager, Card User, Accounts Manager |
 | [Diesel Invoice Reconciliation](#diesel-invoice-reconciliation) | [Project Diesel Fill](/card/reference/doctypes/project-diesel-fill/) | System Manager, Accounts Manager |
 | [Diesel Variance Anomaly](#diesel-variance-anomaly) | [Project Diesel Fill](/card/reference/doctypes/project-diesel-fill/) | System Manager, Card Manager, Card User, Accounts Manager |
@@ -67,6 +68,21 @@ This page is generated from the CARD source code on every build. Edit the code, 
 | Party | `party` | Dynamic Link |  |
 | From date | `from_date` | Date | Yes |
 | To date | `to_date` | Date | Yes |
+
+
+<h2 id="daily-meter-vs-card-hours">Daily Meter vs Card Hours</h2>
+
+- Type: Script Report
+- Based on: Equipment Meter Reading
+- Roles: System Manager, Card Manager, Card User
+
+| Label | Field name | Type | Required |
+|---|---|---|---|
+| Company | `company` | Autocomplete | Yes |
+| From date | `from_date` | Date | Yes |
+| To date | `to_date` | Date | Yes |
+| Equipment | `equipment` | Link → Card Equipment |  |
+| Allowed difference (hours) | `tolerance` | Float |  |
 
 
 <h2 id="diesel-group-analysis">Diesel Group Analysis</h2>

@@ -36,6 +36,7 @@ sidebar:
 | [`card.gl.posting`](#card-gl-posting) | 5 |
 | [`card.governance_workflows`](#card-governance-workflows) | 1 |
 | [`card.materials`](#card-materials) | 8 |
+| [`card.meter_daily`](#card-meter-daily) | 2 |
 | [`card.mobile`](#card-mobile) | 4 |
 | [`card.mobile_daily_log`](#card-mobile-daily-log) | 4 |
 | [`card.mobile_diesel`](#card-mobile-diesel) | 3 |
@@ -269,6 +270,14 @@ sidebar:
 | `card.materials.get_portal_context` | GET | لا يوجد |
 | `card.materials.search_items` | GET | `txt: str \| None = None` |
 | `card.materials.submit_needs` | POST | `equipment: str`<br/>`items: str \| list`<br/>`notes: str \| None = None` |
+
+
+<h2 id="card-meter-daily"><code>card.meter_daily</code></h2>
+
+| مسار الدالة | طرق HTTP | المعاملات |
+|---|---|---|
+| `card.meter_daily.get_daily_meter_status` | GET | `date: str \| None = None` |
+| `card.meter_daily.save_daily_reading` | POST | `equipment: str`<br/>`engine_hours: str \| float \| None = None`<br/>`machine_stopped: int \| str = 0`<br/>`opening: int \| str = 0`<br/>`notes: str \| None = None` |
 
 
 <h2 id="card-mobile"><code>card.mobile</code></h2>

@@ -17,13 +17,27 @@ Rules, enforced on the server for every entry point (Desk, REST, import):
 - an amendment amends a cancelled reading of the same company that the user may read;
 - the attachment is a private JPEG, PNG, WebP or PDF of this record (card.attachment_validator).
 
+Daily and opening readings (FR-217, owner request 2026-12-14):
+
+- a ``Daily reading`` is one reading per equipment per calendar day and an ``Opening reading`` (the starting point of
+  the daily series) one per equipment, counting drafts and submitted readings; both are taken only on a machine with
+  an engine-hour meter (``meter_type`` "ساعات"). The check holds a lock on the equipment row and reads the existing
+  readings with locking reads, so two parallel saves cannot both pass;
+- a daily reading marked ``machine_stopped`` repeats the latest earlier reading of the machine (draft or submitted),
+  written by the server; with no earlier reading it is refused (record the opening reading first). It needs no photo,
+  is never a meter reset, and is submitted only after the reading it repeats is submitted;
+- no new daily or opening reading on an ended machine;
+- any other daily or opening reading needs its meter photo before it is submitted;
+- the field recorders (role ``Card Meter Recorder``) create and edit their own drafts only; a Card Supervisor or
+  Card Manager submits (approves) them. Amending needs the ``amend`` right, which the recorders do not hold.
+
 Company isolation comes from the generic company scope (card.company_scope, FR-131). A reading feeds nothing yet:
 the monthly card, the billable hours and every posting are unchanged."""
 
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, cstr, flt, get_datetime
+from frappe.utils import cint, cstr, flt, get_datetime, getdate
 
 from card.attachment_validator import (
 	check_attachment_content,
@@ -32,8 +46,41 @@ from card.attachment_validator import (
 	require_record_file,
 )
 from card.cancel_reason import _refuse_changes as refuse_cancel_changes
+from card.constants import EQUIPMENT_STATUS_ENDED, METER_TYPE_HOURS
 
 DOCTYPE = "Equipment Meter Reading"
+DAILY = "Daily reading"
+OPENING = "Opening reading"
+PHOTO_SOURCES = (DAILY, OPENING)
+
+
+def day_bounds(moment):
+	"""The first and last instant of the calendar day of ``moment`` as datetime strings."""
+	day = getdate(moment)
+	return f"{day} 00:00:00", f"{day} 23:59:59.999999"
+
+
+def latest_earlier_reading(equipment, reading_datetime, exclude=None, for_update=False):
+	"""The latest non-cancelled reading (draft or submitted) of ``equipment`` strictly before ``reading_datetime``,
+	as a dict with ``name`` and ``engine_hours``, or None. ``for_update`` makes it a locking read (see
+	``neighbour_readings``)."""
+	filters = {
+		"equipment": equipment,
+		"docstatus": ["<", 2],
+		"reading_datetime": ["<", get_datetime(reading_datetime)],
+	}
+	if exclude:
+		filters["name"] = ["!=", exclude]
+	rows = frappe.db.get_values(
+		DOCTYPE,
+		filters,
+		["name", "engine_hours", "docstatus"],
+		as_dict=True,
+		order_by="reading_datetime desc, creation desc",
+		limit=1,
+		for_update=for_update,
+	)
+	return rows[0] if rows else None
 
 
 def neighbour_readings(equipment, reading_datetime, exclude=None, for_update=False):
@@ -66,17 +113,39 @@ def neighbour_readings(equipment, reading_datetime, exclude=None, for_update=Fal
 	)
 
 
+def on_doctype_update():
+	# FR-217: the daily/opening checks read one machine's readings by date with locking reads; a composite index keeps
+	# those locks inside one machine's range (single-column indexes could lock across machines)
+	frappe.db.add_index(DOCTYPE, ["equipment", "reading_datetime"])
+
+
 class EquipmentMeterReading(Document):
 	def validate(self):
 		self._set_company()
 		self._validate_amended_from()
 		self._validate_reset()
+		self._validate_daily()
 		self._validate_attachment()
 		self._check_sequence()
 
 	def before_submit(self):
+		if self.source in PHOTO_SOURCES and not cint(self.machine_stopped) and not self.attachment:
+			frappe.throw(_("Attach the meter photo before submitting a daily or opening reading."))
 		# serialise submits of the same equipment: a parallel submit waits here and then sees this reading
 		frappe.db.get_value("Card Equipment", self.equipment, "name", for_update=True)
+		if self.source == DAILY and cint(self.machine_stopped):
+			# a stopped reading repeats the latest earlier reading; it is approved only after that reading is
+			earlier = latest_earlier_reading(
+				self.equipment, self.reading_datetime, exclude=self.name, for_update=True
+			)
+			if earlier and cint(earlier.docstatus) == 0:
+				frappe.throw(
+					_(
+						"Approve the earlier reading {0} first: this stopped-machine reading repeats its engine hours."
+					).format(earlier.name)
+				)
+			if earlier:
+				self.engine_hours = flt(earlier.engine_hours)
 		self._check_sequence(for_update=True)
 
 	def before_cancel(self):
@@ -130,6 +199,10 @@ class EquipmentMeterReading(Document):
 			self.amended_from = frappe.db.get_value(DOCTYPE, self.name, "amended_from")
 		if not self.amended_from or not (self.is_new() or self.has_value_changed("amended_from")):
 			return
+		if not frappe.has_permission(DOCTYPE, "amend", self.amended_from):
+			# Frappe checks only that the source is cancelled; the amend right (never held by Card Meter Recorder)
+			# is checked here
+			frappe.throw(_("You are not permitted to amend meter readings."), frappe.PermissionError)
 		source = frappe.db.get_value(DOCTYPE, self.amended_from, ["company", "docstatus"], as_dict=True)
 		if not source or cint(source.docstatus) != 2:
 			frappe.throw(_("Only a cancelled meter reading can be amended."))
@@ -147,6 +220,60 @@ class EquipmentMeterReading(Document):
 			self.reset_reason = None
 		if flt(self.engine_hours) < 0:
 			frappe.throw(_("Engine hours cannot be negative."))
+
+	def _validate_daily(self):
+		"""Daily and opening readings (FR-217): one a day / one per machine, only on a machine with an engine-hour meter; a
+		stopped machine repeats its latest earlier reading."""
+		if self.source != DAILY:
+			self.machine_stopped = 0
+		if self.source not in PHOTO_SOURCES or not self.equipment:
+			return
+		# serialise daily/opening saves of the same equipment; the reads below are locking reads, because under
+		# REPEATABLE READ a plain read after the lock wait still sees the transaction's old snapshot
+		machine = frappe.db.get_value(
+			"Card Equipment", self.equipment, ["meter_type", "status"], as_dict=True, for_update=True
+		)
+		if not machine or machine.meter_type != METER_TYPE_HOURS:
+			frappe.throw(
+				_("Equipment {0} has no engine-hour meter; it takes no daily or opening reading.").format(
+					self.equipment
+				)
+			)
+		if self.is_new() and machine.status == EQUIPMENT_STATUS_ENDED:
+			frappe.throw(
+				_("Equipment {0} has ended; it takes no new daily or opening reading.").format(self.equipment)
+			)
+		exclude = None if self.is_new() else self.name
+		filters = {"equipment": self.equipment, "docstatus": ["<", 2], "source": self.source}
+		if exclude:
+			filters["name"] = ["!=", exclude]
+		if self.source == DAILY:
+			start, end = day_bounds(self.reading_datetime)
+			filters["reading_datetime"] = ["between", [start, end]]
+		existing = frappe.db.get_value(DOCTYPE, filters, "name", for_update=True)
+		if existing:
+			# the other reading is not named: it may be another recorder's draft
+			if self.source == DAILY:
+				frappe.throw(
+					_("Equipment {0} already has a daily reading for {1}.").format(
+						self.equipment, getdate(self.reading_datetime)
+					)
+				)
+			frappe.throw(_("Equipment {0} already has its opening reading.").format(self.equipment))
+		if not cint(self.machine_stopped):
+			return
+		if cint(self.is_meter_reset):
+			frappe.throw(_("A stopped machine keeps its reading; it cannot be a meter reset."))
+		earlier = latest_earlier_reading(
+			self.equipment, self.reading_datetime, exclude=exclude, for_update=True
+		)
+		if not earlier:
+			frappe.throw(
+				_(
+					"Equipment {0} has no earlier reading to repeat. Record its opening reading with the meter photo first."
+				).format(self.equipment)
+			)
+		self.engine_hours = flt(earlier.engine_hours)
 
 	def _validate_attachment(self):
 		"""A private file of this record (or the user's own upload, which this record then claims), checked when it
